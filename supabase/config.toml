@@ -40,3 +40,8 @@ enabled = false
 
 [analytics]
 enabled = false
+
+# Meta no envía JWT de Supabase. El handler verifica HMAC de Meta y token n8n.
+# Solo configura una función NUEVA; no cambia Auth ni la API del panel.
+[functions.whatsapp-webhook]
+verify_jwt = false

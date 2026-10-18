@@ -3,7 +3,7 @@
 const http=require('node:http'),{randomUUID}=require('node:crypto');
 const userId='10000000-0000-4000-8000-000000000001';
 const user={id:userId,email:'admin-fixture@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{},factors:[]};
-const db={customers:[],orders:[],order_items:[],payments:[]};
+const db={customers:[],orders:[],order_items:[],payments:[],whatsapp_inquiries:[]};
 const token=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:userId,role:'authenticated',aal:'aal1',amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)}],exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.'+Buffer.from('synthetic-signature-not-valid-for-real-auth').toString('base64url');
 const stamp=()=>new Date().toISOString();
 const server=http.createServer(async(req,res)=>{

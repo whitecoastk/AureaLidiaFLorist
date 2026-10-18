@@ -29,7 +29,12 @@
   </section>
   <section id="workspace" hidden>
     <p id="identity" class="hint"></p>
-    <nav aria-label="Administración"><button type="button" data-tab="orders" aria-current="page">Pedidos</button><button type="button" data-tab="customers">Clientes</button><button type="button" data-tab="new-order">Nuevo pedido</button></nav>
+    <nav aria-label="Administración"><button type="button" data-tab="orders" aria-current="page">Pedidos</button><button type="button" data-tab="customers">Clientes</button><button type="button" data-tab="new-order">Nuevo pedido</button><button type="button" data-tab="whatsapp-inbox">Consultas WhatsApp</button></nav>
+    <section id="whatsapp-inbox" class="panel" hidden aria-labelledby="inbox-heading">
+      <h2 id="inbox-heading">Consultas de WhatsApp</h2><p>Mensajes recibidos, pendientes de revisión humana. Un mensaje no confirma un pedido ni un pago. Los adjuntos se revisan en WhatsApp; no se descargan aquí.</p>
+      <form id="inbox-filters" class="filters"><label>Revisión<select name="state"><option value="">Todas</option><option value="received">Recibidas</option><option value="review_ready">Preparadas por n8n</option><option value="reviewed">Revisadas</option></select></label><button type="submit">Actualizar bandeja</button></form>
+      <div id="inbox-list"></div><div class="actions"><button type="button" id="inbox-prev">Anterior</button><span id="inbox-page"></span><button type="button" id="inbox-next">Siguiente</button></div>
+    </section>
     <section id="orders" class="panel" aria-labelledby="orders-heading">
       <h2 id="orders-heading">Pedidos registrados</h2>
       <form id="order-filters" class="filters"><label>Estado<select name="status"><option value="">Todos</option></select></label><label>Entrega solicitada<input name="date" type="date"></label><button type="submit">Filtrar</button></form>

@@ -28,10 +28,15 @@ async function main() {
       await db.exec(fs.readFileSync(path.join(dir, file), 'utf8'));
       console.log('Migración aplicada: ' + file);
     }
-    const results = await db.exec(fs.readFileSync(path.join(root, 'supabase/tests/manual_orders.sql'), 'utf8'));
-    const report = results.flatMap(r => r.rows || []).find(r => 'passed_assertions' in r);
-    if (!report) throw Error('No se recibió el resultado de las pruebas SQL.');
-    console.log('SQL: ' + report.passed_assertions + ' comprobaciones aprobadas en PostgreSQL embebido.');
+    let total = 0;
+    for (const file of fs.readdirSync(path.join(root, 'supabase/tests')).filter(f => f.endsWith('.sql')).sort()) {
+      const results = await db.exec(fs.readFileSync(path.join(root, 'supabase/tests', file), 'utf8'));
+      const report = results.flatMap(r => r.rows || []).find(r => 'passed_assertions' in r);
+      if (!report) throw Error('No se recibió el resultado de las pruebas SQL: ' + file);
+      total += Number(report.passed_assertions);
+      console.log(file + ': ' + report.passed_assertions + ' comprobaciones aprobadas.');
+    }
+    console.log('SQL: ' + total + ' comprobaciones aprobadas en PostgreSQL embebido.');
     console.log('Pendiente: Supabase Auth real, API HTTP, correo y concurrencia con conexiones múltiples.');
   } finally {
     await db.close();

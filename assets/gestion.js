@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const C=window.FloristAdmin,$=id=>document.getElementById(id);
-  let client=null,profile=null,epoch=0,subscription=null,factorId=null,currentOrder=null,ordersPage=0,customersPage=0,draftAttempt=null;
+  let client=null,profile=null,epoch=0,subscription=null,factorId=null,currentOrder=null,ordersPage=0,customersPage=0,inboxPage=0,draftAttempt=null;
   const paymentAttempts=new Map(),pageSize=25;
   const fields=['status','budget_cents','shipping_cents','requested_delivery_date','preferred_time_slot','delivery_region','neighborhood','municipality','postal_code','delivery_address','recipient_name','recipient_phone','dedication','preferences','notes'];
   function el(tag,text,className){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;}
@@ -11,10 +11,11 @@
   async function read(query){const active=epoch;const result=await query;if(active!==epoch)throw {code:'cancelled'};if(result.error)throw result.error;return result;}
   async function run(action,button){if(button)button.disabled=true;try{await action();}catch(e){if(e.code!=='cancelled')notice(e.userMessage||C.errorMessage(e),true);}finally{if(button)button.disabled=false;}}
   function options(select,map,empty){select.replaceChildren();if(empty!==undefined)select.add(new Option(empty,''));for(const [key,label]of Object.entries(map))select.add(new Option(label,key));}
-  function tab(id){for(const x of ['orders','customers','new-order','order-detail'])$(x).hidden=x!==id;document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
+  function tab(id){for(const x of ['orders','customers','new-order','order-detail','whatsapp-inbox'])$(x).hidden=x!==id;document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
   function clearPrivate(){
     epoch++;profile=null;currentOrder=null;draftAttempt=null;paymentAttempts.clear();
-    for(const id of ['orders-list','customers-list','detail-items','detail-payments','detail-balances'])$(id).replaceChildren();
+    for(const id of ['orders-list','customers-list','detail-items','detail-payments','detail-balances','inbox-list'])$(id).replaceChildren();
+    $('inbox-filters').reset();$('inbox-page').textContent='';inboxPage=0;
     for(const id of ['customer-form','new-order-form','detail-form','payment-form'])$(id).reset();
     $('new-order-form').elements.customer.replaceChildren(new Option('Sin cliente asignado',''));
     $('draft-fields').disabled=false;$('discard-attempt').hidden=true;$('detail-meta').textContent='';$('identity').textContent='';$('detail-heading').textContent='Detalle del pedido';
@@ -51,7 +52,7 @@
   },e.submitter);});
   $('mfa-form').addEventListener('submit',e=>{e.preventDefault();run(async()=>{await read(client.auth.mfa.challengeAndVerify({factorId,code:e.target.elements.code.value}));await authorize();},e.submitter);});
   $('logout').addEventListener('click',()=>run(signOut));
-  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>run(async()=>{tab(b.dataset.tab);if(b.dataset.tab==='orders')await loadOrders();if(b.dataset.tab==='customers')await loadCustomers();if(b.dataset.tab==='new-order')await loadCustomerChoices();})));
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>run(async()=>{tab(b.dataset.tab);if(b.dataset.tab==='orders')await loadOrders();if(b.dataset.tab==='customers')await loadCustomers();if(b.dataset.tab==='new-order')await loadCustomerChoices();if(b.dataset.tab==='whatsapp-inbox')await loadInbox();})));
   options($('order-filters').elements.status,C.statuses,'Todos');options($('detail-form').elements.status,C.statuses);
 
   async function loadOrders(){
@@ -64,6 +65,22 @@
   }
   $('order-filters').addEventListener('submit',e=>{e.preventDefault();ordersPage=0;run(loadOrders,e.submitter);});
   $('orders-prev').addEventListener('click',()=>{ordersPage=Math.max(0,ordersPage-1);run(loadOrders);});$('orders-next').addEventListener('click',()=>{ordersPage++;run(loadOrders);});
+  async function loadInbox(){
+    let q=client.from('whatsapp_inquiries').select('id,sender_id,sender_display_name,received_at,message_type,body,web_request_reference,review_state,updated_at',{count:'exact'}).order('created_at',{ascending:false}).order('id').range(inboxPage*pageSize,(inboxPage+1)*pageSize-1);
+    const state=$('inbox-filters').elements.state.value;if(state)q=q.eq('review_state',state);
+    let result;try{result=await read(q);}catch(error){if(error.code==='PGRST205'||error.code==='42P01')fail('Primero aplica la migración 20261017000300_whatsapp_inbox.sql. El resto del panel puede seguir utilizándose.');throw error;}
+    const {data,count}=result,list=$('inbox-list');list.replaceChildren();if(!data.length)list.append(el('p','No hay consultas con este filtro.'));
+    for(const inquiry of data){
+      const row=el('article',undefined,'record');row.append(el('strong',inquiry.sender_display_name||'Contacto de WhatsApp'),el('p','Identificador WhatsApp: '+inquiry.sender_id+' · '+new Date(inquiry.received_at).toLocaleString('es-MX',{timeZone:'America/Mexico_City'})));
+      row.append(el('p',inquiry.body||'Mensaje de tipo '+inquiry.message_type+': revisa el contenido en WhatsApp.','inquiry-body'));
+      if(inquiry.web_request_reference)row.append(el('p','Referencia indicada por el remitente: '+inquiry.web_request_reference));
+      row.append(el('p',({received:'Recibida',review_ready:'Preparada por n8n',reviewed:'Revisada'}[inquiry.review_state])));
+      if(inquiry.review_state!=='reviewed'){const b=el('button','Marcar como revisada');b.type='button';b.addEventListener('click',()=>run(async()=>{await read(client.from('whatsapp_inquiries').update({review_state:'reviewed'}).eq('id',inquiry.id).eq('updated_at',inquiry.updated_at).select('id').single());await loadInbox();notice('Consulta marcada como revisada. No se creó ni confirmó un pedido.');},b));row.append(b);}list.append(row);
+    }
+    $('inbox-page').textContent='Página '+(inboxPage+1)+' · '+count+' consultas';$('inbox-prev').disabled=inboxPage===0;$('inbox-next').disabled=(inboxPage+1)*pageSize>=count;
+  }
+  $('inbox-filters').addEventListener('submit',e=>{e.preventDefault();inboxPage=0;run(loadInbox,e.submitter);});
+  $('inbox-prev').addEventListener('click',()=>{inboxPage=Math.max(0,inboxPage-1);run(loadInbox);});$('inbox-next').addEventListener('click',()=>{inboxPage++;run(loadInbox);});
   async function loadCustomers(){
     let q=client.from('customers').select('id,name,phone_e164,email',{count:'exact'}).is('archived_at',null).order('created_at',{ascending:false}).order('id').range(customersPage*pageSize,(customersPage+1)*pageSize-1);
     const query=$('customer-search').elements.query.value.trim();if(query)q=q.ilike('name','%'+query.replace(/[\\%_]/g,'\\$&')+'%');
