@@ -1,5 +1,17 @@
 # Cambios y verificación — versión comercial local
 
+## Orden inicial aleatorio del catálogo
+
+El selector inicia en Aleatorio. Se mezcla el catálogo una vez por apertura, conservando ese orden al filtrar, cargar más o volver desde orden por precio. Se mantienen Nombre, Precio: menor a mayor y Precio: mayor a menor. Si sessionStorage está disponible, se recuerda solo el primer ID por ocasión en esa pestaña para evitar que vuelva a encabezar la siguiente apertura cuando haya alternativas; sin almacenamiento, la mezcla funciona igualmente. No se guardan datos del cliente ni se cambia el catálogo fuente.
+
+Fuentes: `assets/catalog.js`, `assets/core.js` y selector de `scripts/build.cjs`; archivos públicos regenerados. Dos pruebas nuevas verifican mezcla sin pérdida/mutación y orden estable con filtros y precios. Se comprobó en navegador dos aperturas distintas y ambas direcciones de precio. Cambio local, sin publicación.
+
+## Frontend editorial y experiencia de pedido (16 de octubre de 2026)
+
+Se aplicó el plan documentado en `FRONTEND-EDITORIAL.md`: base visual refinada, tarjetas y fotografías más amplias, ficha estática/dinámica compartida, variantes reales, dedicatoria y campos de preferencias. Se corrigió la sustitución incorrecta del personalizador por el cargador de productos. Se conservaron datos, imágenes, rutas, Sheets, WhatsApp, analítica y consentimiento. Punto de recuperación local: `d1d76d9`; rama `codex/frontend-editorial-20261016`. No se publicó.
+
+Build y 57 pruebas correctos. Se probó dedicatoria de ficha a resumen, preferencias en mensaje, errores y fotografía local con recordatorio de adjunto manual; no se enviaron pedidos. Seis páginas revisadas a 320/390/768/1440 px sin desbordamiento horizontal. Los casos con variantes y varias fotos se verificaron con fixtures aislados, pues los 20 productos actuales no contienen esas opciones.
+
 ## Conexión directa a Google Sheets (15 de octubre de 2026)
 
 - Se verificó por HTTPS la pestaña `gid=0` de la hoja proporcionada: 20 productos reales y columnas id/name/price/image/description/category/popular/badge. No se modificó la hoja ni sus permisos.

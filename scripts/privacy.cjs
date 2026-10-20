@@ -5,13 +5,14 @@ function renderPrivacy(config,esc,whatsappUrl){
   const p=config.privacy,ready=privacyReady(config);
   const contact=whatsappUrl(config.whatsapp,'Hola, quiero ejercer mis derechos sobre datos personales o consultar el aviso de privacidad.');
   return `${ready?'':`<div class="notice pending"><strong>Borrador: falta completar la identidad y el domicilio del responsable y confirmar el texto antes de publicar.</strong> Los apartados siguientes describen el funcionamiento de la web y el procedimiento propuesto para atender solicitudes de privacidad.</div>`}
-<p>Versión del aviso: 15 de octubre de 2026.</p>
+<p>Versión del aviso: 16 de octubre de 2026.</p>
 <h2>Responsable y contacto</h2>
 <p>Este aviso corresponde a la operación de Áurea Lidia y Jardín Eterno CDMX en <a href="${esc(config.url)}">${esc(config.url)}</a>. Responsable de los datos: ${text(p.controller)?esc(p.controller):'<strong>Pendiente de proporcionar nombre completo o razón social.</strong>'} Domicilio para asuntos de privacidad: ${text(p.controllerAddress)?esc(p.controllerAddress):'<strong>Pendiente de proporcionar por el negocio.</strong>'}</p>
 <p>Contacto para privacidad: ${esc(p.rightsContact)}. <a href="${esc(contact)}" target="_blank" rel="noopener noreferrer">Consultar privacidad por WhatsApp ↗</a>.${text(p.contactEmail)?` También puedes escribir a ${esc(p.contactEmail)}.`:''}</p>
 <h2>Datos que utiliza la web</h2>
 <p>El formulario solicita el arreglo o referencia, presupuesto, fecha, horario preferido, colonia, alcaldía o municipio y código postal. Puedes añadir dedicatoria, preferencias e instrucciones. No solicita nombre, correo, teléfono, dirección exacta ni datos de tarjetas; los datos de contacto y entrega necesarios se coordinan después por WhatsApp.</p>
 <p>La foto de referencia se visualiza solamente en tu dispositivo. No se carga a nuestro servidor ni se adjunta automáticamente. Si deseas enviarla, debes hacerlo manualmente en WhatsApp. Evita compartir datos sensibles o fotografías de personas que no sean necesarias para el arreglo.</p>
+<p>Puedes indicar flores, colores y presentación preferidos para cotizar. Si escribes una dedicatoria en una ficha y continúas, se conserva temporalmente en sessionStorage de esa pestaña para trasladarla al formulario. Se elimina al leerla o al cerrar la pestaña y no se reutiliza si han pasado más de diez minutos. No se incluye en la URL de navegación ni se envía a herramientas de medición. Si el navegador bloquea ese almacenamiento, puedes escribirla en el formulario.</p>
 <h2>Para qué usamos la información</h2>
 <p>Las solicitudes sirven para cotizar, revisar disponibilidad, acordar el arreglo y precio final, coordinar la entrega y atender consultas o aclaraciones. Si compartes datos de un destinatario, proporciona únicamente lo necesario para la entrega y asegúrate de poder compartirlos para ese fin.</p>
 <p>La medición de navegación y campañas es opcional y requiere aceptar las herramientas configuradas. El formulario no suscribe a boletines ni autoriza mensajes promocionales. Rechazar la medición no impide pedir un arreglo.</p>

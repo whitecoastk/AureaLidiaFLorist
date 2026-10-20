@@ -1,6 +1,6 @@
 # Primer paso de n8n: recepción de consultas de WhatsApp
 
-Estado: configuración y simulación local preparadas. **n8n no está instalado ni ejecutándose**: no se encontró Docker Desktop. No se conectó Meta, no se migró el número, no se enviaron mensajes ni se escribieron datos en Supabase. La web, el panel y las migraciones existentes no cambian.
+Estado inicial de esta guía: configuración y simulación local. Posteriormente el propietario instaló n8n y validó el circuito sintético con Supabase y el panel. Consultar [ESTADO-BACKEND.md](ESTADO-BACKEND.md) para el estado vigente. La recepción real desde Meta sigue pendiente y no se activaron envíos automáticos.
 
 ## Qué estamos construyendo
 

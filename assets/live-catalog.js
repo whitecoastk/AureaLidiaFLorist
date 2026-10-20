@@ -20,6 +20,8 @@
     if(!grid&&!home&&!existing&&!generic)return;
     if(grid){grid.setAttribute('aria-busy','true');document.getElementById('results-count').textContent='Consultando catálogo…';}
     const id=generic?new URLSearchParams(location.search).get('arreglo'):existing?.querySelector('[data-view-product]')?.dataset.viewProduct;
+    // La página de personalización también tiene dos columnas, pero no es una ficha.
+    if(existing&&!id&&!grid&&!home&&!generic)return;
     // No permitir pedir una referencia mientras se comprueba el estado en la hoja.
     if(existing){existing.querySelectorAll('#product-request').forEach(a=>{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.textContent='Consultando disponibilidad…';});}
     try{
@@ -29,15 +31,25 @@
       if(existing||generic){
         const p=published.find(p=>p.id===id),target=generic||existing.parentElement;
         if(!p){target.innerHTML='<h1>Este arreglo ya no está publicado.</h1><a class="btn" href="/catalogo.html">Volver al catálogo</a>';return;}
+        const dedication=existing?.querySelector('#product-dedication')?.value||'',chosen=existing?.querySelector('[name="product-variant"]:checked')?.value;
         if(existing)existing.outerHTML=view.product(p,config);else generic.innerHTML=view.product(p,config);
+        if(dedication&&document.getElementById('product-dedication'))document.getElementById('product-dedication').value=dedication;
+        const selected=p.variations.find(v=>v.id===chosen);
+        if(selected&&core.canRequest(p)){
+          document.querySelectorAll('[name="product-variant"]').forEach(input=>input.checked=input.value===selected.id);
+          document.getElementById('product-price').textContent=core.priceLabel(selected);document.getElementById('product-request').href=view.request(p)+'&variacion='+encodeURIComponent(selected.id);
+        }
         document.title=p.name+' | Áurea Lidia';
         for(const selector of ['meta[name="description"]','meta[property="og:description"]'])document.querySelector(selector)?.setAttribute('content',p.description||'Arreglo floral bajo pedido. Consulta disponibilidad, precio final y entrega.');
         document.querySelector('meta[property="og:title"]')?.setAttribute('content',document.title);
         document.querySelector('meta[property="og:image"]')?.setAttribute('content',new URL(p.images[0].startsWith('resources/')?'/'+p.images[0]:p.images[0],location.origin).href);
         const schema=document.querySelector('script[type="application/ld+json"]');
-        if(schema)schema.textContent=JSON.stringify({'@context':'https://schema.org','@type':'Product',name:p.name,sku:p.id,description:p.description,image:p.images.map(image=>new URL(image.startsWith('resources/')?'/'+image:image,location.origin).href),brand:{'@type':'Brand',name:config.name},...(p.priceType==='fixed'?{offers:{'@type':'Offer',price:p.price,priceCurrency:'MXN'}}:{})});
-        const choice=document.getElementById('live-variation');
-        if(choice)choice.addEventListener('change',()=>{const v=p.variations.find(v=>v.id===choice.value);document.getElementById('product-price').textContent=core.priceLabel(v);document.getElementById('live-request').href=view.request(p)+'&variacion='+encodeURIComponent(v.id);});
+        if(schema){
+          const updated={'@context':'https://schema.org','@type':'Product',name:p.name,sku:p.id,description:p.description,image:p.images.map(image=>new URL(image.startsWith('resources/')?'/'+image:image,location.origin).href),brand:{'@type':'Brand',name:config.name},...(p.priceType==='fixed'?{offers:{'@type':'Offer',price:p.price,priceCurrency:'MXN'}}:{})};
+          let previous;try{previous=JSON.parse(schema.textContent);}catch{}
+          // Conservar BreadcrumbList y los identificadores de la ficha estática al refrescarla.
+          schema.textContent=JSON.stringify(Array.isArray(previous?.['@graph'])?{...previous,'@graph':previous['@graph'].map(node=>node['@type']==='Product'?{...updated,...(node['@id']?{'@id':node['@id']}:{}),...(node.url?{url:node.url}:{})}:node)}:updated);
+        }
         const track=()=>window.FloristAnalytics.track('view_item',{item_id:p.id,item_name:p.name},p.id);track();document.addEventListener('florist:analytics-ready',track);
       }
     }catch{
@@ -46,6 +58,6 @@
   });
   document.addEventListener('click',e=>{
     const link=e.target.closest('[data-select-item]');if(link)window.FloristAnalytics.track('select_item',{item_id:link.dataset.selectItem,item_list_name:'catalogo'},link.dataset.selectItem);
-    const thumb=e.target.closest('[data-live-image]');if(thumb){const image=document.querySelector('.product-image img');image.removeAttribute('srcset');image.src=thumb.dataset.liveImage;}
+    const thumb=e.target.closest('[data-live-image]');if(thumb){const image=document.querySelector('.product-image img');image.removeAttribute('srcset');image.removeAttribute('sizes');image.src=thumb.dataset.liveImage;document.querySelectorAll('[data-live-image]').forEach(b=>b.setAttribute('aria-pressed',String(b===thumb)));}
   });
 })();

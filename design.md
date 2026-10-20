@@ -1,5 +1,7 @@
 # Áurea Lidia: sistema editorial y botánico
 
+**Implementación del 16 de octubre de 2026:** el refinamiento editorial y la nueva experiencia de ficha/personalización ya se aplicaron localmente. La especificación vigente de cambios, tokens implementados, límites de datos, pruebas y recuperación está en `docs/FRONTEND-EDITORIAL.md`. Las propuestas de fases de este documento corresponden al plan original y deben leerse junto con esa actualización.
+
 Documento de diseño y plan de implementación, 9 de octubre de 2026. La guía reemplaza las recomendaciones visuales históricas de este archivo. Su copia anterior está en `artifacts/design-respaldos/design-anterior.md`. Esta fase documenta el rediseño e implementa la administración y disponibilidad; no aplica todavía el cambio visual completo ni publica el sitio.
 
 ## Referencia, alcance y arquitectura

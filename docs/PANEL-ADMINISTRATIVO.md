@@ -1,5 +1,7 @@
 # Panel administrativo local — primera versión
 
+> Esta sección conserva el alcance de la primera versión. Para la bandeja WhatsApp, la validación posterior y los pendientes actuales, consultar [ESTADO-BACKEND.md](ESTADO-BACKEND.md). El panel se mantiene fuera del despliegue público.
+
 Archivos nuevos: `gestion.html`, `assets/gestion.css`, `assets/gestion-core.js`, `assets/gestion.js`, `assets/gestion-sdk.js`, las pruebas `tests/gestion*.test.cjs` y la API ficticia `tests/fixtures/admin-api.cjs`.
 
 No se modifican las páginas comerciales, el generador, el manifiesto de despliegue, la configuración de producción, las migraciones aplicadas ni Google Sheets. No se subió ni publicó este panel. No se incorporaron URL, clave o UUID reales del propietario a los archivos.

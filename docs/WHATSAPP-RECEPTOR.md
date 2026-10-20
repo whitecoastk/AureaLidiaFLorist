@@ -1,5 +1,7 @@
 # Receptor oficial de WhatsApp y bandeja privada
 
+> Estado actualizado: ver [ESTADO-BACKEND.md](ESTADO-BACKEND.md). El propietario validó manualmente el circuito con mensajes sintéticos. La recepción real y la verificación comercial de Meta siguen pendientes. Las instrucciones siguientes describen la preparación técnica; no implican un despliegue automático ni una conexión comercial activa.
+
 Preparación local. **No se aplicó la tercera migración remota, no se desplegó una función ni se suscribió Meta automáticamente.** El número comercial sigue sin migrarse. No se enviaron mensajes ni se guardó el payload real compartido en el chat dentro del repositorio.
 
 ## Arquitectura de esta etapa
