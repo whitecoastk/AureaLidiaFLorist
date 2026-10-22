@@ -1,5 +1,7 @@
 # Panel administrativo local — primera versión
 
+> Actualización local del 21 de octubre: [mejoras de auditoría y activación segura](IMPLEMENTACION-AUDITORIA.md). Incluye MFA financiero, solicitudes web opcionales y n8n sin Meta; pendiente de despliegue remoto.
+
 > Esta sección conserva el alcance de la primera versión. Para la bandeja WhatsApp, la validación posterior y los pendientes actuales, consultar [ESTADO-BACKEND.md](ESTADO-BACKEND.md). El panel se mantiene fuera del despliegue público.
 
 Archivos nuevos: `gestion.html`, `assets/gestion.css`, `assets/gestion-core.js`, `assets/gestion.js`, `assets/gestion-sdk.js`, las pruebas `tests/gestion*.test.cjs` y la API ficticia `tests/fixtures/admin-api.cjs`.

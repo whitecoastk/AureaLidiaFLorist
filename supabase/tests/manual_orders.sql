@@ -75,7 +75,7 @@ select public.create_manual_order('30000000-0000-4000-8000-000000000001', '20000
 select pg_temp.assert_true((select count(*) = 1 from public.orders where creation_key = '30000000-0000-4000-8000-000000000001'), 'RPC crea un pedido');
 select pg_temp.assert_true((select count(*) = 1 from public.order_items), 'RPC crea la partida relacionada');
 select public.create_manual_order('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001',
- '[{"name":"Arreglo de prueba","quantity":2,"unit_price_cents":25000}]');
+ '[{"name":"Arreglo de prueba","catalog_product_id":"fixture-only","quantity":2,"unit_price_cents":25000}]', 'jardin_eterno', 'whatsapp', 5000);
 select pg_temp.assert_true((select count(*) = 1 from public.order_items), 'Reintento de creación no duplica partidas');
 select pg_temp.assert_true((select total_cents = 55000 and balance_cents = 55000 from public.order_balances), 'Subtotal, envío y saldo calculados en la base');
 select pg_temp.expect_error($q$select public.create_manual_order('30000000-0000-4000-8000-000000000002',null,
@@ -111,7 +111,7 @@ select pg_temp.expect_error('delete from public.orders', '42501', 'No se borran 
 select pg_temp.expect_error('delete from public.customers', '42501', 'No se borran clientes desde la API');
 
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 update public.payments set status = 'verified' where id = '40000000-0000-4000-8000-000000000001';
 select pg_temp.assert_true((select verified_by = auth.uid() and verified_at is not null from public.payments where id = '40000000-0000-4000-8000-000000000001'), 'Administrador verifica con autor y fecha asignados por servidor');
 select pg_temp.assert_true((select received_cents = 20000 and balance_cents = 35000 from public.order_balances where total_cents = 55000), 'Anticipo verificado deja saldo parcial');

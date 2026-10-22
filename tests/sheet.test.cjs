@@ -39,6 +39,6 @@ test('Nuevos productos tienen ficha consultable y HTML escapado, y No carece de 
 });
 test('Si Google falla, se muestra respaldo explícito y se consulta antes de afirmar disponibilidad',async()=>{
  const listeners={},html={dataset:{}},document={documentElement:html,addEventListener:(name,fn)=>listeners[name]=fn,dispatchEvent:()=>{}};
- const context={window:{FloristCore:core,FloristCatalogView:view,FLORIST_CONFIG:{sheet:{enabled:true}},FloristSheet:{load:async()=>{throw Error('sin red');}}},document,CustomEvent:class{},fetch:async()=>({ok:true,json:async()=>[{...products[0],availability:'available'}]})};
+ const context={AbortSignal,window:{FloristCore:core,FloristCatalogView:view,FLORIST_CONFIG:{sheet:{enabled:true}},FloristSheet:{load:async()=>{throw Error('sin red');}}},document,CustomEvent:class{},fetch:async()=>({ok:true,json:async()=>[{...products[0],availability:'available'}]})};
  vm.runInNewContext(fs.readFileSync('assets/live-catalog.js','utf8'),context);const loaded=await context.window.FloristProducts();assert.equal(loaded[0].availability,'confirm');assert.equal(html.dataset.catalogSource,'backup');
 });

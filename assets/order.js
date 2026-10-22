@@ -5,6 +5,37 @@
     const form=document.getElementById('order-form');if(!form)return;
     const params=new URLSearchParams(location.search);
     let product=null,variation=null,referenceURL='',step=1,message='',requestId='',reviewed=false;
+    let webAttempt=null,webContent='',webSaving=false;
+    const web=window.FLORIST_CONFIG?.webRequests;
+    let saveButton,saveStatus,saveConsent;
+    if(web?.enabled){
+      const box=document.createElement('div'),label=document.createElement('label');box.className='notice';
+      saveConsent=document.createElement('input');saveConsent.type='checkbox';saveConsent.id='web-save-consent';
+      label.className='check-label';label.append(saveConsent,document.createTextNode(' Autorizo guardar esta solicitud para su seguimiento conforme al aviso de privacidad. Es opcional; también puedo enviar únicamente por WhatsApp.'));
+      saveButton=document.createElement('button');saveButton.type='button';saveButton.className='btn secondary';saveButton.textContent='Guardar solicitud para seguimiento';
+      saveStatus=document.createElement('p');saveStatus.setAttribute('role','status');
+      box.append(label,saveButton,saveStatus);document.getElementById('order-summary').after(box);
+      saveButton.addEventListener('click',async()=>{
+        if(webSaving||!reviewed)return;
+        if(!saveConsent.checked){saveStatus.textContent='Autoriza el guardado o continúa directamente por WhatsApp.';saveConsent.focus();return;}
+        if(!errorsFor(errorFields))return;
+        const o=read(),{requestId:localReference,variation:chosen,...values}=o;
+        if(!webAttempt)webAttempt={key:localReference.slice(3),payload:{...values,productId:product?.id||'',variationId:chosen?.id||'',attribution:analytics.attribution(),privacyVersion:'2026-10-21',website:''}};
+        webSaving=true;saveButton.disabled=true;saveStatus.textContent='Guardando solicitud…';
+        try{
+          const endpoint=new URL(web.endpoint);
+          if(endpoint.protocol!=='https:'||!endpoint.hostname.endsWith('.supabase.co')||endpoint.username||endpoint.password||endpoint.search||endpoint.hash||endpoint.pathname!=='/functions/v1/web-requests')throw Error();
+          const response=await fetch(endpoint.href,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json','Idempotency-Key':webAttempt.key},body:JSON.stringify(webAttempt.payload),signal:AbortSignal.timeout(15000)});
+          const result=await response.json();
+          if(!response.ok)throw Error(result.error?.code==='PRODUCT_UNAVAILABLE'?'Este arreglo cambió de disponibilidad. Revisa el catálogo antes de continuar.':'No se confirmó el guardado. Reintenta con esta referencia o continúa por WhatsApp.');
+          if(result.reference!==requestId||!result.id)throw Error();
+          saveStatus.textContent='Solicitud guardada para revisión. Todavía debes enviar el mensaje por WhatsApp; flores, precio y entrega requieren confirmación.';
+          document.getElementById('request-reference').textContent='Referencia guardada para revisión: '+requestId+'. No confirma pedido ni pago.';
+          saveButton.hidden=true;
+        }catch(e){saveStatus.textContent=e.message||'No se confirmó el guardado. Reintenta con la misma referencia o continúa por WhatsApp.';}
+        finally{webSaving=false;saveButton.disabled=false;}
+      });
+    }
     const banner=document.getElementById('order-unavailable');
     if(params.has('arreglo')){
       // Deshabilitar mientras se valida la referencia para no enviar un personalizado por error.
@@ -47,6 +78,10 @@
     form.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{reviewed=false;show(Number(b.dataset.back));}));
     function summary(){
       if(!errorsFor(errorFields))return false;
+      if(webSaving)return false;
+      const content=JSON.stringify({...read(),requestId:''});
+      if(webAttempt&&content!==webContent){requestId='';webAttempt=null;saveButton.hidden=false;saveStatus.textContent='Esta edición tendrá una nueva referencia; la solicitud anterior no se modifica.';saveConsent.checked=false;}
+      webContent=content;
       if(!requestId)requestId='AL-'+crypto.randomUUID();
       const o=read();message=core.orderMessage(o,product,analytics.attribution());
       const rows=[['Referencia',requestId],['Arreglo',product?product.name:'Ramo personalizado'],...(product?[['Disponibilidad',core.availabilityLabel(product)]]:[]),...(variation?[['Variación',variation.label]]:[]),...(product?[['Precio de referencia',core.priceLabel(variation||product)]]:[]),['Presupuesto',core.money(Number(o.budget))+' MXN'],['Fecha solicitada',o.date],['Horario preferido',core.timeLabels[o.time]],['Zona',[o.neighborhood,o.borough,o.postalCode,o.region==='edomex'?'Estado de México':'CDMX'].join(', ')],['Dedicatoria',o.dedication||'Sin dedicatoria'],...(o.flowerPreference?[['Flores preferidas',o.flowerPreference]]:[]),...(o.colorPreference?[['Colores preferidos',o.colorPreference]]:[]),...(o.presentation?[['Tamaño o presentación',o.presentation]]:[]),['Personalización',o.customization||'Sin preferencias adicionales'],['Observaciones',o.notes||'Sin observaciones'],['Fotografía',o.hasReference?'Seleccionada; debes adjuntarla en WhatsApp':'Sin fotografía de referencia']];

@@ -3,7 +3,7 @@
   const core=window.FloristCore,view=window.FloristCatalogView,config=window.FLORIST_CONFIG;
   let pending;
   window.FloristProducts=()=>pending||(pending=(async()=>{
-    const r=await fetch('/data/catalog.json');if(!r.ok)throw Error('No fue posible leer el catálogo.');
+    const r=await fetch('/data/catalog.json',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('No fue posible leer el catálogo.');
     const backup=core.validateProducts(await r.json());
     if(!config.sheet?.enabled)return backup;
     try{const products=await window.FloristSheet.load(config.sheet,backup);document.documentElement.dataset.catalogSource='google-sheets';return products;}
@@ -11,9 +11,11 @@
       document.documentElement.dataset.catalogSource='backup';document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));
       return backup.map(p=>({...p,availability:p.availability==='unavailable'?'unavailable':'confirm'}));
     }
-  })());
+  })().catch(error=>{pending=null;document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));throw error;}));
   document.addEventListener('florist:catalog-fallback',()=>{
-    const main=document.getElementById('contenido'),notice=document.createElement('p');notice.className='wrap notice';notice.setAttribute('role','status');notice.textContent='No pudimos consultar la hoja en este momento. Mostramos el catálogo de respaldo; pregunta por disponibilidad y precio vigente.';main.prepend(notice);
+    if(document.getElementById('catalog-retry'))return;
+    const main=document.getElementById('contenido'),notice=document.createElement('div'),retry=document.createElement('button');notice.className='wrap notice';notice.setAttribute('role','status');notice.textContent='No pudimos consultar el catálogo vigente. Si ves arreglos de respaldo, pregunta por disponibilidad y precio. ';
+    retry.id='catalog-retry';retry.type='button';retry.className='btn secondary';retry.textContent='Volver a consultar catálogo';retry.addEventListener('click',()=>location.reload());notice.append(retry);main.prepend(notice);
   });
   document.addEventListener('DOMContentLoaded',async()=>{
     const grid=document.getElementById('products-grid'),home=document.getElementById('home-products'),existing=document.querySelector('.product-layout'),generic=document.getElementById('live-product');
@@ -26,7 +28,7 @@
     if(existing){existing.querySelectorAll('#product-request').forEach(a=>{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.textContent='Consultando disponibilidad…';});}
     try{
       const products=await window.FloristProducts(),published=products.filter(p=>p.status==='published');
-      if(grid)grid.innerHTML=published.map(p=>view.card(p,config)).join('');
+      if(grid)grid.innerHTML=published.map(p=>view.card(p,config,'h2')).join('');
       if(home){const featured=published.filter(p=>p.featured);home.innerHTML=(featured.length?featured:published).slice(0,6).map(p=>view.card(p,config)).join('');}
       if(existing||generic){
         const p=published.find(p=>p.id===id),target=generic||existing.parentElement;
@@ -54,7 +56,7 @@
       }
     }catch{
       if(generic)generic.innerHTML='<h1>No pudimos cargar este arreglo.</h1><a class="btn" href="/catalogo.html">Volver al catálogo</a>';
-    }finally{if(grid)grid.setAttribute('aria-busy','false');}
+    }finally{window.FloristAnalytics.propagate();if(grid)grid.setAttribute('aria-busy','false');}
   });
   document.addEventListener('click',e=>{
     const link=e.target.closest('[data-select-item]');if(link)window.FloristAnalytics.track('select_item',{item_id:link.dataset.selectItem,item_list_name:'catalogo'},link.dataset.selectItem);

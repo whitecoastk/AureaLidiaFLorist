@@ -11,6 +11,17 @@
     if (/^resources\/[a-zA-Z0-9_./-]+\.(jpg|jpeg|png|webp|avif)$/i.test(value) && !value.includes('..')) return value;
     try { const u = new URL(value); return u.protocol === 'https:' && !u.username && !u.password ? u.href : ''; } catch { return ''; }
   }
+  // Transformaciones de entrega: conserva originales y evita tocar URLs firmadas.
+  function deliveryImage(source,width=800){
+    try{
+      const u=new URL(source);
+      if(u.hostname==='res.cloudinary.com'&&!u.search&&!u.hash&&/^\/[\w-]+\/image\/upload\/v\d+\//.test(u.pathname)){
+        u.pathname=u.pathname.replace('/image/upload/','/image/upload/f_auto,q_auto,c_limit,w_'+Math.max(100,Math.min(1600,Math.round(width)))+'/');
+        return u.href;
+      }
+    }catch{}
+    return source;
+  }
   function validateProducts(products) {
     if (!Array.isArray(products)) throw Error('El catálogo debe ser una lista.');
     const ids = new Set(), slugs = new Set();
@@ -41,7 +52,8 @@
     return (p.priceType === 'from' ? 'Desde ' : '') + money(p.price) + ' MXN';
   }
   function filterProducts(products, f = {}) {
-    let result = products.filter(p => p.status === 'published' && (!f.category || p.category === f.category) && (!f.occasion || p.occasions.includes(f.occasion)) && (!f.flower || p.flowers.includes(f.flower)) && (!f.color || p.colors.includes(f.color)) && (!f.budget || (p.priceType !== 'quote' && p.price <= Number(f.budget))) && (!f.query || (p.name+' '+p.description).toLocaleLowerCase('es').includes(f.query.toLocaleLowerCase('es'))));
+    const normalize = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim();
+    let result = products.filter(p => p.status === 'published' && (!f.category || p.category === f.category) && (!f.occasion || p.occasions.includes(f.occasion)) && (!f.flower || p.flowers.includes(f.flower)) && (!f.color || p.colors.includes(f.color)) && (!f.budget || (p.priceType !== 'quote' && p.price <= Number(f.budget))) && (!f.query || normalize(p.name+' '+p.description).includes(normalize(f.query))));
     if (f.sort === 'price-low') result.sort((a,b)=>(a.priceType==='quote'?Infinity:a.price)-(b.priceType==='quote'?Infinity:b.price));
     else if (f.sort === 'price-high') result.sort((a,b)=>(b.priceType==='quote'?-Infinity:b.price)-(a.priceType==='quote'?-Infinity:a.price));
     else if(f.sort!=='random')result.sort((a,b)=>a.name.localeCompare(b.name,'es'));
@@ -118,5 +130,5 @@
       return draft.productId===productId&&typeof draft.text==='string'&&draft.text.length<=500&&Number.isFinite(draft.at)&&draft.at<=now&&now-draft.at<=600000?draft.text:'';
     }catch{return '';}
   }
-  return {occasions, money, safeImage, validateProducts, priceLabel, filterProducts, localDate, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts};
+  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts};
 });

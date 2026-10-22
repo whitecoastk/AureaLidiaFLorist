@@ -1,5 +1,7 @@
 # Estado del sistema privado y siguientes fases
 
+> Actualización local del 21 de octubre: [mejoras de auditoría y activación segura](IMPLEMENTACION-AUDITORIA.md). Incluye MFA financiero, solicitudes web opcionales y n8n sin Meta; pendiente de despliegue remoto.
+
 ## Implementado
 
 - Backend Supabase con tres migraciones versionadas: clientes, pedidos, partidas, pagos manuales, perfiles de personal y bandeja de consultas WhatsApp.

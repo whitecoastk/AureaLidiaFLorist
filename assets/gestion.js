@@ -3,6 +3,7 @@
   const C=window.FloristAdmin,$=id=>document.getElementById(id);
   let client=null,profile=null,epoch=0,subscription=null,factorId=null,currentOrder=null,ordersPage=0,customersPage=0,inboxPage=0,draftAttempt=null;
   const paymentAttempts=new Map(),pageSize=25;
+  let webPage=0,enrollmentId=null;
   const fields=['status','budget_cents','shipping_cents','requested_delivery_date','preferred_time_slot','delivery_region','neighborhood','municipality','postal_code','delivery_address','recipient_name','recipient_phone','dedication','preferences','notes'];
   function el(tag,text,className){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;}
   function notice(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error);}
@@ -11,10 +12,10 @@
   async function read(query){const active=epoch;const result=await query;if(active!==epoch)throw {code:'cancelled'};if(result.error)throw result.error;return result;}
   async function run(action,button){if(button)button.disabled=true;try{await action();}catch(e){if(e.code!=='cancelled')notice(e.userMessage||C.errorMessage(e),true);}finally{if(button)button.disabled=false;}}
   function options(select,map,empty){select.replaceChildren();if(empty!==undefined)select.add(new Option(empty,''));for(const [key,label]of Object.entries(map))select.add(new Option(label,key));}
-  function tab(id){for(const x of ['orders','customers','new-order','order-detail','whatsapp-inbox'])$(x).hidden=x!==id;document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
+  function tab(id){for(const x of ['orders','customers','new-order','order-detail','whatsapp-inbox','web-inbox','security'])$(x).hidden=x!==id;document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
   function clearPrivate(){
-    epoch++;profile=null;currentOrder=null;draftAttempt=null;paymentAttempts.clear();
-    for(const id of ['orders-list','customers-list','detail-items','detail-payments','detail-balances','inbox-list'])$(id).replaceChildren();
+    epoch++;enrollmentId=null;$('mfa-secret').textContent='';$('mfa-qr').removeAttribute('src');$('mfa-setup').hidden=true;webPage=0;$('web-page').textContent='';profile=null;currentOrder=null;draftAttempt=null;paymentAttempts.clear();
+    for(const id of ['orders-list','customers-list','detail-items','detail-payments','detail-balances','inbox-list','web-list'])$(id).replaceChildren();
     $('inbox-filters').reset();$('inbox-page').textContent='';inboxPage=0;
     for(const id of ['customer-form','new-order-form','detail-form','payment-form'])$(id).reset();
     $('new-order-form').elements.customer.replaceChildren(new Option('Sin cliente asignado',''));
@@ -52,8 +53,47 @@
   },e.submitter);});
   $('mfa-form').addEventListener('submit',e=>{e.preventDefault();run(async()=>{await read(client.auth.mfa.challengeAndVerify({factorId,code:e.target.elements.code.value}));await authorize();},e.submitter);});
   $('logout').addEventListener('click',()=>run(signOut));
-  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>run(async()=>{tab(b.dataset.tab);if(b.dataset.tab==='orders')await loadOrders();if(b.dataset.tab==='customers')await loadCustomers();if(b.dataset.tab==='new-order')await loadCustomerChoices();if(b.dataset.tab==='whatsapp-inbox')await loadInbox();})));
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>run(async()=>{tab(b.dataset.tab);if(b.dataset.tab==='orders')await loadOrders();if(b.dataset.tab==='customers')await loadCustomers();if(b.dataset.tab==='new-order')await loadCustomerChoices();if(b.dataset.tab==='whatsapp-inbox')await loadInbox();if(b.dataset.tab==='web-inbox')await loadWebRequests();})));
   options($('order-filters').elements.status,C.statuses,'Todos');options($('detail-form').elements.status,C.statuses);
+
+
+  $('mfa-enroll').addEventListener('click',()=>run(async()=>{
+    const {data}=await read(client.auth.mfa.listFactors());
+    if(data.totp.some(f=>f.status==='verified')){notice('Ya tienes un autenticador. Vuelve a iniciar sesión con tu código para elevar la sesión.');return;}
+    // Reusar la configuración en curso; no crear factores nuevos en cada clic.
+    if(enrollmentId){$('mfa-setup').hidden=false;return;}
+    for(const pending of data.totp.filter(f=>f.status==='unverified'))await read(client.auth.mfa.unenroll({factorId:pending.id}));
+    const {data:factor}=await read(client.auth.mfa.enroll({factorType:'totp',friendlyName:'Panel Áurea Lidia'}));
+    enrollmentId=factor.id;$('mfa-qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(factor.totp.qr_code.replace(/^data:image\/svg\+xml;utf-8,/,''));
+    $('mfa-secret').textContent=factor.totp.secret;$('mfa-setup').hidden=false;$('mfa-enroll-form').elements.code.focus();
+  },$('mfa-enroll')));
+  $('mfa-cancel').addEventListener('click',()=>run(async()=>{
+    if(enrollmentId)await read(client.auth.mfa.unenroll({factorId:enrollmentId}));
+    enrollmentId=null;$('mfa-secret').textContent='';$('mfa-qr').removeAttribute('src');$('mfa-setup').hidden=true;$('mfa-enroll-form').reset();
+  },$('mfa-cancel')));
+  $('mfa-enroll-form').addEventListener('submit',e=>{e.preventDefault();run(async()=>{
+    if(!enrollmentId)fail('Primero configura el autenticador.');
+    await read(client.auth.mfa.challengeAndVerify({factorId:enrollmentId,code:e.target.elements.code.value}));
+    enrollmentId=null;$('mfa-secret').textContent='';$('mfa-qr').removeAttribute('src');$('mfa-setup').hidden=true;e.target.reset();notice('Autenticador verificado. Tu sesión ya tiene segundo factor.');
+  },e.submitter);});
+  async function loadWebRequests(){
+    let result;try{result=await read(client.from('web_requests').select('id,reference,payload,catalog_snapshot,review_state,created_at,updated_at',{count:'exact'}).order('created_at',{ascending:false}).order('id').range(webPage*pageSize,(webPage+1)*pageSize-1));}
+    catch(e){if(['PGRST205','42P01'].includes(e.code))fail('La bandeja web necesita la migración 20261021000200_web_requests.sql. Las demás funciones siguen disponibles.');throw e;}
+    const list=$('web-list');list.replaceChildren();
+    if(!result.data.length)list.append(el('p','No hay solicitudes en esta página.'));
+    const labels={date:'Fecha solicitada',time:'Horario preferido',budget:'Presupuesto MXN',region:'Entidad',neighborhood:'Colonia',borough:'Alcaldía o municipio',postalCode:'Código postal',dedication:'Dedicatoria',flowerPreference:'Flores preferidas',colorPreference:'Colores',presentation:'Presentación',customization:'Personalización',notes:'Observaciones'};
+    for(const request of result.data){
+      const row=el('article',undefined,'record');row.append(el('strong',request.reference),el('p',request.catalog_snapshot?.name||'Arreglo personalizado'),el('p',new Date(request.created_at).toLocaleString('es-MX',{timeZone:'America/Mexico_City'})));
+      for(const [key,label]of Object.entries(labels))if(request.payload[key])row.append(el('p',label+': '+request.payload[key]));
+      row.append(el('p','Fotografía: '+(request.payload.hasReference?'por adjuntar manualmente en WhatsApp':'sin fotografía')),el('p','Origen declarado: '+(request.payload.attribution?.brand||'Áurea Lidia')),el('p',({received:'Recibida',review_ready:'Preparada por n8n',reviewed:'Revisada'}[request.review_state])));
+      if(request.review_state!=='reviewed'){const b=el('button','Marcar como revisada');b.type='button';b.addEventListener('click',()=>run(async()=>{await read(client.from('web_requests').update({review_state:'reviewed'}).eq('id',request.id).eq('updated_at',request.updated_at).select('id').single());await loadWebRequests();notice('Solicitud revisada. El pedido y los pagos se registran manualmente.');},b));row.append(b);}
+      list.append(row);
+    }
+    $('web-page').textContent='Página '+(webPage+1)+' · '+result.count+' solicitudes';$('web-prev').disabled=webPage===0;$('web-next').disabled=(webPage+1)*pageSize>=result.count;
+  }
+  $('web-refresh').addEventListener('click',()=>{webPage=0;run(loadWebRequests,$('web-refresh'));});
+  $('web-prev').addEventListener('click',()=>{webPage=Math.max(0,webPage-1);run(loadWebRequests);});
+  $('web-next').addEventListener('click',()=>{webPage++;run(loadWebRequests);});
 
   async function loadOrders(){
     let q=client.from('orders').select('id,reference,status,requested_delivery_date,brand,customers(name)',{count:'exact'}).order('created_at',{ascending:false}).order('id').range(ordersPage*pageSize,(ordersPage+1)*pageSize-1);
@@ -129,7 +169,7 @@
     const f=$('detail-form').elements;for(const field of fields)f[field].value=field.endsWith('_cents')?(o[field]===null?'':String(o[field]/100)):(o[field]??'');
     $('detail-payments').replaceChildren();if(!payments.length)$('detail-payments').append(el('p','Sin movimientos registrados.'));
     for(const payment of payments){const row=el('article',undefined,'record');row.append(el('strong',(payment.kind==='refund'?'Devolución':'Cobro')+' · '+C.money(payment.amount_cents)),el('p',({pending:'Pendiente de verificar',verified:'Verificado manualmente',void:'Anulado'}[payment.status])+' · '+payment.method+(payment.external_reference?' · '+payment.external_reference:'')));
-      if(profile.role==='admin'&&payment.status==='pending')for(const [state,label]of [['verified','Verificar recepción o devolución'],['void','Anular pendiente']]){const b=el('button',label);b.type='button';b.addEventListener('click',()=>run(async()=>{if(state==='verified'&&!window.confirm('Confirma que comprobaste personalmente '+(payment.kind==='refund'?'la devolución':'la recepción')+' de '+C.money(payment.amount_cents)+'.'))return;await read(client.from('payments').update({status:state}).eq('id',payment.id).eq('status','pending').select('id').single());await loadDetail(id);notice('Movimiento actualizado.');},b));row.append(b);} $('detail-payments').append(row);
+      if(profile.role==='admin'&&payment.status==='pending')for(const [state,label]of [['verified','Verificar recepción o devolución'],['void','Anular pendiente']]){const b=el('button',label);b.type='button';b.addEventListener('click',()=>run(async()=>{const {data:assurance}=await read(client.auth.mfa.getAuthenticatorAssuranceLevel());if(assurance.currentLevel!=='aal2')fail('Para verificar o anular movimientos configura tu autenticador e inicia sesión con el segundo factor. Consulta la guía del panel.');if(state==='verified'&&!window.confirm('Confirma que comprobaste personalmente '+(payment.kind==='refund'?'la devolución':'la recepción')+' de '+C.money(payment.amount_cents)+'.'))return;await read(client.from('payments').update({status:state}).eq('id',payment.id).eq('status','pending').select('id').single());await loadDetail(id);notice('Movimiento actualizado.');},b));row.append(b);} $('detail-payments').append(row);
     }
     $('payment-form').reset();const attempt=paymentAttempts.get(id);$('payment-fields').disabled=Boolean(attempt);if(attempt){const f=$('payment-form').elements;f.kind.value=attempt.kind;f.amount.value=attempt.amount_cents/100;f.method.value=attempt.method;f.reference.value=attempt.external_reference||'';}
     tab('order-detail');$('detail-heading').focus();

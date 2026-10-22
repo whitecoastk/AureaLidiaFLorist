@@ -1,5 +1,7 @@
 # Áurea Lidia — sitio comercial estático
 
+> Actualización local del 21 de octubre: [mejoras de auditoría y activación segura](docs/IMPLEMENTACION-AUDITORIA.md). Incluye MFA financiero, solicitudes web opcionales y n8n sin Meta; pendiente de despliegue remoto.
+
 Versión local para revisión. No se ha publicado ni se han integrado pagos. El sitio conserva HTML/JavaScript, la identidad rosa/salvia y los recursos del proyecto; no usa framework, CDN de interfaz ni servicios nuevos de pago.
 
 ## Inicio rápido

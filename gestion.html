@@ -29,7 +29,18 @@
   </section>
   <section id="workspace" hidden>
     <p id="identity" class="hint"></p>
-    <nav aria-label="Administración"><button type="button" data-tab="orders" aria-current="page">Pedidos</button><button type="button" data-tab="customers">Clientes</button><button type="button" data-tab="new-order">Nuevo pedido</button><button type="button" data-tab="whatsapp-inbox">Consultas WhatsApp</button></nav>
+    <nav aria-label="Administración"><button type="button" data-tab="orders" aria-current="page">Pedidos</button><button type="button" data-tab="customers">Clientes</button><button type="button" data-tab="new-order">Nuevo pedido</button><button type="button" data-tab="whatsapp-inbox">Consultas WhatsApp</button><button type="button" data-tab="web-inbox">Solicitudes web</button><button type="button" data-tab="security">Segundo factor</button></nav>
+    <section id="security" class="panel" hidden aria-labelledby="security-heading">
+      <h2 id="security-heading">Segundo factor de autenticación</h2>
+      <p>Necesario para verificar o anular movimientos financieros. Guarda tu autenticador en un dispositivo seguro. El panel no guarda la clave de configuración.</p>
+      <button type="button" id="mfa-enroll">Configurar autenticador</button>
+      <div id="mfa-setup" hidden><img id="mfa-qr" alt="Código QR para tu aplicación de autenticación" width="220" height="220"><p>Si no puedes escanearlo, introduce esta clave manualmente en tu autenticador:</p><code id="mfa-secret"></code><form id="mfa-enroll-form"><label>Código de seis dígitos<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label><button type="submit">Confirmar autenticador</button></form><button type="button" id="mfa-cancel">Cancelar configuración</button></div>
+    </section>
+    <section id="web-inbox" class="panel" hidden aria-labelledby="web-heading">
+      <h2 id="web-heading">Solicitudes web para revisión</h2><p>Son solicitudes sin identidad verificada. No confirman pedidos, entregas ni pagos. La foto se adjunta manualmente por WhatsApp.</p>
+      <button type="button" id="web-refresh">Actualizar solicitudes</button><div id="web-list"></div>
+      <div class="actions"><button type="button" id="web-prev">Anterior</button><span id="web-page"></span><button type="button" id="web-next">Siguiente</button></div>
+    </section>
     <section id="whatsapp-inbox" class="panel" hidden aria-labelledby="inbox-heading">
       <h2 id="inbox-heading">Consultas de WhatsApp</h2><p>Mensajes recibidos, pendientes de revisión humana. Un mensaje no confirma un pedido ni un pago. Los adjuntos se revisan en WhatsApp; no se descargan aquí.</p>
       <form id="inbox-filters" class="filters"><label>Revisión<select name="state"><option value="">Todas</option><option value="received">Recibidas</option><option value="review_ready">Preparadas por n8n</option><option value="reviewed">Revisadas</option></select></label><button type="submit">Actualizar bandeja</button></form>

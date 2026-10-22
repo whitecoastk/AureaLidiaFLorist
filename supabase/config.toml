@@ -45,3 +45,7 @@ enabled = false
 # Solo configura una función NUEVA; no cambia Auth ni la API del panel.
 [functions.whatsapp-webhook]
 verify_jwt = false
+
+# Recepción pública protegida por validación y cuotas; n8n usa token separado.
+[functions.web-requests]
+verify_jwt = false

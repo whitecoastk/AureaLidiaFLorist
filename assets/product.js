@@ -10,6 +10,7 @@
       if(!p||!v||!core.canRequest(p))return;
       document.getElementById('product-price').textContent=core.priceLabel(v);
       document.getElementById('product-request').href=window.FloristCatalogView.request(p)+'&variacion='+encodeURIComponent(v.id);
+      window.FloristAnalytics.propagate();
     }catch{document.getElementById('product-dedication-status').textContent='No pudimos comprobar la opción. Recarga la ficha antes de continuar.';}
   });
   document.addEventListener('click',e=>{

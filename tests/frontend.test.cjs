@@ -9,11 +9,11 @@ test('Ficha muestra únicamente variantes y fotografías definidas, con foco y n
  const no=view.product({...p,availability:'unavailable'},config);assert.ok(!no.includes('data-product-continue'));assert.ok(!no.includes('type="radio"'));assert.match(no,/no está disponible/);
 });
 test('Cambiar una variante real actualiza precio estimado y enlace conservando ID',async()=>{
- const listeners={},price={},link={href:''},root={dataset:{productDetail:base.id}};
+ let propagated=0;const listeners={},price={},link={href:''},root={dataset:{productDetail:base.id}};
  const document={addEventListener:(name,fn)=>listeners[name]=fn,getElementById:id=>id==='product-price'?price:link};
- vm.runInNewContext(fs.readFileSync('assets/product.js','utf8'),{window:{FloristCore:core,FloristCatalogView:view,FloristProducts:async()=>[{...base,variations:variants}]},document});
+ vm.runInNewContext(fs.readFileSync('assets/product.js','utf8'),{window:{FloristAnalytics:{propagate:()=>propagated++},FloristCore:core,FloristCatalogView:view,FloristProducts:async()=>[{...base,variations:variants}]},document});
  await listeners.change({target:{matches:()=>true,closest:()=>root,value:'opcion-b'}});
- assert.equal(price.textContent,'Desde $800.50 MXN');assert.equal(link.href,'/solicitud.html?arreglo='+base.id+'&variacion=opcion-b');
+ assert.equal(propagated,1);assert.equal(price.textContent,'Desde $800.50 MXN');assert.equal(link.href,'/solicitud.html?arreglo='+base.id+'&variacion=opcion-b');
 });
 test('Dedicatoria pasa una sola vez al mismo producto sin quedar en el enlace',()=>{
  const listeners={},data=new Map(),storage={setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k),removeItem:k=>data.delete(k)};
