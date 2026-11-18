@@ -1,5 +1,22 @@
 # Editar el catálogo desde Google Sheets
 
+> **Actualización del 16 de noviembre de 2026.** La hoja se preparó para la tienda con `node scripts/setup-sheet.mjs --apply`. Lo que cambia respecto al resto de este documento:
+>
+> | Pestaña | Para qué | Quién escribe |
+> | --- | --- | --- |
+> | `Catalogo` (antes `Hoja 1`) | Arreglos, precio sin IVA y columna **Disponible** con lista desplegable | Tú |
+> | `Envio` | Una fila por alcaldía o municipio con su **Tarifa MXN**. 0 es envío sin costo. Una zona que no esté aquí no se cobra en línea | Tú |
+> | `Pedidos` | Una fila por pedido, con su estado de pago | El servidor |
+> | `Cotizaciones` | Una fila por foto enviada para cotizar | El servidor |
+> | `PreciosBase`, `FechasEspeciales` | Tus cálculos de precio; no se tocan | Tú |
+>
+> - **Solo se vende en línea lo que diga `Sí` en Disponible.** `No` lo muestra en gris; `Disponibilidad` o vacío lo deja en «Preguntar por disponibilidad» por WhatsApp.
+> - **El precio de la hoja no lleva IVA.** El sitio suma 16 % y muestra el precio final. Sin columna `Modalidad`, el precio se toma como final; escribe `Referencia`, `Desde` o `Cotizar` en esa columna para que un arreglo no se venda en línea.
+> - **Un error de captura no tumba el sitio:** si una celda queda inválida (precio con texto, ID repetido, tarifa vacía), el servidor sigue mostrando la última versión buena y no permite comprar hasta que se corrija.
+> - Los cambios se ven en el sitio en un minuto, aproximadamente.
+> - **El archivo debe quedar privado** (compartido solo con la cuenta de servicio, como Editor) cuando se publique la tienda, porque `Pedidos` y `Cotizaciones` tendrán datos de clientes. Mientras el sitio publicado siga leyendo la hoja directamente, el acceso por enlace se conserva y esas dos pestañas deben seguir vacías.
+> - No renombres ni reordenes los encabezados de `Pedidos` y `Cotizaciones`. Puedes agregar columnas propias a la derecha.
+
 La fuente habitual es la pestaña `gid=0` de [la hoja de Áurea Lidia](https://docs.google.com/spreadsheets/d/1AYMtAh_G8P3jXRv8aSu3-QT6foWwG8HfGVHRjaa15PU/edit?gid=0). La web consulta esa pestaña al abrir inicio, catálogo, ficha o una solicitud con arreglo elegido. Tras publicar esta versión una vez, editar las celdas y recargar la página será suficiente para actualizar la presentación. Puede haber demora de propagación de Google; no se prometen cambios instantáneos en pestañas ya abiertas.
 
 ## Columnas que ya tienes

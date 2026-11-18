@@ -1,0 +1,54 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const core=require('../assets/core.js'),view=require('../assets/catalog-view.js'),products=require('../data/products.json');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+
+test('pedido.html está generado, sin indexar y con cada campo etiquetado y con su error asociado',()=>{
+  const html=read('pedido.html'),manifest=JSON.parse(read('deploy-manifest.json'));
+  assert.match(html,/<meta name="robots" content="noindex, follow">/);assert.equal((html.match(/<h1\b/g)||[]).length,1);
+  for(const id of ['name','phone','email','recipient','street','neighborhood','postalCode','date','time','dedication','notes']){
+    assert.match(html,new RegExp('<label for="'+id+'">'),id);assert.match(html,new RegExp('id="'+id+'"[^>]*aria-describedby="'+id+'-error"'),id);assert.match(html,new RegExp('id="'+id+'-error"'),id);
+  }
+  for(const [id,token] of [['name','name'],['phone','tel'],['email','email'],['street','street-address'],['postalCode','postal-code']])assert.match(html,new RegExp('id="'+id+'"[^>]*autocomplete="'+token+'"'),id);
+  assert.match(html,/<input id="accepted" name="accepted" type="checkbox"/);
+  assert.match(html,/<dialog id="secure-dialog"[^>]*aria-labelledby="secure-title"/);assert.match(html,/<iframe id="secure-frame" title="[^"]+"/);
+  assert.match(html,/id="payment-error" class="error" role="alert"/);assert.match(html,/<script src="\/assets\/checkout\.js" defer><\/script>/);assert.match(html,/<noscript>/);
+  for(const file of ['pedido.html','assets/checkout.js'])assert.ok(manifest.includes(file),file);
+  assert.ok(!read('sitemap.xml').includes('pedido.html'));
+  // El SDK de Clip se carga solo al llegar al pago, nunca como script fijo de la página.
+  assert.ok(!html.includes('sdk.clip.mx'));assert.ok(read('assets/checkout.js').includes("'https://sdk.clip.mx/js/clip-sdk.js'"));
+});
+test('el carrito ofrece continuar al pedido solo cuando el servidor lo habilita',()=>{
+  const html=read('carrito.html');
+  assert.match(html,/<a id="cart-checkout" class="btn" href="\/pedido\.html" hidden>Continuar con mi pedido<\/a>/);
+  const script=read('assets/cart-page.js');assert.match(script,/canPay&&result\.payable===true/);
+});
+test('FloristCheckout solo es verdadero con respuesta vigente del servidor que lo declare',async()=>{
+  const p=products.find(p=>p.status==='published');
+  const live={...p,price:core.applyTax([p],0.16)[0].price,priceType:'fixed',availability:'available',buyable:true};
+  const run=async response=>{
+    const html={dataset:{}},document={documentElement:html,addEventListener(){},dispatchEvent(){},getElementById:()=>null};
+    const context={AbortSignal,document,CustomEvent:class{constructor(type){this.type=type;}},window:{FloristCore:core,FloristCatalogView:view,FLORIST_CONFIG:{api:{baseUrl:'http://api.test'}}},
+      fetch:async url=>String(url)==='/data/catalog.json'?{ok:true,json:async()=>[p]}:response()};
+    vm.runInNewContext(read('assets/live-catalog.js'),context);
+    return context.window.FloristCheckout();
+  };
+  const body=extra=>async()=>({ok:true,json:async()=>({products:[live],zones:[],stale:false,...extra})});
+  assert.equal(await run(body({checkout:true})),true);
+  assert.equal(await run(body({checkout:false})),false);assert.equal(await run(body({})),false);assert.equal(await run(body({checkout:'true'})),false);
+  assert.equal(await run(body({checkout:true,stale:true})),false);
+  assert.equal(await run(async()=>({ok:false,status:503,json:async()=>({})})),false);
+});
+test('la página de pedido nunca envía importes propios ni datos de tarjeta al servidor de la tienda',()=>{
+  const script=read('assets/checkout.js');
+  // Lo único numérico que viaja es el total que el servidor ya cotizó, para detectar cambios.
+  assert.match(script,/expectedTotalCents:quote\.totalCents/);
+  assert.doesNotMatch(script,/cardNumber|cvv|card_number|expir/i);
+  assert.match(script,/event\.origin!==secureOrigin/);assert.match(script,/event\.source!==frame\.contentWindow/);
+  assert.doesNotMatch(script,/innerHTML/);
+});
+test('aviso de privacidad y condiciones describen la compra en línea y el papel de Clip',()=>{
+  const privacy=read('privacidad.html'),terms=read('terminos.html');
+  assert.match(privacy,/Compras en línea/);assert.match(privacy,/Clip/);assert.match(privacy,/no los ven ni los guardan/);assert.match(privacy,/16 de noviembre de 2026/);
+  assert.match(terms,/Compras en línea/);assert.match(terms,/incluye IVA/);assert.doesNotMatch(terms,/Esta web no procesa pagos/);
+});

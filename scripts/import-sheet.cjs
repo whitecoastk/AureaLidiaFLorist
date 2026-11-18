@@ -6,11 +6,24 @@ const config = require('../site.config.json');
 const core = require('../assets/core.js');
 const sheet=require('../assets/sheet.js');
 const convert=sheet.convert;
+// Con la hoja privada, la lectura usa la cuenta de servicio del .env. Sin credenciales se conserva la lectura pública.
+async function readPrivate() {
+  try { process.loadEnvFile(path.join(root,'.env')); } catch {}
+  if (!process.env.GOOGLE_SERVICE_ACCOUNT_JSON && !process.env.GOOGLE_SERVICE_ACCOUNT_PATH) return null;
+  const [{loadEnv},{createGoogleAuth},{createSheets}] = await Promise.all([import('../server/src/env.mjs'),import('../server/src/google-auth.mjs'),import('../server/src/sheets.mjs')]);
+  const env = loadEnv({...process.env,SHEET_ID:process.env.SHEET_ID||config.sheet.id,CATALOG_SOURCE:''});
+  const sheets = createSheets({auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/spreadsheets.readonly']}),spreadsheetId:env.sheetId});
+  const titles = (await sheets.meta()).map(s=>s.title);
+  const tab = [env.tabs.catalogo,config.sheet.name].find(name=>titles.includes(name));
+  if (!tab) throw Error('No encuentro la pestaña del catálogo en la hoja.');
+  return sheets.readTable(tab);
+}
 async function main() {
   const previousPath = path.join(root,'data/products.json');
   const previous = fs.existsSync(previousPath) ? JSON.parse(fs.readFileSync(previousPath,'utf8')) : [];
   let table;
   if (process.argv.includes('--snapshot')) table = require('../catalog-source.json');
+  else if ((table = await readPrivate())) console.log('Hoja leída con la cuenta de servicio.');
   else {
     const u = sheet.url(config.sheet);
     const resp = await fetch(u, {signal:AbortSignal.timeout(15000)});

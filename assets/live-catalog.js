@@ -1,16 +1,37 @@
 (function(){
   'use strict';
   const core=window.FloristCore,view=window.FloristCatalogView,config=window.FLORIST_CONFIG;
-  let pending;
+  let pending,zones=[],checkout=false,api='';
+  try{api=core.apiBaseUrl(config.api?.baseUrl);}catch{}
+  // Zonas de entrega con tarifa; solo existen cuando responde el servidor de la tienda.
+  window.FloristZones=()=>window.FloristProducts().then(()=>zones,()=>[]);
+  // true cuando el servidor puede cobrar en línea; sin él, el carrito termina en WhatsApp.
+  window.FloristCheckout=()=>window.FloristProducts().then(()=>checkout,()=>false);
   window.FloristProducts=()=>pending||(pending=(async()=>{
     const r=await fetch('/data/catalog.json',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('No fue posible leer el catálogo.');
     const backup=core.validateProducts(await r.json());
+    const fallback=()=>{
+      zones=[];checkout=false;document.documentElement.dataset.catalogSource='backup';document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));
+      return backup.map(p=>({...p,buyable:false,availability:p.availability==='unavailable'?'unavailable':'confirm'}));
+    };
+    if(api){
+      // El servidor lee la hoja privada; el navegador nunca habla con Google ni recibe credenciales.
+      try{
+        const response=await fetch(api+'/api/catalogo',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+        if(!response.ok)throw Error('Servidor no disponible.');
+        const data=await response.json(),products=core.validateProducts(data.products);
+        if(!products.length)throw Error('Catálogo vacío.');
+        zones=(Array.isArray(data.zones)?data.zones:[]).filter(z=>z&&typeof z.name==='string'&&z.name.trim()&&z.name.length<=100&&Number.isInteger(z.feeCents)&&z.feeCents>=0).map(z=>({name:z.name,feeCents:z.feeCents}));
+        const stale=data.stale===true;checkout=data.checkout===true&&!stale;
+        document.documentElement.dataset.catalogSource=stale?'api-stale':'api';
+        if(stale)document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));
+        // Solo el servidor decide qué se puede comprar; con una copia vencida, nada.
+        return products.map(p=>({...p,buyable:!stale&&p.buyable===true}));
+      }catch{return fallback();}
+    }
     if(!config.sheet?.enabled)return backup;
     try{const products=await window.FloristSheet.load(config.sheet,backup);document.documentElement.dataset.catalogSource='google-sheets';return products;}
-    catch{
-      document.documentElement.dataset.catalogSource='backup';document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));
-      return backup.map(p=>({...p,availability:p.availability==='unavailable'?'unavailable':'confirm'}));
-    }
+    catch{return fallback();}
   })().catch(error=>{pending=null;document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));throw error;}));
   document.addEventListener('florist:catalog-fallback',()=>{
     if(document.getElementById('catalog-retry'))return;

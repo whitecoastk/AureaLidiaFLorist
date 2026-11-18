@@ -42,3 +42,13 @@ test('Si Google falla, se muestra respaldo explícito y se consulta antes de afi
  const context={AbortSignal,window:{FloristCore:core,FloristCatalogView:view,FLORIST_CONFIG:{sheet:{enabled:true}},FloristSheet:{load:async()=>{throw Error('sin red');}}},document,CustomEvent:class{},fetch:async()=>({ok:true,json:async()=>[{...products[0],availability:'available'}]})};
  vm.runInNewContext(fs.readFileSync('assets/live-catalog.js','utf8'),context);const loaded=await context.window.FloristProducts();assert.equal(loaded[0].availability,'confirm');assert.equal(html.dataset.catalogSource,'backup');
 });
+test('Sin columna Modalidad el precio de la hoja es final; Referencia, Desde y Cotizar se respetan',()=>{
+ const result=sheet.convert(structuredClone(snapshot),products);
+ assert.equal(result.filter(p=>p.status==='published').length,20);
+ assert.ok(result.filter(p=>p.status==='published').every(p=>p.priceType==='fixed'));
+ const fresh=structuredClone(snapshot);fresh.rows.push({c:fresh.cols.map(c=>({v:c.label==='id'?901:c.label==='name'?'Nuevo sin modalidad':c.label==='price'?450:c.label==='image'?'ramo-rojo.jpg':c.label==='popular'?false:''}))});
+ assert.equal(sheet.convert(fresh,products).find(p=>p.id==='901').priceType,'fixed');
+ const reference=add(structuredClone(snapshot),'Modalidad','Referencia');assert.equal(sheet.convert(reference,products)[0].priceType,'reference');
+ const from=add(structuredClone(snapshot),'Modalidad','Desde');assert.equal(sheet.convert(from,products)[0].priceType,'from');
+ const kept=products.map((p,i)=>i===0?{...p,priceType:'from'}:p);assert.equal(sheet.convert(structuredClone(snapshot),kept)[0].priceType,'from');
+});

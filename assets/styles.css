@@ -186,3 +186,108 @@ h1,h2,h3{letter-spacing:-.035em}
 .catalog-page .page-head h1{font-size:clamp(2.3rem,5vw,3.8rem);margin-bottom:12px}
 .catalog-page .section{padding-top:40px}
 @media(max-width:760px){.catalog-page .page-head{padding:28px 0}.catalog-page .section{padding-top:28px}}
+
+/* Carrito */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.cart-link{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.cart-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:#fff;font-size:12px;font-weight:650;line-height:1}
+.btn.is-added{background:var(--sage);color:var(--green)}
+.cart-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:48px;align-items:start}
+.cart-heading{font-size:1.6rem;margin-bottom:18px}
+.cart-heading:focus-visible{outline-offset:6px}
+.cart-lines{list-style:none;margin:0 0 24px;padding:0;border-top:1px solid var(--line)}
+.cart-line{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:18px;align-items:start;padding:20px 0;border-bottom:1px solid var(--line)}
+.cart-thumb{width:96px;height:96px;object-fit:cover;border-radius:6px;background:var(--sage);display:block}
+.cart-line-title{font-size:1.2rem;margin:0 0 4px}
+.cart-line-title a{text-decoration:none}
+.cart-line-title a:hover{text-decoration:underline}
+.cart-line-body .micro{margin-bottom:12px}
+.cart-line-controls{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.cart-line-total{margin:0;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--paper)}
+.qty-button{width:44px;height:44px;border:0;background:transparent;color:var(--green);font-size:1.25rem;line-height:1;border-radius:6px}
+.qty-button:hover:not(:disabled){background:var(--sage)}
+.qty-value{min-width:32px;text-align:center;font-weight:650;font-variant-numeric:tabular-nums}
+.cart-line-controls .inline-link{min-height:44px}
+.cart-summary{position:sticky;top:112px;padding:28px;border:1px solid var(--line);border-radius:8px;background:#f6f5ef}
+.cart-totals{margin:20px 0}
+.cart-totals>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0}
+.cart-totals dt{color:var(--muted)}
+.cart-totals dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+.cart-totals .cart-total{margin-top:8px;padding-top:16px;border-top:1px solid var(--line);font-size:1.2rem}
+.cart-totals .cart-total dt,.cart-totals .cart-total dd{color:var(--ink);font-weight:650}
+.cart-totals[aria-busy=true] dd{opacity:.45}
+.cart-summary .actions{margin-top:20px}
+.cart-summary .btn{width:100%}
+#cart-notice{margin-bottom:28px}
+#cart-notice .btn{min-height:44px;padding:8px 16px;margin-left:8px}
+@media(max-width:900px){.cart-layout{grid-template-columns:1fr;gap:32px}.cart-summary{position:static}}
+@media(max-width:520px){.cart-line{grid-template-columns:72px minmax(0,1fr);gap:14px}.cart-thumb{width:72px;height:72px}.cart-line-total{grid-column:2;text-align:left}.cart-summary{padding:20px}}
+@media(prefers-reduced-motion:no-preference){.cart-totals dd{transition:opacity .18s ease}}
+
+/* Pedido y pago */
+.checkout-lines{list-style:none;margin:0;padding:0}
+.checkout-lines li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line)}
+.checkout-lines span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.form-panel fieldset+fieldset{margin-top:28px}
+.clip-card{min-height:230px;margin:8px 0 16px}
+.clip-card iframe{width:100%;border:0}
+.demo-card{padding:20px;border:1px dashed var(--accent);border-radius:8px;background:var(--rose)}
+#payment-error:empty,#checkout-form .error:empty{display:none}
+#payment-submit[aria-busy=true]{opacity:.7;cursor:progress}
+#result-actions .btn{min-width:200px}
+.secure-dialog{width:min(940px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:24px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.secure-dialog::backdrop{background:rgba(40,59,49,.55)}
+.secure-dialog h2{font-size:1.5rem;margin-bottom:8px}
+.secure-dialog iframe{display:block;width:100%;height:min(900px,calc(100dvh - 260px));min-height:360px;border:1px solid var(--line);border-radius:6px;margin:12px 0 16px;background:#fff}
+@media(max-width:520px){.secure-dialog{padding:16px}.clip-card{min-height:260px}}
+
+/* Cotización con foto */
+.hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#quote-form .reference-preview{margin-top:12px;max-height:280px;width:auto;border-radius:6px;border:1px solid var(--line)}
+#quote-submit[aria-busy=true]{opacity:.7;cursor:progress}
+#quote-form .error:empty{display:none}
+
+/* Movimiento, continuidad entre páginas y superficies del navegador */
+:root{accent-color:var(--green);caret-color:var(--accent)}
+::selection{background:#ecd3d3;color:var(--ink)}
+.nav-links{margin-left:auto}
+.cart-link{order:3;margin-left:24px;font-size:14px;text-decoration:none}
+.cart-link:hover{color:var(--accent)}
+.cart-icon{flex:none}
+.btn:active{background:#16301f}
+.btn.secondary:active{background:var(--sage)}
+.progress li{transition:color .2s,border-color .2s}
+@media(max-width:900px){
+  /* En móvil el carrito queda a la vista, junto al botón de menú. */
+  .nav{gap:8px}
+  .cart-link{order:0;margin-left:auto;min-width:44px;justify-content:center}
+  .cart-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .nav-links{margin-left:0}
+}
+@media(hover:hover) and (pointer:fine){
+  /* La tarjeta no se desplaza bajo el cursor: responde la sombra y la fotografía. */
+  .card:hover{transform:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  /* Navegar entre páginas: fundido breve; la cabecera permanece y la fotografía del arreglo viaja a su ficha. */
+  @view-transition{navigation:auto}
+  ::view-transition-old(root){animation:pagina-sale .16s ease-in both}
+  ::view-transition-new(root){animation:pagina-entra .3s cubic-bezier(.16,1,.3,1) both}
+  .header{view-transition-name:cabecera}
+  .card-media,.product-image{view-transition-class:foto}
+  ::view-transition-group(.foto){animation-duration:.46s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+  ::view-transition-old(.foto),::view-transition-new(.foto){height:100%;object-fit:cover}
+  /* Cambios de estado: paso del pedido, verificación del banco, avisos e insignia del carrito. */
+  #checkout-payment:not([hidden]),#checkout-result:not([hidden]),#quote-done:not([hidden]){animation:paso-entra .32s cubic-bezier(.16,1,.3,1) both}
+  .secure-dialog[open]{animation:dialogo-entra .28s cubic-bezier(.16,1,.3,1) both}
+  .secure-dialog[open]::backdrop{animation:pagina-entra .28s ease-out both}
+  .notice[role=alert]:not([hidden]){animation:pagina-entra .22s ease-out both}
+  .cart-count.is-bumped{animation:insignia .36s cubic-bezier(.16,1,.3,1) both}
+  .cart-line{animation:pagina-entra .24s ease-out both}
+}
+@keyframes pagina-sale{to{opacity:0}}
+@keyframes pagina-entra{from{opacity:0}}
+@keyframes paso-entra{from{opacity:0;transform:translateY(10px)}}
+@keyframes dialogo-entra{from{opacity:0;transform:scale(.98)}}
+@keyframes insignia{from{transform:scale(1.45)}}

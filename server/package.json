@@ -1,0 +1,17 @@
+{
+  "name": "aurea-lidia-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "nodemailer": "^6.10.1",
+    "sharp": "^0.33.5"
+  }
+}

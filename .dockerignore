@@ -1,0 +1,11 @@
+# La imagen solo necesita el servidor y tres archivos compartidos. Todo lo demás queda fuera,
+# en especial .env y cualquier llave.
+*
+!server/package.json
+!server/package-lock.json
+!server/src/**
+!server/dev/**
+!assets/core.js
+!assets/sheet.js
+!data/products.json
+!catalog-source.json

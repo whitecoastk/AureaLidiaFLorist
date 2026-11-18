@@ -1,0 +1,182 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import {createOrders,orderKey,noticeProof,verifyHmac} from '../src/orders.mjs';
+import {createOrdersStore} from '../src/orders-store.mjs';
+import {createCatalog} from '../src/catalog.mjs';
+import {ClipError} from '../src/clip.mjs';
+import {HttpError} from '../src/http.mjs';
+import {createFixtureSheets} from '../dev/fixture-sheets.mjs';
+import {createFakeClip} from '../dev/fake-clip.mjs';
+
+const require=createRequire(import.meta.url);
+const core=require('../../assets/core.js'),{convert}=require('../../assets/sheet.js'),previous=require('../../data/products.json');
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const tabs={catalogo:'Catalogo',envio:'Envio',pedidos:'Pedidos',cotizaciones:'Cotizaciones'};
+const secret='secreto-de-prueba-con-mas-de-32-caracteres';
+const START=Date.UTC(2026,10,16,18,0,0),MINUTE=60000;
+// 2 × Ramo Mediano (599) a Coyoacán: 2 × 694.84 + 200 = 1,589.68
+const input=(extra={})=>({items:[{id:'1',quantity:2}],zone:'Coyoacán',expectedTotalCents:158968,name:'Ana López',phone:'+525512345678',email:'ana@example.com',recipient:'María Pérez',street:'Av. Universidad 1200',neighborhood:'Del Valle',postalCode:'03100',date:'2026-11-20',time:'13-17',dedication:'Feliz día',notes:'',...extra});
+
+function setup({mailFails=false,clip}={}){
+  const state={now:START,mails:[]};
+  const sheets=createFixtureSheets({root,tabs});
+  const store=createOrdersStore({sheets,tab:'Pedidos'});
+  const fake=clip||createFakeClip();
+  const catalog=createCatalog({sheets,tabs,previous,convert,now:()=>state.now});
+  const mailer={send:async mail=>{if(mailFails)throw Error('SMTP caído');state.mails.push(mail);}};
+  const orders=createOrders({store,catalog,clip:fake,mailer,core,ivaRate:0.16,appSecret:secret,publicApiUrl:'https://api.example',sheetLink:async row=>'https://hoja.example/#fila='+row,now:()=>state.now,log:()=>{}});
+  return {state,sheets,store,fake,orders};
+}
+const paid=fake=>fake.payments().filter(p=>p.status==='approved').length;
+
+test('llaves HMAC: correctas, distintas por uso y verificadas en tiempo constante',()=>{
+  const key=orderKey('AL-261116-ABCD',secret);
+  assert.match(key,/^[a-f0-9]{64}$/);assert.notEqual(key,noticeProof('AL-261116-ABCD',secret));assert.notEqual(key,orderKey('AL-261116-ABCE',secret));
+  assert.equal(verifyHmac(key,key),true);assert.equal(verifyHmac(key,key.slice(1)+'0'),false);assert.equal(verifyHmac(key,'corta'),false);assert.equal(verifyHmac(key,null),false);
+});
+test('create escribe la fila pendiente con importes del servidor',async()=>{
+  const {orders,store}=setup();
+  const result=await orders.create(input());
+  assert.match(result.order,/^AL-261116-[A-HJ-NP-Z2-9]{4}$/);assert.equal(result.key,orderKey(result.order,secret));assert.equal(result.totalCents,158968);
+  const row=await store.find(result.order);
+  assert.equal(row.status,'pendiente');assert.equal(row.products,'2 × Ramo Mediano');assert.equal(row.subtotalCents,119800);assert.equal(row.ivaCents,19168);assert.equal(row.shippingCents,20000);assert.equal(row.totalCents,158968);
+  assert.equal(row.address,'Av. Universidad 1200, Del Valle, C.P. 03100');assert.equal(row.time,'13:00–17:00');assert.equal(row.zone,'Coyoacán');assert.equal(row.recipient,'María Pérez');
+});
+test('si el total o el carrito cambiaron no se crea el pedido y se devuelve la cotización nueva',async()=>{
+  const {orders,store}=setup();
+  await assert.rejects(orders.create(input({expectedTotalCents:100})),e=>e instanceof HttpError&&e.status===409&&e.code==='total_changed'&&e.body.quote.totalCents===158968);
+  await assert.rejects(orders.create(input({items:[{id:'15',quantity:1}],expectedTotalCents:1})),e=>e.status===409&&e.code==='cart_changed'&&e.body.quote.removed.length===1);
+  await assert.rejects(orders.create(input({zone:'Ecatepec'})),e=>e.status===409&&e.code==='cart_changed');
+  assert.equal((await store.list()).length,0);
+});
+test('pago aprobado: se verifica en Clip, queda pagado y se avisa una sola vez',async()=>{
+  const {orders,store,fake,state}=setup();
+  const {order,key}=await orders.create(input());
+  assert.deepEqual(await orders.pay({order,key,token:'tok_aprobada'}),{status:'pagado',order,totalCents:158968});
+  const row=await store.find(order);
+  assert.equal(row.status,'pagado');assert.equal(row.paymentId,fake.payments()[0].id);assert.match(row.receipt,/^DEMO/);
+  assert.equal(state.mails.length,1);assert.match(state.mails[0].subject,new RegExp(order));assert.match(state.mails[0].text,/\$1,589\.68/);assert.match(state.mails[0].text,/https:\/\/hoja\.example\/#fila=2/);assert.match(state.mails[0].text,/María Pérez/);
+  // Reintentos del navegador no cobran de nuevo ni repiten el correo.
+  assert.equal((await orders.pay({order,key,token:'tok_aprobada'})).status,'pagado');assert.equal((await orders.status({order,key})).status,'pagado');
+  assert.equal(paid(fake),1);assert.equal(state.mails.length,1);
+});
+test('doble clic: dos pagos simultáneos producen un solo cobro',async()=>{
+  const {orders,fake}=setup();
+  const {order,key}=await orders.create(input());
+  const results=await Promise.all([orders.pay({order,key,token:'tok_aprobada'}),orders.pay({order,key,token:'tok_aprobada'}),orders.pay({order,key,token:'tok_aprobada'})]);
+  assert.deepEqual(results.map(r=>r.status),['pagado','pagado','pagado']);assert.equal(fake.payments().length,1);
+});
+test('pago rechazado: el pedido vuelve a pendiente y admite otra tarjeta',async()=>{
+  const {orders,store,state}=setup();
+  const {order,key}=await orders.create(input());
+  const rejected=await orders.pay({order,key,token:'tok_rechazada'});
+  assert.equal(rejected.status,'rechazado');assert.match(rejected.message,/fondos|rechazó/);assert.equal((await store.find(order)).status,'pendiente');assert.equal(state.mails.length,0);
+  assert.equal((await orders.pay({order,key,token:'tok_aprobada'})).status,'pagado');
+});
+test('token inválido se trata como rechazo; credenciales malas dejan el pedido pendiente y responden 503',async()=>{
+  const {orders,store}=setup();
+  const {order,key}=await orders.create(input());
+  assert.equal((await orders.pay({order,key,token:'token_desconocido'})).status,'rechazado');
+  for(const token of ['','x',null,'con espacios','x'.repeat(300)])await assert.rejects(orders.pay({order,key,token}),e=>e.status===400);
+  const broken=setup({clip:{charge:async()=>{throw new ClipError('config','x');},get:async()=>{throw new ClipError('config','x');}}});
+  const second=await broken.orders.create(input());
+  await assert.rejects(broken.orders.pay({order:second.order,key:second.key,token:'tok_aprobada'}),e=>e.status===503);
+  assert.equal((await broken.store.find(second.order)).status,'pendiente');assert.equal((await store.find(order)).status,'pendiente');
+});
+test('respuesta perdida: queda verificando, no admite otro cobro y el aviso de Clip lo resuelve',async()=>{
+  const {orders,store,fake,state}=setup();
+  const {order,key}=await orders.create(input());
+  assert.equal((await orders.pay({order,key,token:'tok_perdida'})).status,'verificando');
+  assert.equal((await store.find(order)).status,'verificando');
+  assert.equal((await orders.pay({order,key,token:'tok_aprobada'})).status,'verificando');assert.equal(fake.payments().length,1);
+  assert.equal((await orders.status({order,key})).status,'verificando');
+  const paymentId=fake.payments()[0].id,proof=noticeProof(order,secret);
+  await orders.notify({order,proof,paymentId});
+  assert.equal((await store.find(order)).status,'pagado');assert.equal((await store.find(order)).paymentId,paymentId);
+  await orders.notify({order,proof,paymentId});await orders.notify({order,proof,paymentId});
+  assert.equal(state.mails.length,1);
+});
+test('aviso falso: sin prueba válida se rechaza y un pago ajeno no cambia nada',async()=>{
+  const {orders,store,fake,state}=setup();
+  const first=await orders.create(input()),second=await orders.create(input({items:[{id:'1',quantity:1}],expectedTotalCents:89484}));
+  await assert.rejects(orders.notify({order:first.order,proof:'0'.repeat(64),paymentId:'x'.repeat(20)}),e=>e.status===403);
+  await assert.rejects(orders.notify({order:first.order,proof:noticeProof(second.order,secret),paymentId:'x'.repeat(20)}),e=>e.status===403);
+  // Un pago real y aprobado, pero de otro pedido y otro importe.
+  await orders.pay({order:second.order,key:second.key,token:'tok_aprobada'});
+  const foreign=fake.payments()[0].id;
+  await orders.notify({order:first.order,proof:noticeProof(first.order,secret),paymentId:foreign});
+  assert.equal((await store.find(first.order)).status,'pendiente');assert.equal((await store.find(first.order)).paymentId,'');
+  await orders.notify({order:first.order,proof:noticeProof(first.order,secret),paymentId:'no-existe-en-clip-000'});
+  assert.equal((await store.find(first.order)).status,'pendiente');assert.equal(state.mails.length,1);
+  for(const paymentId of ['','../x',null,'a b'])await assert.rejects(orders.notify({order:first.order,proof:noticeProof(first.order,secret),paymentId}),e=>e.status===400);
+});
+test('3D Secure: pide verificación, sobrevive a una recarga y se resuelve al confirmar',async()=>{
+  const {orders,store,fake,state}=setup();
+  const {order,key}=await orders.create(input());
+  const pending=await orders.pay({order,key,token:'tok_3ds'});
+  assert.equal(pending.status,'requiere_3ds');assert.match(pending.url,/pago=/);assert.equal(pending.paymentId,fake.payments()[0].id);
+  assert.equal((await store.find(order)).status,'verificando');
+  const again=await orders.status({order,key});assert.equal(again.status,'requiere_3ds');assert.equal(again.url,pending.url);
+  fake.confirm(pending.paymentId);
+  assert.equal((await orders.status({order,key})).status,'pagado');assert.equal(state.mails.length,1);
+  // Verificación fallida: vuelve a pendiente para intentar con otra tarjeta.
+  const other=await orders.create(input());const failing=await orders.pay({order:other.order,key:other.key,token:'tok_3ds'});
+  fake.confirm(failing.paymentId,false);
+  assert.equal((await orders.status({order:other.order,key:other.key})).status,'rechazado');assert.equal((await store.find(other.order)).status,'pendiente');
+});
+test('un pedido vence a los 60 minutos y la limpieza cierra los abandonados',async()=>{
+  const {orders,store,state,fake}=setup();
+  const first=await orders.create(input()),second=await orders.create(input());
+  state.now=START+59*MINUTE;assert.equal((await orders.status({order:first.order,key:first.key})).status,'pendiente');
+  state.now=START+61*MINUTE;
+  assert.equal((await orders.pay({order:first.order,key:first.key,token:'tok_aprobada'})).status,'vencido');assert.equal(fake.payments().length,0);
+  await orders.sweep();
+  assert.equal((await store.find(second.order)).status,'vencido');
+  await assert.rejects(orders.pay({order:second.order,key:second.key,token:'tok_aprobada'}).then(r=>{if(r.status==='vencido')throw new HttpError(409,'vencido');}),e=>e.status===409);
+});
+test('limpieza: un cobro sin respuesta y sin aviso se marca para revisión y alerta una sola vez',async()=>{
+  const {orders,store,state}=setup();
+  const {order,key}=await orders.create(input());
+  await orders.pay({order,key,token:'tok_perdida'});
+  state.now=START+30*MINUTE;await orders.sweep();assert.equal(state.mails.length,0);
+  state.now=START+61*MINUTE;await orders.sweep();await orders.sweep();
+  const row=await store.find(order);
+  assert.equal(row.status,'verificando');assert.match(row.notes,/\[sistema\] Revisar en el panel de Clip/);
+  assert.equal(state.mails.length,1);assert.match(state.mails[0].subject,/Revisar/);
+});
+test('un pago aprobado que llega tarde gana sobre vencido; un segundo pago se señala',async()=>{
+  const {orders,store,state,fake}=setup();
+  const {order,key}=await orders.create(input());
+  await orders.pay({order,key,token:'tok_perdida'});
+  state.now=START+61*MINUTE;await orders.sweep();
+  const paymentId=fake.payments()[0].id;
+  await orders.notify({order,proof:noticeProof(order,secret),paymentId});
+  assert.equal((await store.find(order)).status,'pagado');
+  // Otro pago aprobado para el mismo pedido (no debería ocurrir): se anota y se alerta, sin tocar el estado.
+  const extra=await fake.charge({amountCents:158968,token:'tok_aprobada',reference:order});
+  await orders.notify({order,proof:noticeProof(order,secret),paymentId:extra.id});
+  const row=await store.find(order);
+  assert.equal(row.status,'pagado');assert.equal(row.paymentId,paymentId);assert.match(row.notes,/Segundo pago/);
+  assert.ok(state.mails.some(mail=>/Segundo pago/.test(mail.subject)));
+});
+test('cancelar, llaves ajenas y pedidos inexistentes',async()=>{
+  const {orders,store}=setup();
+  const {order,key}=await orders.create(input());
+  await assert.rejects(orders.status({order,key:orderKey('AL-261116-ZZZZ',secret)}),e=>e.status===403);
+  await assert.rejects(orders.pay({order,key:'0'.repeat(64),token:'tok_aprobada'}),e=>e.status===403);
+  await assert.rejects(orders.status({order:'AL-261116-ZZZZ',key:orderKey('AL-261116-ZZZZ',secret)}),e=>e.status===404);
+  for(const id of ['', 'x', null, 'AL-261116-abcd', '../../etc'])await assert.rejects(orders.status({order:id,key}),e=>e.status===400||e.status===403);
+  assert.equal((await orders.cancel({order,key})).status,'cancelado');assert.equal((await store.find(order)).status,'cancelado');
+  assert.equal((await orders.pay({order,key,token:'tok_aprobada'})).status,'cancelado');
+  const other=await orders.create(input());await orders.pay({order:other.order,key:other.key,token:'tok_perdida'});
+  await assert.rejects(orders.cancel({order:other.order,key:other.key}),e=>e.status===409);
+});
+test('si el correo falla el pedido sigue pagado y queda una nota',async()=>{
+  const {orders,store}=setup({mailFails:true});
+  const {order,key}=await orders.create(input());
+  assert.equal((await orders.pay({order,key,token:'tok_aprobada'})).status,'pagado');
+  const row=await store.find(order);assert.equal(row.status,'pagado');assert.match(row.notes,/\[sistema\] No se pudo enviar el correo de aviso/);
+});

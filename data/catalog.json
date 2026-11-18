@@ -5,7 +5,7 @@
     "status": "published",
     "name": "Ramo Mediano",
     "description": "Ramo rojo mediano con ese rojo intenso que le encantara.",
-    "price": 599,
+    "price": 694.84,
     "priceType": "reference",
     "images": [
       "resources/ramo-rojo.jpg"
@@ -25,7 +25,7 @@
     "status": "published",
     "name": "Ramo Elegante Rosas",
     "description": "florero con 25 rosas ideal de centro de mesa y escritorio",
-    "price": 899,
+    "price": 1042.84,
     "priceType": "reference",
     "images": [
       "resources/arreglo-rosas-pink.jpg"
@@ -50,7 +50,7 @@
     "status": "published",
     "name": "Amor Eterno",
     "description": "Ramo premium con rosas rojas.",
-    "price": 1299,
+    "price": 1506.84,
     "priceType": "reference",
     "images": [
       "resources/ramo-romantico.jpg"
@@ -75,7 +75,7 @@
     "status": "published",
     "name": "Dulce Encanto",
     "description": "Arreglo delicado con rosas rosadas y blancas, perfecto para cumpleaños.",
-    "price": 649,
+    "price": 752.84,
     "priceType": "reference",
     "images": [
       "resources/rosas-pink-arrangement.jpg"
@@ -103,7 +103,7 @@
     "status": "published",
     "name": "Centro de Mesa Elegante",
     "description": "Hermoso centro de mesa con rosas y follaje, perfecto para eventos especiales.",
-    "price": 999,
+    "price": 1158.84,
     "priceType": "reference",
     "images": [
       "resources/centro-mesa-pink.jpg"
@@ -126,7 +126,7 @@
     "status": "published",
     "name": "Bouquet de Rosas Rojas",
     "description": "Clásico bouquet de 24 rosas rojas con verde ornamental y envoltura premium.",
-    "price": 499,
+    "price": 578.84,
     "priceType": "reference",
     "images": [
       "resources/bouquet-roses.jpg"
@@ -153,7 +153,7 @@
     "status": "published",
     "name": "Ramo Elegante Blanco",
     "description": "Sofisticado ramo de rosas blancas y lirios, ideal para celebraciones elegantes.",
-    "price": 1349,
+    "price": 1564.84,
     "priceType": "reference",
     "images": [
       "resources/ramo-elegante.jpg"
@@ -179,7 +179,7 @@
     "status": "published",
     "name": "Rosas Románticas",
     "description": "Encantador ramo de rosas rosadas con detalles de follaje y envoltura especial.",
-    "price": 549,
+    "price": 636.84,
     "priceType": "reference",
     "images": [
       "resources/rosas-romanticas.jpg"
@@ -204,7 +204,7 @@
     "status": "published",
     "name": "Para Mamá",
     "description": "Arreglo especial para el Día de las Madres con sus flores favoritas.",
-    "price": 299,
+    "price": 346.84,
     "priceType": "reference",
     "images": [
       "resources/flores-mama.jpg"
@@ -226,7 +226,7 @@
     "status": "published",
     "name": "Ramo de rosas grande",
     "description": "Ramo de 50 rosas de 2 colores, perfecto para esa persona ideal.",
-    "price": 1199,
+    "price": 1390.84,
     "priceType": "reference",
     "images": [
       "resources/Ramo-Cincuenta2Colores.jpg"
@@ -249,7 +249,7 @@
     "status": "published",
     "name": "Florero Grande",
     "description": "Florero con Lirios y rosas ideal para aniversario.",
-    "price": 1799,
+    "price": 2086.84,
     "priceType": "reference",
     "images": [
       "resources/Florero-GrandeACAROS.jpg"
@@ -275,7 +275,7 @@
     "status": "published",
     "name": "Ramo de 50 gerberas",
     "description": "Ramo de 50 gerberas ideal para aniversario.",
-    "price": 1399,
+    "price": 1622.84,
     "priceType": "reference",
     "images": [
       "resources/Ramo-Gerberas-G.jpg"
@@ -300,7 +300,7 @@
     "status": "published",
     "name": "Ramo de Novia blanco",
     "description": "Ramo de novia con lisianthus ideal para quien busca elegancia y belleza.",
-    "price": 899,
+    "price": 1042.84,
     "priceType": "reference",
     "images": [
       "resources/Ramo-De_Novia.jpg"
@@ -327,7 +327,7 @@
     "status": "published",
     "name": "El Amor de mi Vida",
     "description": "Ramo de 25 rosas con 4 girasoles tamaño jumbo.",
-    "price": 799,
+    "price": 926.84,
     "priceType": "reference",
     "images": [
       "https://res.cloudinary.com/dhgqyjyee/image/upload/v1770090889/20260120_172508_uzq6v3.jpg"
@@ -351,7 +351,7 @@
     "status": "published",
     "name": "Rosa Inglesa",
     "description": "Ramo de 10 rosas inglesas perfecto para apreciar la belleza blanca.",
-    "price": 499,
+    "price": 578.84,
     "priceType": "reference",
     "images": [
       "https://res.cloudinary.com/dhgqyjyee/image/upload/v1770090921/IMG_20250219_164840_vhare7.jpg"
@@ -378,7 +378,7 @@
     "status": "published",
     "name": "Orquidea Blanca",
     "description": "Orquidea con base de ceramica en planta con follajes.",
-    "price": 1199,
+    "price": 1390.84,
     "priceType": "reference",
     "images": [
       "https://res.cloudinary.com/dhgqyjyee/image/upload/v1770090859/20250908_113843_ajgmqv.jpg"
@@ -405,7 +405,7 @@
     "status": "published",
     "name": "Rosas con tulipanes",
     "description": "Ramo perfecto para esa persona especial.",
-    "price": 999,
+    "price": 1158.84,
     "priceType": "reference",
     "images": [
       "https://res.cloudinary.com/dhgqyjyee/image/upload/v1770090868/20251123_110400_sruhyf.jpg"
@@ -431,7 +431,7 @@
     "status": "published",
     "name": "Rosas con Margaritas",
     "description": "Se diferente con margaritas.",
-    "price": 399,
+    "price": 462.84,
     "priceType": "reference",
     "images": [
       "https://res.cloudinary.com/dhgqyjyee/image/upload/v1770090879/20251223_140401_mh20we.jpg"
@@ -455,7 +455,7 @@
     "status": "published",
     "name": "Amor Naranja",
     "description": "Las rosas mas preciosas que podras encontrar.",
-    "price": 599,
+    "price": 694.84,
     "priceType": "reference",
     "images": [
       "https://res.cloudinary.com/dhgqyjyee/image/upload/v1770090880/20260105_135601_ppix9m.jpg"
@@ -478,7 +478,7 @@
     "status": "published",
     "name": "Amor que Sabe",
     "description": "Que sea un amor chocolatoso.",
-    "price": 899,
+    "price": 1042.84,
     "priceType": "reference",
     "images": [
       "https://res.cloudinary.com/dhgqyjyee/image/upload/v1770090887/20260115_132830_bcbeho.jpg"

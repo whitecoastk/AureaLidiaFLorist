@@ -1,0 +1,16 @@
+# Qué se sube a Cloud Build al desplegar: solo el servidor y tres archivos compartidos.
+# Nunca .env ni llaves.
+*
+!Dockerfile
+!.dockerignore
+!server/
+server/node_modules/
+server/tests/
+!assets/
+assets/*
+!assets/core.js
+!assets/sheet.js
+!data/
+data/*
+!data/products.json
+!catalog-source.json

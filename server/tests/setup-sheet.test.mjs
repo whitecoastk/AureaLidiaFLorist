@@ -1,0 +1,54 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {planSetup,applySetup,describeSetup,columnLetter} from '../src/sheet-setup.mjs';
+import {DEFAULT_ZONES,SHIPPING_HEADERS,PEDIDOS_HEADERS,COTIZACIONES_HEADERS} from '../src/defaults.mjs';
+
+const tabs={catalogo:'Catalogo',envio:'Envio',pedidos:'Pedidos',cotizaciones:'Cotizaciones'};
+const today=[{title:'Hoja 1',sheetId:0,columns:26},{title:'PreciosBase',sheetId:19,columns:26},{title:'FechasEspeciales',sheetId:65,columns:26}];
+const headers=['id','name','price','image','description','category','popular','badge'];
+
+test('la hoja actual necesita cinco cambios, en orden y sin tocar las otras pestañas',()=>{
+  const plan=planSetup({meta:today,catalogHeaders:headers,tabs,currentCatalog:'Hoja 1'});
+  assert.deepEqual(plan.map(step=>step.action),['rename','addColumn','addSheet','addSheet','addSheet']);
+  assert.deepEqual(plan[0],{action:'rename',sheetId:0,from:'Hoja 1',to:'Catalogo'});
+  assert.deepEqual(plan[1],{action:'addColumn',tab:'Catalogo',sheetId:0,index:8,header:'Disponible',options:['Sí','No','Disponibilidad'],grow:false});
+  assert.equal(plan[2].title,'Envio');assert.deepEqual(plan[2].rows,[SHIPPING_HEADERS,...DEFAULT_ZONES]);assert.equal(plan[2].rows.length,17);
+  assert.deepEqual(plan[3],{action:'addSheet',title:'Pedidos',rows:[PEDIDOS_HEADERS]});
+  assert.deepEqual(plan[4],{action:'addSheet',title:'Cotizaciones',rows:[COTIZACIONES_HEADERS]});
+  assert.ok(!JSON.stringify(plan).includes('PreciosBase'));
+});
+test('una hoja ya preparada no necesita cambios y lo existente nunca se sobrescribe',()=>{
+  const ready=[{title:'Catalogo',sheetId:0,columns:26},{title:'Envio',sheetId:1,columns:26},{title:'Pedidos',sheetId:2,columns:26},{title:'Cotizaciones',sheetId:3,columns:26}];
+  assert.deepEqual(planSetup({meta:ready,catalogHeaders:[...headers,'Disponible'],tabs,currentCatalog:'Hoja 1'}),[]);
+  // Envio existe con otras tarifas: no se toca. "Disponibilidad" cuenta como la columna.
+  const partial=planSetup({meta:[...today,{title:'envio',sheetId:7,columns:26}],catalogHeaders:[...headers,' disponibilidad '],tabs,currentCatalog:'Hoja 1'});
+  assert.deepEqual(partial.map(step=>step.action+':'+(step.title||step.to)),['rename:Catalogo','addSheet:Pedidos','addSheet:Cotizaciones']);
+});
+test('si la cuadrícula no tiene columna libre se pide una, y sin pestaña de catálogo se detiene',()=>{
+  const tight=planSetup({meta:[{title:'Hoja 1',sheetId:0,columns:8}],catalogHeaders:headers,tabs,currentCatalog:'Hoja 1'});
+  assert.equal(tight.find(step=>step.action==='addColumn').grow,true);
+  assert.throws(()=>planSetup({meta:[{title:'Otra',sheetId:5,columns:26}],catalogHeaders:[],tabs,currentCatalog:'Hoja 1'}),/pestaña del catálogo/);
+});
+test('columnLetter convierte índices a letras',()=>{
+  assert.deepEqual([0,7,8,25,26,27,701,702].map(columnLetter),['A','H','I','Z','AA','AB','ZZ','AAA']);
+});
+test('applySetup ejecuta el plan con texto literal y congela encabezados',async()=>{
+  const calls=[];
+  const sheets={batchUpdate:async requests=>{calls.push(['batch',requests]);return {};},writeRange:async(tab,cell,values)=>{calls.push(['write',tab,cell,values]);return {};}};
+  const plan=planSetup({meta:[{title:'Hoja 1',sheetId:0,columns:8}],catalogHeaders:headers,tabs,currentCatalog:'Hoja 1'});
+  await applySetup(plan,sheets);
+  assert.deepEqual(calls[0],['batch',[{updateSheetProperties:{properties:{sheetId:0,title:'Catalogo'},fields:'title'}}]]);
+  assert.deepEqual(calls[1][1][0],{appendDimension:{sheetId:0,dimension:'COLUMNS',length:1}});
+  assert.deepEqual(calls[2],['write','Catalogo','I1',[['Disponible']]]);
+  const validation=calls[3][1][0].setDataValidation;
+  assert.deepEqual(validation.range,{sheetId:0,startRowIndex:1,startColumnIndex:8,endColumnIndex:9});
+  assert.deepEqual(validation.rule.condition.values.map(v=>v.userEnteredValue),['Sí','No','Disponibilidad']);
+  assert.deepEqual(calls[4],['batch',[{addSheet:{properties:{title:'Envio',gridProperties:{frozenRowCount:1}}}}]]);
+  assert.deepEqual(calls[5].slice(0,3),['write','Envio','A1']);assert.equal(calls[5][3].length,17);
+  assert.equal(calls.filter(call=>call[0]==='write').length,4);
+});
+test('describeSetup explica el plan en palabras del propietario',()=>{
+  const text=describeSetup(planSetup({meta:today,catalogHeaders:headers,tabs,currentCatalog:'Hoja 1'}));
+  assert.match(text,/Renombrar la pestaña «Hoja 1» a «Catalogo»/);assert.match(text,/columna «Disponible»/);assert.match(text,/Crear la pestaña «Envio» con 16 zonas/);assert.match(text,/«Pedidos»/);assert.match(text,/«Cotizaciones»/);
+  assert.match(describeSetup([]),/ya está preparada/);
+});

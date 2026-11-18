@@ -23,3 +23,26 @@ test('Los importes con centavos no se redondean a un precio distinto',()=>{asser
 test('UTM conserva campos de campaña y rechaza datos personales y ruido',()=>{const a=core.attributionFrom('?marca=jardin-eterno-cdmx&utm_source=instagram&utm_campaign=rosas&utm_term=person%40example.com&email=secret');assert.equal(a.brand,'Jardín Eterno CDMX');assert.equal(a.utm_campaign,'rosas');assert.equal(a.utm_term,undefined);assert.equal(a.email,undefined);});
 test('Importar conserva metadatos manuales y retira filas ausentes',()=>{const snapshot=require('../catalog-source.json');const previous=convert(snapshot);previous[0].flowers=['rosa'];previous[0].variations=[{id:'opcion',label:'Variación de prueba',priceType:'reference',price:650}];const result=convert({...snapshot,rows:snapshot.rows.slice(0,-1)},previous);assert.deepEqual(result[0].flowers,['rosa']);assert.equal(result[0].variations.length,1);assert.equal(result.at(-1).status,'retired');});
 test('Importación vacía o sin columnas no sobrescribe datos',()=>{assert.throws(()=>convert({cols:[],rows:[]}));assert.throws(()=>convert({cols:[],rows:[{c:[]}]}));});
+test('IVA: centavos con impuesto sin error de coma flotante',()=>{
+ const tax=require('../assets/core.js');
+ assert.equal(tax.toCents(599),59900);assert.equal(tax.toCents(694.84),69484);assert.equal(tax.toCents(0.07),7);
+ assert.equal(tax.taxedCents(59900,0.16),69484);assert.equal(tax.taxedCents(99900,0.16),115884);assert.equal(tax.taxedCents(100,0.16),116);assert.equal(tax.taxedCents(33333,0.16),38666);
+ assert.equal(tax.taxedCents(59900,0),59900);assert.equal(tax.taxedCents(105,0.16),122);
+});
+test('applyTax devuelve una copia con precios finales y respeta cotizaciones',()=>{
+ const tax=require('../assets/core.js');
+ const source=[{price:599,priceType:'fixed',variations:[{id:'a',price:100,priceType:'fixed'},{id:'b',price:null,priceType:'quote'}]},{price:null,priceType:'quote',variations:[]}];
+ const result=tax.applyTax(source,0.16);
+ assert.equal(result[0].price,694.84);assert.equal(result[0].variations[0].price,116);assert.equal(result[0].variations[1].price,null);assert.equal(result[1].price,null);
+ assert.equal(source[0].price,599);assert.equal(source[0].variations[0].price,100);
+ assert.equal(tax.applyTax(source,0)[0].price,599);
+});
+test('canBuy exige publicado, disponible, precio fijo y sin variaciones',()=>{
+ const tax=require('../assets/core.js');
+ const ok={status:'published',availability:'available',priceType:'fixed',price:599,variations:[]};
+ assert.equal(tax.canBuy(ok),true);
+ assert.equal(tax.canBuy({...ok,availability:'confirm'}),false);assert.equal(tax.canBuy({...ok,availability:'unavailable'}),false);
+ assert.equal(tax.canBuy({...ok,priceType:'reference'}),false);assert.equal(tax.canBuy({...ok,priceType:'from'}),false);
+ assert.equal(tax.canBuy({...ok,status:'draft'}),false);assert.equal(tax.canBuy({...ok,variations:[{id:'a'}]}),false);
+ assert.equal(tax.canBuy(null),false);
+});

@@ -1,9 +1,16 @@
 node_modules/
+server/node_modules/
 *.log
+
+# Secretos: nunca se suben. La llave de Google vive fuera del repositorio.
 .env
 .env.*
-!\.env.example
+!.env.example
+*service-account*.json
+*credentials*.json
+
 artifacts/
 outputs/
 release/
 release-*/
+.superpowers/

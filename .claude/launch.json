@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tienda-api-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server/dev/demo.mjs"],
+      "port": 8787
+    },
+    {
+      "name": "tienda-sitio",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/preview-store.cjs"],
+      "port": 4173
+    }
+  ]
+}

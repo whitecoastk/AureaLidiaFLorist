@@ -29,7 +29,7 @@
       const old=previous.find(p=>p.id===id);
       const optional=(name,fallback)=>headers.includes(name)?value(name):fallback;
       const name=String(value('name')??'').trim();
-      const priceType=lookup({reference:'reference',referencia:'reference',fixed:'fixed',fijo:'fixed',from:'from',desde:'from',quote:'quote',cotizar:'quote'},optional('pricetype',old?.priceType||'reference')||'reference','modalidad');
+      const priceType=lookup({reference:'reference',referencia:'reference',fixed:'fixed',fijo:'fixed',from:'from',desde:'from',quote:'quote',cotizar:'quote'},optional('pricetype',old&&['from','quote'].includes(old.priceType)?old.priceType:'fixed')||'fixed','modalidad');
       const rawPrice=value('price');
       if(priceType!=='quote'&&(rawPrice===null||rawPrice===undefined||rawPrice===''||typeof rawPrice==='boolean'||!Number.isFinite(Number(rawPrice))))throw Error('Precio inválido: '+id);
       const imagePaths=list(headers.includes('images')?value('images'):value('image')).map(image=>/^https:\/\//i.test(image)||image.startsWith('resources/')?image:'resources/'+image);

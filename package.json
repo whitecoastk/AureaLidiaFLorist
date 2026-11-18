@@ -6,6 +6,10 @@
     "build": "node scripts/build.cjs",
     "test": "node --test tests/*.test.cjs",
     "start": "node scripts/serve.cjs",
+    "server": "node server/src/main.mjs",
+    "server:demo": "node server/dev/demo.mjs",
+    "preview:store": "node scripts/preview-store.cjs",
+    "test:server": "node --test server/tests/",
     "import:sheet": "node scripts/import-sheet.cjs",
     "import:excel": "node scripts/import-excel.cjs admin/catalogo.xlsx --apply",
     "check:release": "node scripts/check-release.cjs"

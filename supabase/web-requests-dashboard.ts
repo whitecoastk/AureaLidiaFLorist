@@ -67,7 +67,21 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
     for(let i=result.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}
     return result;
   }
+  // Importes en centavos enteros. La tasa se lleva a diezmilésimas para no arrastrar error de coma flotante.
+  const toCents=price=>Math.round(Number(price)*100);
+  const taxedCents=(baseCents,rate)=>Math.round(baseCents*(10000+Math.round(rate*10000))/10000);
+  const taxedPrice=(item,rate)=>item.priceType==='quote'||!Number.isFinite(item.price)?item.price:taxedCents(toCents(item.price),rate)/100;
+  // El precio de la hoja no incluye IVA; lo que ve y paga el cliente sí.
+  const applyTax=(products,rate)=>products.map(p=>({...p,price:taxedPrice(p,rate),variations:(p.variations||[]).map(v=>({...v,price:taxedPrice(v,rate)}))}));
+  // Dirección del servidor de la tienda: vacía (sitio solo estático) o un origen exacto.
+  function apiBaseUrl(value){
+    if(value===undefined||value===null||value==='')return '';
+    try{const u=new URL(value);if(typeof value==='string'&&['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&u.origin===value)return value;}catch{}
+    throw Error('api.baseUrl debe quedar vacío o ser un origen como https://dominio, sin barra final ni ruta.');
+  }
   const canRequest=p=>p.status==='published'&&p.availability!=='unavailable';
+  // Compra en línea: solo lo que el negocio marcó disponible, con precio final y sin opciones por definir.
+  const canBuy=p=>Boolean(p)&&p.status==='published'&&p.availability==='available'&&p.priceType==='fixed'&&!(p.variations||[]).length;
   const availabilityLabel=p=>p.availability==='unavailable'?'No Disponible':p.availability==='available'?'Disponible':'Disponibilidad por confirmar';
   const requestLabel=p=>p&&p.availability==='available'?'Solicitar este arreglo':'Preguntar por disponibilidad';
   function localDate(date = new Date()) {
@@ -133,7 +147,7 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
       return draft.productId===productId&&typeof draft.text==='string'&&draft.text.length<=500&&Number.isFinite(draft.at)&&draft.at<=now&&now-draft.at<=600000?draft.text:'';
     }catch{return '';}
   }
-  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts};
+  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, canBuy, apiBaseUrl};
 });
 
 (function(root,factory){
@@ -167,7 +181,7 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
       const old=previous.find(p=>p.id===id);
       const optional=(name,fallback)=>headers.includes(name)?value(name):fallback;
       const name=String(value('name')??'').trim();
-      const priceType=lookup({reference:'reference',referencia:'reference',fixed:'fixed',fijo:'fixed',from:'from',desde:'from',quote:'quote',cotizar:'quote'},optional('pricetype',old?.priceType||'reference')||'reference','modalidad');
+      const priceType=lookup({reference:'reference',referencia:'reference',fixed:'fixed',fijo:'fixed',from:'from',desde:'from',quote:'quote',cotizar:'quote'},optional('pricetype',old&&['from','quote'].includes(old.priceType)?old.priceType:'fixed')||'fixed','modalidad');
       const rawPrice=value('price');
       if(priceType!=='quote'&&(rawPrice===null||rawPrice===undefined||rawPrice===''||typeof rawPrice==='boolean'||!Number.isFinite(Number(rawPrice))))throw Error('Precio inválido: '+id);
       const imagePaths=list(headers.includes('images')?value('images'):value('image')).map(image=>/^https:\/\//i.test(image)||image.startsWith('resources/')?image:'resources/'+image);
