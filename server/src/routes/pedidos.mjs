@@ -4,8 +4,9 @@ import {parseOrder} from '../order-input.mjs';
 import {verifyHmac} from '../orders.mjs';
 
 const HOUR=3600000;
-function exact(body,keys){
-  if(body===null||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==keys.length||!keys.every(key=>key in body))throw new HttpError(400,'Solicitud inválida.');
+// Exige las llaves obligatorias y no admite otras que las opcionales.
+function exact(body,keys,optional=[]){
+  if(body===null||typeof body!=='object'||Array.isArray(body)||!keys.every(key=>key in body)||!Object.keys(body).every(key=>keys.includes(key)||optional.includes(key)))throw new HttpError(400,'Solicitud inválida.');
   return body;
 }
 
@@ -17,7 +18,11 @@ export function pedidosRoutes({orders,core,clipKey,tasksSecret='',now=Date.now})
       // clipKey es la llave pública que usa el formulario de tarjeta de Clip en el navegador.
       return json(201,{...await orders.create(input),clipKey});
     }},
-    {method:'POST',path:'/api/pedidos/pago',limiter:hourly(20),handler:async request=>json(200,await orders.pay(exact(await readJson(request,2048),['order','key','token'])))},
+    // prevention: sesión y navegador que entrega el SDK de Clip; la IP sale de la conexión, nunca del cuerpo.
+    {method:'POST',path:'/api/pedidos/pago',limiter:hourly(20),handler:async(request,ctx)=>{
+      const {order,key,token,prevention}=exact(await readJson(request,2048),['order','key','token'],['prevention']);
+      return json(200,await orders.pay({order,key,token,prevention,ip:ctx?.ip||''}));
+    }},
     {method:'POST',path:'/api/pedidos/estado',limiter:hourly(900),handler:async request=>json(200,await orders.status(exact(await readJson(request,2048),['order','key'])))},
     {method:'POST',path:'/api/pedidos/cancelar',limiter:hourly(20),handler:async request=>json(200,await orders.cancel(exact(await readJson(request,2048),['order','key'])))},
     // Aviso de Clip (servidor a servidor). La prueba HMAC va en la URL que nosotros mismos generamos por pedido.

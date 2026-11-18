@@ -14,9 +14,18 @@ test('charge envía el contrato documentado y normaliza la respuesta',async()=>{
   assert.deepEqual(payment,{id:approved.id,status:'approved',code:'AP-PAI01',amountCents:158968,currency:'MXN',receipt:'IC3mzA',reference:'AL-261116-ABCD',actionUrl:null});
   assert.equal(calls[0].url,'https://api.payclip.com/payments');assert.equal(calls[0].options.method,'POST');
   assert.equal(calls[0].options.headers.Authorization,'Bearer test_llave');
-  assert.deepEqual(JSON.parse(calls[0].options.body),{amount:1589.68,currency:'MXN',description:'Pedido AL-261116-ABCD',payment_method:{token:'tok-1'},customer:{email:'ana@example.com',phone:'+525512345678'},external_reference:'AL-261116-ABCD',webhook_url:input.webhookUrl});
+  // Clip documenta el teléfono con 10 dígitos, sin lada de país.
+  assert.deepEqual(JSON.parse(calls[0].options.body),{amount:1589.68,currency:'MXN',description:'Pedido AL-261116-ABCD',payment_method:{token:'tok-1'},customer:{email:'ana@example.com',phone:'5512345678'},external_reference:'AL-261116-ABCD',webhook_url:input.webhookUrl});
   const without=withFetch(()=>reply(200,approved));await without.clip.charge({...input,webhookUrl:''});
   assert.equal('webhook_url' in JSON.parse(without.calls[0].options.body),false);
+});
+test('charge envía los datos de prevención de fraude y la IP del comprador solo cuando existen',async()=>{
+  const {clip,calls}=withFetch(()=>reply(200,approved));
+  await clip.charge({...input,prevention:{sessionId:'f47ac10b-58cc-4372-a567-0e02b2c3d479',userAgent:'Mozilla/5.0 (iPhone)'},ip:'130.41.173.243'});
+  const body=JSON.parse(calls[0].options.body);
+  assert.deepEqual(body.prevention_data,{session_id:'f47ac10b-58cc-4372-a567-0e02b2c3d479',user_agent:'Mozilla/5.0 (iPhone)'});assert.deepEqual(body.location,{ip:'130.41.173.243'});
+  const plain=withFetch(()=>reply(200,approved));await plain.clip.charge({...input,prevention:null,ip:''});
+  const bare=JSON.parse(plain.calls[0].options.body);assert.equal('prevention_data' in bare,false);assert.equal('location' in bare,false);
 });
 test('importes en centavos sin error de coma flotante',async()=>{
   for(const [cents,amount] of [[69484,694.84],[10000,100],[1,0.01],[253252,2532.52]]){

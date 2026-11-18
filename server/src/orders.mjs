@@ -2,6 +2,7 @@
 // Regla central: un pedido solo pasa a "pagado" cuando el servidor consulta el pago en Clip y coinciden
 // estado aprobado, moneda, importe y referencia. Ni el navegador ni un aviso cambian un estado por sí mismos.
 import crypto from 'node:crypto';
+import net from 'node:net';
 import {HttpError} from './http.mjs';
 import {ClipError} from './clip.mjs';
 import {quote} from './pricing.mjs';
@@ -11,6 +12,20 @@ const EXPIRY_MS=60*60000,SWEEP_EVERY_MS=5*60000;
 const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ORDER_ID=/^AL-\d{6}-[A-HJ-NP-Z2-9]{4}$/,PAYMENT_ID=/^[A-Za-z0-9-]{8,64}$/,TOKEN=/^[A-Za-z0-9_-]{6,200}$/;
 const REVIEW_NOTE='[sistema] Revisar en el panel de Clip: hubo un intento de cobro sin respuesta.';
+const unconfirmedNote=paymentId=>'[sistema] Revisar en el panel de Clip: el pago '+paymentId+' sigue sin confirmarse.';
+const mismatchNote=paymentId=>'[sistema] El pago '+paymentId+' no coincide con el pedido; revisar en Clip.';
+const SESSION=/^[A-Za-z0-9._:-]{1,200}$/,CONTROL=/[\u0000-\u001F\u007F]/;
+
+// Datos opcionales para el análisis de fraude de Clip. Si no tienen la forma esperada se omiten, sin impedir el pago.
+function preventionFrom(value){
+  if(!value||typeof value!=='object'||Array.isArray(value))return null;
+  const keys=Object.keys(value);
+  if(keys.length!==2||!keys.includes('sessionId')||!keys.includes('userAgent'))return null;
+  const {sessionId,userAgent}=value;
+  if(typeof sessionId!=='string'||!SESSION.test(sessionId)||typeof userAgent!=='string'||!userAgent||userAgent.length>500||CONTROL.test(userAgent))return null;
+  return {sessionId,userAgent};
+}
+const ipFrom=value=>typeof value==='string'&&net.isIP(value)?value:'';
 
 const hmac=(purpose,id,secret)=>crypto.createHmac('sha256',secret).update(purpose+':'+id).digest('hex');
 export const orderKey=(id,secret)=>hmac('pedido',id,secret);
@@ -74,6 +89,10 @@ export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,p
     return result(paidOrder,'pagado');
   }
 
+  // ¿Este pago de Clip corresponde al pedido? Moneda e importe siempre. La referencia liga un pago que llega por aviso;
+  // en un pago propio (su identificador salió de nuestro cobro) se acepta vacía por si Clip no la devuelve.
+  const confirms=(order,payment,own)=>(payment.reference===order.id||(own&&payment.reference===''))&&payment.currency==='MXN'&&payment.amountCents===order.totalCents;
+
   // Consulta un pago en Clip y aplica su resultado al pedido. own: el identificador salió de nuestro propio cobro.
   async function resolve(order,paymentId,{own}){
     let payment;
@@ -83,11 +102,10 @@ export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,p
       if(error.kind!=='not_found'&&error.kind!=='unknown')log(error);
       return result(order,order.status);
     }
-    const matches=payment.reference===order.id&&payment.currency==='MXN'&&payment.amountCents===order.totalCents;
-    if(!matches){
+    if(!confirms(order,payment,own)){
       // Un pago que no corresponde a este pedido nunca lo modifica. Si era el nuestro, algo anda mal: se marca para revisión.
       if(own&&order.status==='verificando'){
-        const text='[sistema] El pago '+paymentId+' no coincide con el pedido; revisar en Clip.';
+        const text=mismatchNote(paymentId);
         if(!order.notes.includes(text)){const noted=await patch(order,{notes:withNote(order,text)});await mail(noted,'Revisar pedido '+order.id,'El pago '+paymentId+' no coincide en importe o referencia con el pedido '+order.id+'. Revísalo en el panel de Clip.');}
       }
       return result(order,order.status);
@@ -133,7 +151,7 @@ export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,p
     return {order:order.id,key:orderKey(order.id,appSecret),totalCents:order.totalCents,subtotalCents:order.subtotalCents,ivaCents:order.ivaCents,shippingCents:order.shippingCents,zone:order.zone,lines:priced.lines};
   }
 
-  async function pay({order:id,key,token}){
+  async function pay({order:id,key,token,prevention,ip}){
     authorize(id,key);
     if(typeof token!=='string'||!TOKEN.test(token))throw new HttpError(400,'No recibimos los datos de la tarjeta.');
     return withLock(id,async()=>{
@@ -145,7 +163,7 @@ export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,p
       order=await patch(order,{status:'verificando',paymentId:''});
       const webhookUrl=publicApiUrl?publicApiUrl+'/api/clip/aviso?pedido='+encodeURIComponent(id)+'&prueba='+noticeProof(id,appSecret):'';
       let payment;
-      try{payment=await clip.charge({amountCents:order.totalCents,token,description:'Pedido '+id+' · Áurea Lidia',email:order.email,phone:order.phone,reference:id,webhookUrl});}
+      try{payment=await clip.charge({amountCents:order.totalCents,token,description:'Pedido '+id+' · Áurea Lidia',email:order.email,phone:order.phone,reference:id,webhookUrl,prevention:preventionFrom(prevention),ip:ipFrom(ip)});}
       catch(error){
         if(!(error instanceof ClipError))throw error;
         if(error.kind==='unknown')return result(order,'verificando');
@@ -154,9 +172,11 @@ export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,p
         return result(pending,'rechazado',{message:'No pudimos leer los datos de la tarjeta. Revísalos e intenta de nuevo.'});
       }
       if(payment.status==='rejected'||payment.status==='cancelled')return result(await patch(order,{status:'pendiente'}),'rechazado',{message:rejection(payment.code)});
+      // La respuesta del cobro llega de Clip a este servidor: si ya dice aprobado y coincide, basta para marcar pagado.
+      if(payment.status==='approved'&&confirms(order,payment,true))return markPaid(order,payment);
       order=await patch(order,{paymentId:payment.id});
       if(payment.status==='pending'&&payment.actionUrl)return result(order,'requiere_3ds',{url:payment.actionUrl,paymentId:payment.id});
-      // Aprobado u otro estado: lo que cuenta es la consulta, no la respuesta del cobro.
+      // Otro estado, o aprobado sin coincidir: decide la consulta del pago.
       return resolve(order,payment.id,{own:true});
     });
   }
@@ -206,7 +226,16 @@ export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,p
         if(!order)return;
         if(order.status==='pendiente'&&expired(order)){await patch(order,{status:'vencido'});return;}
         if(order.status!=='verificando'||now()-(order.updatedAt??order.createdAt??0)<=EXPIRY_MS)return;
-        if(order.paymentId){await resolve(order,order.paymentId,{own:true});return;}
+        if(order.paymentId){
+          await resolve(order,order.paymentId,{own:true});
+          // Si tras una hora sigue sin confirmarse (Clip no responde o no permite la consulta) y nadie ha sido avisado, se avisa una vez.
+          const current=await store.find(order.id);
+          if(!current||current.status!=='verificando'||!current.paymentId)return;
+          if(current.notes.includes(unconfirmedNote(current.paymentId))||current.notes.includes(mismatchNote(current.paymentId)))return;
+          const noted=await patch(current,{notes:withNote(current,unconfirmedNote(current.paymentId))});
+          await mail(noted,'Revisar pedido '+current.id,'El pedido '+current.id+' ('+money(current.totalCents)+') tiene el pago '+current.paymentId+' de Clip sin confirmar después de una hora.\nRevisa ese pago en el panel de Clip antes de preparar o descartar el pedido.');
+          return;
+        }
         if(order.notes.includes(REVIEW_NOTE))return;
         const noted=await patch(order,{notes:withNote(order,REVIEW_NOTE)});
         await mail(noted,'Revisar pedido '+order.id,'El pedido '+order.id+' ('+money(order.totalCents)+') tuvo un intento de cobro del que no recibimos respuesta ni aviso de Clip.\nRevisa en el panel de Clip si existe un pago con la referencia '+order.id+' antes de preparar o descartar el pedido.');

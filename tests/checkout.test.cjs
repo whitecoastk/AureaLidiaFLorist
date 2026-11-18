@@ -39,6 +39,20 @@ test('FloristCheckout solo es verdadero con respuesta vigente del servidor que l
   assert.equal(await run(body({checkout:true,stale:true})),false);
   assert.equal(await run(async()=>({ok:false,status:503,json:async()=>({})})),false);
 });
+test('sin servidor de la tienda, los precios que se leen de la hoja se muestran con IVA',async()=>{
+  const base=products.find(p=>p.status==='published');
+  // La hoja trae el precio sin IVA; las variaciones vienen de la copia estática, que ya lo incluye.
+  const fromSheet={...base,price:599,priceType:'fixed',variations:[{id:'grande',label:'Grande',price:812,priceType:'fixed'}]};
+  const quoted={...base,id:'cotizar-1',price:null,priceType:'quote',variations:[]};
+  const html={dataset:{}},document={documentElement:html,addEventListener(){},dispatchEvent(){},getElementById:()=>null};
+  const context={AbortSignal,document,CustomEvent:class{constructor(type){this.type=type;}},
+    window:{FloristCore:core,FloristCatalogView:view,FLORIST_CONFIG:{api:{baseUrl:''},sheet:{enabled:true},pricing:{ivaRate:0.16}},FloristSheet:{load:async()=>[fromSheet,quoted]}},
+    fetch:async()=>({ok:true,json:async()=>[base]})};
+  vm.runInNewContext(read('assets/live-catalog.js'),context);
+  const [first,second]=await context.window.FloristProducts();
+  assert.equal(html.dataset.catalogSource,'google-sheets');
+  assert.equal(first.price,694.84);assert.equal(first.variations[0].price,812);assert.equal(second.price,null);
+});
 test('la página de pedido nunca envía importes propios ni datos de tarjeta al servidor de la tienda',()=>{
   const script=read('assets/checkout.js');
   // Lo único numérico que viaja es el total que el servidor ya cotizó, para detectar cambios.
@@ -47,8 +61,15 @@ test('la página de pedido nunca envía importes propios ni datos de tarjeta al 
   assert.match(script,/event\.origin!==secureOrigin/);assert.match(script,/event\.source!==frame\.contentWindow/);
   assert.doesNotMatch(script,/innerHTML/);
 });
+test('el pago envía los datos de prevención de fraude que entrega el SDK de Clip, si existen',()=>{
+  const script=read('assets/checkout.js');
+  assert.match(script,/card\.preventionData/);assert.match(script,/data\.session_id/);assert.match(script,/data\.user_agent/);
+  assert.match(script,/\.\.\.\(prevention\?\{prevention\}:\{\}\)/);
+});
 test('aviso de privacidad y condiciones describen la compra en línea y el papel de Clip',()=>{
   const privacy=read('privacidad.html'),terms=read('terminos.html');
-  assert.match(privacy,/Compras en línea/);assert.match(privacy,/Clip/);assert.match(privacy,/no los ven ni los guardan/);assert.match(privacy,/16 de noviembre de 2026/);
+  assert.match(privacy,/Compras en línea/);assert.match(privacy,/Clip/);assert.match(privacy,/no los ven ni los guardan/);assert.match(privacy,/17 de noviembre de 2026/);
+  // Clip recibe también la IP y datos del navegador para su análisis de fraude: el aviso lo dice.
+  assert.match(privacy,/prevenir fraudes/);assert.match(privacy,/dirección IP/);
   assert.match(terms,/Compras en línea/);assert.match(terms,/incluye IVA/);assert.doesNotMatch(terms,/Esta web no procesa pagos/);
 });

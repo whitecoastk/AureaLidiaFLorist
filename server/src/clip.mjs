@@ -45,8 +45,15 @@ export function createClip({apiKey,apiSecret='',fetcher=fetch}){
     return {status:response.status,payment:normalize(parsed)};
   }
 
-  async function charge({amountCents,token,description,email,phone,reference,webhookUrl}){
-    const {status,payment}=await call(API,{method:'POST',body:{amount:amountCents/100,currency:'MXN',description,payment_method:{token},customer:{email,phone},external_reference:reference,...(webhookUrl?{webhook_url:webhookUrl}:{})}});
+  async function charge({amountCents,token,description,email,phone,reference,webhookUrl,prevention=null,ip=''}){
+    const body={amount:amountCents/100,currency:'MXN',description,payment_method:{token},
+      // Clip documenta el teléfono con 10 dígitos, sin lada de país.
+      customer:{email,phone:String(phone).replace(/^\+52/,'')},external_reference:reference,
+      ...(webhookUrl?{webhook_url:webhookUrl}:{}),
+      // Sesión y navegador (los entrega el SDK con card.preventionData) e IP del comprador: Clip los usa contra el fraude.
+      ...(prevention?{prevention_data:{session_id:prevention.sessionId,user_agent:prevention.userAgent}}:{}),
+      ...(ip?{location:{ip}}:{})};
+    const {status,payment}=await call(API,{method:'POST',body});
     // Un cuerpo con forma de pago manda sobre el código HTTP: un rechazo del banco puede llegar con 4xx.
     if(payment&&status<500)return payment;
     if(status===400||status===422)throw new ClipError('invalid','Clip no aceptó los datos de la tarjeta.');

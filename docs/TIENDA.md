@@ -48,10 +48,26 @@ Qué se activa con qué: el **pago** con `CLIP_API_KEY` + `APP_SECRET`; las **co
 ## Preparativos, una sola vez
 
 1. **Hoja.** Ya está preparada (`node scripts/setup-sheet.mjs` lo confirma). Llena `Disponible` con «Sí» en lo que quieras vender.
-2. **Clip.** En dashboard.clip.mx → Panel de Desarrollador, crea una credencial **de prueba** y ponla en `.env`. Genera `APP_SECRET` con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+2. **Clip.** Sigue la sección «Clip: de la cuenta al primer cobro». Genera `APP_SECRET` con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 3. **Drive.** En Google Cloud Console activa la API de Google Drive, crea un ID de cliente de OAuth tipo «App de escritorio», publica la pantalla de consentimiento, pon sus dos valores en `.env` y ejecuta `node scripts/drive-authorize.mjs`. Copia a `.env` las dos líneas que imprime.
 4. **Correo.** En tu cuenta de Google activa la verificación en dos pasos y crea una «contraseña de aplicación» para `SMTP_PASS`.
 5. **Probar con datos reales en tu computadora:** `node server/src/main.mjs` y, en otra terminal, `node scripts/preview-store.cjs`. Usa las tarjetas de prueba de Clip (developer.clip.mx → Sandbox).
+
+## Clip: de la cuenta al primer cobro
+
+Pasos tomados de developer.clip.mx el 17 de noviembre de 2026.
+
+1. **Verifica tu identidad** en la app de Clip: «Más» → «Información personal» → «Validación de identidad», con INE o pasaporte y una selfie. Sin esto Clip no deja usar su API ni el formulario de tarjeta. Ya verificada, cada cobro en línea puede ser de hasta $10,000 MXN; un pedido mayor será rechazado.
+2. **Crea una credencial de prueba:** en tu cuenta de Clip, «Panel de Desarrollador» (última opción del menú izquierdo) → «Crear credencial» → ponle nombre → «Crear». Copia la API Key (empieza con `test_`) y la clave secreta. **La clave secreta solo se muestra esa vez.**
+3. **Ponlas en `.env`** como `CLIP_API_KEY` y `CLIP_API_SECRET`, junto con `APP_SECRET`.
+4. **Prueba en tu computadora:** `node server/src/main.mjs` y, en otra terminal, `node scripts/preview-store.cjs`. Paga con las tarjetas de prueba de developer.clip.mx → «Pruebas / Sandbox» (hay una aprobada y varias rechazadas por banco), con cualquier CVV y una fecha futura. Comprueba que el pedido quede `pagado` en la hoja, que llegue el correo y que el pago aparezca en el panel de Clip. En tu computadora no llegan avisos de Clip; eso se prueba ya publicado.
+5. **Publica** (sección «Publicar») todavía con la credencial de prueba y repite la prueba con `PUBLIC_API_URL` puesto.
+6. **Pasa a producción:** crea una credencial de producción (sin `test_`), guárdala en Secret Manager en lugar de la de prueba y haz una compra real con tu propia tarjeta. Si la reembolsas, hazlo desde el panel de Clip.
+
+Qué confirmar en esas pruebas, porque la documentación de Clip no lo deja claro:
+
+- **La consulta de pagos.** En una sección, Clip dice que consultar un pago exige un permiso especial (certificación PCI). Un pago aprobado al momento ya no depende de esa consulta. Uno que pasó por la verificación del banco (3D Secure) sí: si la consulta falla, el pedido se queda en `verificando` y a la hora te llega un correo para revisarlo en el panel de Clip. Si pasa, pide el permiso a soporte-checkout@clip.mx.
+- **El tipo de autorización.** Clip documenta `Bearer` con la API Key para este flujo y `Basic` (API Key + clave secreta) para su API directa. El servidor cobra con `Bearer` y consulta con `Bearer`; si Clip responde 401 a la consulta, reintenta con `Basic`. Si al cobrar responde 401, el sitio dirá que el pago no está disponible y habrá que ajustar el servidor para cobrar con `Basic`.
 
 ## Publicar
 
@@ -84,7 +100,7 @@ node --test server/tests/
 
 ## Lo que no se ha podido verificar
 
-- **Clip real.** Todo el pago se probó contra un Clip simulado construido a partir de su documentación. Falta comprobar con credenciales de prueba: el esquema de autorización al consultar un pago, la forma exacta de las respuestas y del aviso, y el formulario de tarjeta real dentro de la página.
+- **Clip real.** Todo el pago se probó contra un Clip simulado. El contrato se revisó de nuevo contra developer.clip.mx el 17 de noviembre (importe en pesos, teléfono de 10 dígitos, aviso `{id, status}`, datos de prevención de fraude), pero falta comprobar con credenciales de prueba: la autorización y el permiso para consultar pagos, las respuestas reales y el formulario de tarjeta real dentro de la página (ver «Qué confirmar en esas pruebas»).
 - **Drive real.** La subida y `scripts/drive-authorize.mjs` no se han ejecutado contra una cuenta.
 - **Correo real.** No se ha enviado ninguno.
 - **Imagen de Docker y despliegue en Cloud Run.** No se han construido ni ejecutado. Al desplegar hay que confirmar que el servidor reconoce bien la dirección del visitante para los límites de uso.

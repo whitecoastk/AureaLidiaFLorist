@@ -51,6 +51,12 @@ test('las rutas de pedido rechazan llaves extra, llaves ajenas y orígenes ajeno
   assert.equal((await call('/api/pedidos/estado',{order:data.order,key:data.key},{origin:'https://malo.example'})).status,403);
   assert.equal((await call('/api/pedidos/cancelar',{order:data.order,key:data.key})).data.status,'cancelado');
 });
+test('el pago acepta datos de prevención de fraude opcionales',async()=>{
+  const {call}=await setup();
+  const {data}=await call('/api/pedidos',order());
+  const paid=await call('/api/pedidos/pago',{order:data.order,key:data.key,token:'tok_aprobada',prevention:{sessionId:'f47ac10b-58cc',userAgent:'Mozilla/5.0'}});
+  assert.equal(paid.status,200);assert.equal(paid.data.status,'pagado');
+});
 test('aviso de Clip: exige la prueba del pedido y resuelve un cobro sin respuesta',async()=>{
   const {call,fakeClip}=await setup();
   const {data}=await call('/api/pedidos',order());

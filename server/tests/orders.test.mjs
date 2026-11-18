@@ -174,6 +174,49 @@ test('cancelar, llaves ajenas y pedidos inexistentes',async()=>{
   const other=await orders.create(input());await orders.pay({order:other.order,key:other.key,token:'tok_perdida'});
   await assert.rejects(orders.cancel({order:other.order,key:other.key}),e=>e.status===409);
 });
+test('pago aprobado aunque Clip no permita consultar el pago: basta la respuesta del cobro',async()=>{
+  const fake=createFakeClip();
+  const {orders,store,state}=setup({clip:{...fake,get:async()=>{throw new ClipError('config','sin permiso');}}});
+  const {order,key}=await orders.create(input());
+  assert.equal((await orders.pay({order,key,token:'tok_aprobada'})).status,'pagado');
+  const row=await store.find(order);
+  assert.equal(row.status,'pagado');assert.equal(row.paymentId,fake.payments()[0].id);assert.equal(state.mails.length,1);
+});
+test('si Clip no devuelve la referencia, el pago propio se acepta y uno desconocido no',async()=>{
+  const fake=createFakeClip(),blank=payment=>({...payment,reference:''});
+  const {orders,store}=setup({clip:{...fake,charge:async data=>blank(await fake.charge(data)),get:async id=>blank(await fake.get(id))}});
+  const first=await orders.create(input());
+  const pending=await orders.pay({order:first.order,key:first.key,token:'tok_3ds'});
+  fake.confirm(pending.paymentId);
+  assert.equal((await orders.status({order:first.order,key:first.key})).status,'pagado');
+  // Cobro sin respuesta: sin referencia, nada liga el pago del aviso con este pedido.
+  const second=await orders.create(input());
+  await orders.pay({order:second.order,key:second.key,token:'tok_perdida'});
+  await orders.notify({order:second.order,proof:noticeProof(second.order,secret),paymentId:fake.payments().at(-1).id});
+  assert.equal((await store.find(second.order)).status,'verificando');
+});
+test('limpieza: un pago identificado que no se puede confirmar alerta una sola vez',async()=>{
+  const fake=createFakeClip();
+  const {orders,store,state}=setup({clip:{...fake,get:async()=>{throw new ClipError('config','sin permiso');}}});
+  const {order,key}=await orders.create(input());
+  assert.equal((await orders.pay({order,key,token:'tok_3ds'})).status,'requiere_3ds');
+  state.now=START+61*MINUTE;await orders.sweep();await orders.sweep();
+  state.now=START+130*MINUTE;await orders.sweep();
+  const row=await store.find(order);
+  assert.equal(row.status,'verificando');assert.match(row.notes,/\[sistema\] Revisar en el panel de Clip: el pago \S+ sigue sin confirmarse/);
+  assert.equal(state.mails.length,1);assert.match(state.mails[0].subject,/Revisar pedido/);assert.ok(state.mails[0].text.includes(row.paymentId));
+});
+test('pago: los datos de prevención y la IP llegan a Clip solo si tienen la forma esperada',async()=>{
+  const fake=createFakeClip(),seen=[];
+  const {orders}=setup({clip:{...fake,charge:async data=>{seen.push(data);return fake.charge(data);}}});
+  const {order,key}=await orders.create(input());
+  await orders.pay({order,key,token:'tok_rechazada',prevention:{sessionId:'f47ac10b-58cc',userAgent:'Mozilla/5.0 (iPhone)'},ip:'130.41.173.243'});
+  assert.deepEqual(seen[0].prevention,{sessionId:'f47ac10b-58cc',userAgent:'Mozilla/5.0 (iPhone)'});assert.equal(seen[0].ip,'130.41.173.243');
+  for(const prevention of [{sessionId:1,userAgent:'x'},{sessionId:'a'.repeat(300),userAgent:'x'},{sessionId:'a',userAgent:'x\u0000'},{sessionId:'a',userAgent:'x'.repeat(600)},'texto',{sessionId:'a',userAgent:'b',extra:1},undefined]){
+    assert.equal((await orders.pay({order,key,token:'tok_rechazada',prevention,ip:'no es una ip'})).status,'rechazado');
+    assert.equal(seen.at(-1).prevention,null);assert.equal(seen.at(-1).ip,'');
+  }
+});
 test('si el correo falla el pedido sigue pagado y queda una nota',async()=>{
   const {orders,store}=setup({mailFails:true});
   const {order,key}=await orders.create(input());

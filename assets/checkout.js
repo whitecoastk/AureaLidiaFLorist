@@ -151,7 +151,10 @@
         $('payment-error').textContent=error?.code==='CL2200'?'Revisa los datos de la tarjeta: hay algún campo incompleto o incorrecto.':'No pudimos leer los datos de la tarjeta. Revísalos e intenta de nuevo.';
         return;
       }
-      const response=await call('/api/pedidos/pago',{order:order.order,key:order.key,token});
+      // Sesión y navegador que el SDK entrega para el análisis de fraude de Clip; sin ellos el pago sigue igual.
+      let prevention=null;
+      try{const data=typeof card.preventionData==='function'?await card.preventionData():null;if(data&&typeof data.session_id==='string'&&typeof data.user_agent==='string')prevention={sessionId:data.session_id,userAgent:data.user_agent};}catch{}
+      const response=await call('/api/pedidos/pago',{order:order.order,key:order.key,token,...(prevention?{prevention}:{})});
       payBusy(false);
       // Sin respuesta clara no se sabe si el cobro pasó: se consulta el estado, nunca se cobra de nuevo a ciegas.
       if(response.status===200)handle(response.data);
