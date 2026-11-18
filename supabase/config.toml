@@ -49,3 +49,7 @@ verify_jwt = false
 # Recepción pública protegida por validación y cuotas; n8n usa token separado.
 [functions.web-requests]
 verify_jwt = false
+
+# Acciones administrativas: JWT + AAL2 en PostgREST. Avisos: HMAC por pedido y GET a Clip.
+[functions.clip-checkout]
+verify_jwt = false

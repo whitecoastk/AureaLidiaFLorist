@@ -14,6 +14,7 @@
   function options(select,map,empty){select.replaceChildren();if(empty!==undefined)select.add(new Option(empty,''));for(const [key,label]of Object.entries(map))select.add(new Option(label,key));}
   function tab(id){for(const x of ['orders','customers','new-order','order-detail','whatsapp-inbox','web-inbox','security'])$(x).hidden=x!==id;document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
   function clearPrivate(){
+    clearClip();
     epoch++;enrollmentId=null;$('mfa-secret').textContent='';$('mfa-qr').removeAttribute('src');$('mfa-setup').hidden=true;webPage=0;$('web-page').textContent='';profile=null;currentOrder=null;draftAttempt=null;paymentAttempts.clear();
     for(const id of ['orders-list','customers-list','detail-items','detail-payments','detail-balances','inbox-list','web-list'])$(id).replaceChildren();
     $('inbox-filters').reset();$('inbox-page').textContent='';inboxPage=0;
@@ -160,7 +161,7 @@
     const [{data:o},{data:items},{data:payments},{data:balance}]=await Promise.all([
       read(client.from('orders').select('*,customers(name)').eq('id',id).single()),read(client.from('order_items').select('id,name_snapshot,quantity,unit_price_cents,updated_at').eq('order_id',id).order('created_at')),
       read(client.from('payments').select('id,kind,status,amount_cents,method,external_reference,occurred_at').eq('order_id',id).order('created_at',{ascending:false})),read(client.from('order_balances').select('*').eq('order_id',id).single())]);
-    currentOrder=o;$('detail-heading').textContent=o.reference;$('detail-meta').textContent=(o.customers?.name||'Sin cliente asignado')+' · '+(o.brand==='aurea_lidia'?'Áurea Lidia':'Jardín Eterno CDMX')+' · '+o.source;
+    clearClip();currentOrder=o;$('clip-controls').hidden=profile.role!=='admin';$('clip-create').disabled=!['confirmed','in_progress','ready'].includes(o.status);$('detail-heading').textContent=o.reference;$('detail-meta').textContent=(o.customers?.name||'Sin cliente asignado')+' · '+(o.brand==='aurea_lidia'?'Áurea Lidia':'Jardín Eterno CDMX')+' · '+o.source;
     $('detail-balances').replaceChildren();for(const [label,value]of [['Total cotizado',balance.total_cents],['Cobrado neto',balance.received_cents],['Saldo',balance.balance_cents]]){const b=el('div',undefined,'balance');b.append(el('span',label),el('strong',C.money(value)));$('detail-balances').append(b);}
     const editable=['request','quoted'].includes(o.status);$('detail-items').replaceChildren(el('h3','Partidas acordadas'));
     for(const item of items){const form=el('form',undefined,'record');form.append(el('strong',item.name_snapshot));const quantity=el('input'),price=el('input');quantity.type='number';quantity.min='1';quantity.max='10000';quantity.step='1';quantity.required=true;quantity.value=item.quantity;price.inputMode='decimal';price.value=item.unit_price_cents===null?'':String(item.unit_price_cents/100);price.placeholder='Por cotizar';for(const [label,input]of [['Cantidad',quantity],['Precio unitario MXN',price]]){const l=el('label',label);l.append(input);form.append(l);input.disabled=!editable;}
@@ -179,6 +180,32 @@
     const f=e.target.elements,patch={};for(const field of fields)patch[field]=field.endsWith('_cents')?validate(()=>C.cents(f[field].value,true)):(f[field].value.trim()||null);
     const id=currentOrder.id;await read(client.from('orders').update(patch).eq('id',id).eq('updated_at',currentOrder.updated_at).select('id').single());await loadDetail(id);notice('Seguimiento guardado. La entrega sigue siendo una preferencia hasta confirmación operativa.');
   },e.submitter);});
+  function clearClip(){
+    $('clip-result').textContent='';$('clip-url').hidden=true;$('clip-url').removeAttribute('href');$('clip-copy').hidden=true;$('clip-controls').hidden=true;
+  }
+  async function manageClip(action){
+    const id=currentOrder?.id;if(!id)return;
+    if(action==='create'&&!window.confirm('Clip usará el saldo confirmado guardado para este pedido. ¿Continuar?'))return;
+    let data;
+    try{({data}=await read(client.functions.invoke('clip-checkout',{body:{action,order_id:id}})));}
+    catch(error){
+      if(error.code==='cancelled')throw error;
+      let message;try{message=(await error.context.json()).error;}catch{}
+      fail(typeof message==='string'&&message.length<=240?message:'No se pudo consultar Clip. Comprueba que la función esté desplegada y configurada.');
+    }
+    if(currentOrder?.id!==id)return;
+    if(data.status==='paid')await loadDetail(id);
+    if(currentOrder?.id!==id)return;
+    $('clip-result').textContent=({open:'Enlace disponible. Aún no se confirmó el cobro.',paid:'Cobro verificado por Clip y registrado en el saldo.',expired:'El enlace expiró.',cancelled:'El enlace fue cancelado.'}[data.status]||'Estado por revisar.')+' · '+C.money(data.amount_cents);
+    const link=$('clip-url');link.hidden=true;link.removeAttribute('href');$('clip-copy').hidden=true;
+    if(data.checkout_url){
+      const u=new URL(data.checkout_url);
+      if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['pago.payclip.com','dev-pago.payclip.com','pago.clip.mx'].includes(u.hostname)){link.href=u.href;link.hidden=false;$('clip-copy').hidden=false;}
+    }
+  }
+  $('clip-create').addEventListener('click',()=>run(()=>manageClip('create'),$('clip-create')));
+  $('clip-check').addEventListener('click',()=>run(()=>manageClip('check'),$('clip-check')));
+  $('clip-copy').addEventListener('click',()=>run(async()=>{await navigator.clipboard.writeText($('clip-url').href);notice('Enlace Clip copiado. Puedes compartirlo por WhatsApp.');},$('clip-copy')));
   $('payment-form').addEventListener('submit',e=>{e.preventDefault();run(async()=>{
     const id=currentOrder.id,f=e.target.elements;let attempt=paymentAttempts.get(id);
     if(!attempt){const amount=validate(()=>C.cents(f.amount.value));if(amount<=0)fail('El movimiento debe ser mayor a cero.');attempt={order_id:id,kind:f.kind.value,amount_cents:amount,method:f.method.value,external_reference:f.reference.value.trim()||null,status:'pending',idempotency_key:crypto.randomUUID()};paymentAttempts.set(id,attempt);}

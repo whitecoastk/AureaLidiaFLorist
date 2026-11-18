@@ -73,6 +73,12 @@
     <section id="order-detail" class="panel" hidden aria-labelledby="detail-heading">
       <button type="button" id="detail-close">← Volver a pedidos</button><h2 id="detail-heading" tabindex="-1">Detalle del pedido</h2>
       <p id="detail-meta"></p><div id="detail-balances" class="balances"></div><div id="detail-items"></div>
+      <section id="clip-controls" hidden aria-labelledby="clip-heading">
+        <h3 id="clip-heading">Cobro con Clip</h3>
+        <p>Genera un enlace por el saldo confirmado y compártelo con el cliente. Requiere segundo factor.</p>
+        <div class="actions"><button type="button" id="clip-create">Generar o recuperar enlace Clip</button><button type="button" id="clip-check">Consultar cobro en Clip</button></div>
+        <p id="clip-result" role="status"></p><a id="clip-url" target="_blank" rel="noopener noreferrer" hidden>Abrir enlace Clip</a> <button type="button" id="clip-copy" hidden>Copiar enlace</button>
+      </section>
       <h3>Entrega y seguimiento</h3>
       <form id="detail-form">
         <fieldset id="detail-fields"><legend>Datos del pedido</legend><div class="fields">
