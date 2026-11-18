@@ -27,6 +27,14 @@ test('charge envía los datos de prevención de fraude y la IP del comprador sol
   const plain=withFetch(()=>reply(200,approved));await plain.clip.charge({...input,prevention:null,ip:''});
   const bare=JSON.parse(plain.calls[0].options.body);assert.equal('prevention_data' in bare,false);assert.equal('location' in bare,false);
 });
+test('charge manda la IP solo en IPv4: Clip rechaza IPv6 y convierte la IPv4 escrita como IPv6',async()=>{
+  // Respuesta real de la API de prueba de Clip (17 nov 2026): "location.ip is invalid" para ::ffff:127.0.0.1 y para IPv6.
+  const body=async ip=>{const {clip,calls}=withFetch(()=>reply(200,approved));await clip.charge({...input,ip});return JSON.parse(calls[0].options.body);};
+  assert.deepEqual((await body('::ffff:127.0.0.1')).location,{ip:'127.0.0.1'});
+  assert.deepEqual((await body('::FFFF:130.41.173.243')).location,{ip:'130.41.173.243'});
+  assert.deepEqual((await body('130.41.173.243')).location,{ip:'130.41.173.243'});
+  for(const ip of ['2806:2f0:9020:8c1a::1','::1','no es una ip',''])assert.equal('location' in await body(ip),false,ip);
+});
 test('importes en centavos sin error de coma flotante',async()=>{
   for(const [cents,amount] of [[69484,694.84],[10000,100],[1,0.01],[253252,2532.52]]){
     const {clip,calls}=withFetch(()=>reply(200,{...approved,amount}));

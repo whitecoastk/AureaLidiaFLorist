@@ -1,6 +1,6 @@
 # Tienda en línea: cómo funciona, qué configurar y cómo publicarla
 
-Estado al 16 de noviembre de 2026: **construida y probada en la computadora; no desplegada.** El diseño está en `docs/superpowers/specs/2026-11-15-tienda-sheets-clip-design.md`.
+Estado al 17 de noviembre de 2026: **construida, probada en la computadora y con un cobro de prueba de Clip aprobado; no desplegada.** El diseño está en `docs/superpowers/specs/2026-11-15-tienda-sheets-clip-design.md`.
 
 ## Qué hay
 
@@ -59,15 +59,19 @@ Pasos tomados de developer.clip.mx el 17 de noviembre de 2026.
 
 1. **Verifica tu identidad** en la app de Clip: «Más» → «Información personal» → «Validación de identidad», con INE o pasaporte y una selfie. Sin esto Clip no deja usar su API ni el formulario de tarjeta. Ya verificada, cada cobro en línea puede ser de hasta $10,000 MXN; un pedido mayor será rechazado.
 2. **Crea una credencial de prueba:** en tu cuenta de Clip, «Panel de Desarrollador» (última opción del menú izquierdo) → «Crear credencial» → ponle nombre → «Crear». Copia la API Key (empieza con `test_`) y la clave secreta. **La clave secreta solo se muestra esa vez.**
-3. **Ponlas en `.env`** como `CLIP_API_KEY` y `CLIP_API_SECRET`, junto con `APP_SECRET`.
-4. **Prueba en tu computadora:** `node server/src/main.mjs` y, en otra terminal, `node scripts/preview-store.cjs`. Paga con las tarjetas de prueba de developer.clip.mx → «Pruebas / Sandbox» (hay una aprobada y varias rechazadas por banco), con cualquier CVV y una fecha futura. Comprueba que el pedido quede `pagado` en la hoja, que llegue el correo y que el pago aparezca en el panel de Clip. En tu computadora no llegan avisos de Clip; eso se prueba ya publicado.
+3. **Ponlas en `.env`** como `CLIP_API_KEY` y `CLIP_API_SECRET`, junto con `APP_SECRET` y `SHEET_ID`.
+4. **Prueba en tu computadora:** `node server/src/main.mjs` y, en otra terminal, `node scripts/preview-store.cjs`; abre http://127.0.0.1:4173. Ahí funcionan catálogo, carrito y pedido, pero **el formulario de tarjeta de Clip no aparece: Clip solo lo muestra en páginas con HTTPS.** Para pagar con las tarjetas de prueba de developer.clip.mx → «Pruebas / Sandbox» (una aprobada y varias rechazadas por banco, con cualquier CVV y una fecha futura) hace falta una vista con HTTPS, como la de certificado temporal que se usó el 17 de noviembre, o hacerlo ya publicado. En tu computadora no llegan avisos de Clip.
 5. **Publica** (sección «Publicar») todavía con la credencial de prueba y repite la prueba con `PUBLIC_API_URL` puesto.
 6. **Pasa a producción:** crea una credencial de producción (sin `test_`), guárdala en Secret Manager en lugar de la de prueba y haz una compra real con tu propia tarjeta. Si la reembolsas, hazlo desde el panel de Clip.
 
-Qué confirmar en esas pruebas, porque la documentación de Clip no lo deja claro:
+Lo que confirmó la prueba del 17 de noviembre, con la credencial de prueba:
 
-- **La consulta de pagos.** En una sección, Clip dice que consultar un pago exige un permiso especial (certificación PCI). Un pago aprobado al momento ya no depende de esa consulta. Uno que pasó por la verificación del banco (3D Secure) sí: si la consulta falla, el pedido se queda en `verificando` y a la hora te llega un correo para revisarlo en el panel de Clip. Si pasa, pide el permiso a soporte-checkout@clip.mx.
-- **El tipo de autorización.** Clip documenta `Bearer` con la API Key para este flujo y `Basic` (API Key + clave secreta) para su API directa. El servidor cobra con `Bearer` y consulta con `Bearer`; si Clip responde 401 a la consulta, reintenta con `Basic`. Si al cobrar responde 401, el sitio dirá que el pago no está disponible y habrá que ajustar el servidor para cobrar con `Basic`.
+- **Cobro completo.** Un pago con tarjeta de prueba pasó por la verificación del banco (3D Secure), Clip lo aprobó y el pedido quedó `pagado` en la hoja con su número de pago (pedido AL-261117-GJD8).
+- **Autorización.** El cobro funciona con `Bearer` y la API Key. La consulta de pagos funciona con `Bearer` y con `Basic`.
+- **IP del comprador.** Clip solo acepta IPv4 en los datos antifraude y rechaza el cobro con una IPv6; el servidor ya convierte u omite la IP.
+- **HTTPS.** El formulario de tarjeta solo carga en páginas con HTTPS.
+
+Falta confirmarlo con la credencial de producción: Clip menciona en una sección un permiso especial (certificación PCI) para consultar pagos. Un pago aprobado al momento no depende de esa consulta; uno con verificación del banco sí. Si la consulta fallara, ese pedido se queda en `verificando`, a la hora te llega un correo para revisarlo en el panel de Clip, y hay que pedir el permiso a soporte-checkout@clip.mx.
 
 ## Publicar
 
@@ -100,7 +104,7 @@ node --test server/tests/
 
 ## Lo que no se ha podido verificar
 
-- **Clip real.** Todo el pago se probó contra un Clip simulado. El contrato se revisó de nuevo contra developer.clip.mx el 17 de noviembre (importe en pesos, teléfono de 10 dígitos, aviso `{id, status}`, datos de prevención de fraude), pero falta comprobar con credenciales de prueba: la autorización y el permiso para consultar pagos, las respuestas reales y el formulario de tarjeta real dentro de la página (ver «Qué confirmar en esas pruebas»).
+- **Clip en producción.** Con la credencial de prueba ya se verificó un cobro completo el 17 de noviembre (ver «Lo que confirmó la prueba»). Falta un rechazo real del banco con su mensaje, los avisos de Clip (necesitan el servidor publicado) y repetir todo con la credencial de producción.
 - **Drive real.** La subida y `scripts/drive-authorize.mjs` no se han ejecutado contra una cuenta.
 - **Correo real.** No se ha enviado ninguno.
 - **Imagen de Docker y despliegue en Cloud Run.** No se han construido ni ejecutado. Al desplegar hay que confirmar que el servidor reconoce bien la dirección del visitante para los límites de uso.

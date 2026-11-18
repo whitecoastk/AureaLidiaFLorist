@@ -50,7 +50,7 @@ Puedes añadir **Estado**: Publicado, Borrador o Retirado. Al estar presente, un
 
 Se aceptan encabezados en español: ID, Nombre o Producto, Precio o Precio MXN, Imagen o Fotografías, Descripción, Categoría. No repitas encabezados equivalentes.
 
-- **Modalidad**: Referencia, Fijo, Desde o Cotizar. Al faltar, conserva la modalidad previa y usa Referencia para filas nuevas. Solo Cotizar permite precio vacío.
+- **Modalidad**: Fijo, Referencia, Desde o Cotizar. Si la columna no existe o la celda está vacía, el precio se toma como **Fijo**: precio final, que se puede comprar en línea cuando Disponible dice `Sí` (si la columna no existe, un arreglo que el sitio ya tenía como Desde o Cotizar lo conserva). `Referencia` muestra el precio, pero el arreglo se pide por WhatsApp; `Desde` muestra «Desde $X»; `Cotizar` no muestra precio. Solo Cotizar permite precio vacío. A todo precio se le suma el IVA.
 - **Fotografías**: varias rutas o URLs separadas por `|`; reemplaza la columna image como origen cuando está presente.
 - **Ocasiones**, **Flores**, **Colores**: valores separados por `|`. Ocasiones válidas: cumpleanos, aniversario, amor, agradecimiento, condolencias, madres, boda, graduacion, otro. Flores/colores son etiquetas libres basadas en datos reales.
 - **Destacado**: Sí/No. Los destacados alimentan la sección de inicio; no equivale a Más vendido.

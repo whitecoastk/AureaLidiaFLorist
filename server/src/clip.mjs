@@ -1,6 +1,11 @@
 // Cliente de la API de pagos de Clip (flujo del SDK de Checkout Transparente).
 // Contrato tomado de developer.clip.mx el 16 de noviembre de 2026; pendiente de comprobar con credenciales de prueba.
+import net from 'node:net';
+
 const API='https://api.payclip.com/payments';
+// Clip solo acepta IPv4 en location.ip («location.ip is invalid» con IPv6, comprobado en su API de prueba):
+// una IPv4 escrita como IPv6 (::ffff:a.b.c.d, como la entrega Node) se convierte; una IPv6 real se omite.
+const ipv4=value=>{const ip=String(value||'').replace(/^::ffff:/i,'');return net.isIP(ip)===4?ip:'';};
 const STATUSES=['approved','rejected','cancelled','pending','authorized','refunded'];
 
 // kind: 'invalid' (token o datos rechazados antes de cobrar) · 'config' (credenciales) · 'not_found' · 'unknown' (no se sabe si se cobró).
@@ -46,13 +51,14 @@ export function createClip({apiKey,apiSecret='',fetcher=fetch}){
   }
 
   async function charge({amountCents,token,description,email,phone,reference,webhookUrl,prevention=null,ip=''}){
+    const buyerIp=ipv4(ip);
     const body={amount:amountCents/100,currency:'MXN',description,payment_method:{token},
       // Clip documenta el teléfono con 10 dígitos, sin lada de país.
       customer:{email,phone:String(phone).replace(/^\+52/,'')},external_reference:reference,
       ...(webhookUrl?{webhook_url:webhookUrl}:{}),
       // Sesión y navegador (los entrega el SDK con card.preventionData) e IP del comprador: Clip los usa contra el fraude.
       ...(prevention?{prevention_data:{session_id:prevention.sessionId,user_agent:prevention.userAgent}}:{}),
-      ...(ip?{location:{ip}}:{})};
+      ...(buyerIp?{location:{ip:buyerIp}}:{})};
     const {status,payment}=await call(API,{method:'POST',body});
     // Un cuerpo con forma de pago manda sobre el código HTTP: un rechazo del banco puede llegar con 4xx.
     if(payment&&status<500)return payment;
