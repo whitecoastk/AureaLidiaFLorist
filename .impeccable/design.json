@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-20T12:20:08.583Z",
+  "title": "Design System: Áurea Lidia",
+  "extensions": {
+    "colorMeta": {
+      "frambuesa": {
+        "role": "primary",
+        "displayName": "Frambuesa suave",
+        "canonical": "oklch(53.3% 0.172 5.5)",
+        "tonalRamp": [
+          "#1f0007",
+          "#4c001c",
+          "#7d0033",
+          "#a61e4f",
+          "#d04971",
+          "#f87295",
+          "#ffabc0",
+          "#ffdde8"
+        ]
+      },
+      "frambuesa-honda": {
+        "role": "primary",
+        "displayName": "Frambuesa honda",
+        "canonical": "oklch(45.9% 0.150 5.8)",
+        "tonalRamp": [
+          "#1d0108",
+          "#47031d",
+          "#770934",
+          "#9e2d51",
+          "#c75373",
+          "#ef7a97",
+          "#ffafc1",
+          "#ffdfe9"
+        ]
+      },
+      "vino": {
+        "role": "secondary",
+        "displayName": "Vino",
+        "canonical": "oklch(28.2% 0.090 0.6)",
+        "tonalRamp": [
+          "#16050a",
+          "#3a1622",
+          "#622a3d",
+          "#86475b",
+          "#ac697d",
+          "#d28ea2",
+          "#edbbc8",
+          "#ffe6ed"
+        ]
+      },
+      "oro": {
+        "role": "secondary",
+        "displayName": "Oro",
+        "canonical": "oklch(73.1% 0.101 80.5)",
+        "tonalRamp": [
+          "#130900",
+          "#341f00",
+          "#593800",
+          "#7b5600",
+          "#9f7930",
+          "#c49e5a",
+          "#e2c799",
+          "#fcecd2"
+        ]
+      },
+      "oro-claro": {
+        "role": "secondary",
+        "displayName": "Oro claro",
+        "canonical": "oklch(85.2% 0.087 85.9)",
+        "tonalRamp": [
+          "#110a00",
+          "#302100",
+          "#533c00",
+          "#735918",
+          "#977c3f",
+          "#bca166",
+          "#dbc9a0",
+          "#f8edd6"
+        ]
+      },
+      "oro-tinta": {
+        "role": "secondary",
+        "displayName": "Oro tinta",
+        "canonical": "oklch(51.8% 0.094 76.1)",
+        "tonalRamp": [
+          "#140900",
+          "#351f00",
+          "#5a3800",
+          "#7c5510",
+          "#a0783a",
+          "#c59d61",
+          "#e2c69e",
+          "#fdecd4"
+        ]
+      },
+      "eucalipto": {
+        "role": "tertiary",
+        "displayName": "Eucalipto",
+        "canonical": "oklch(50.0% 0.043 158.6)",
+        "tonalRamp": [
+          "#060d09",
+          "#18281f",
+          "#2d4638",
+          "#496555",
+          "#6b8977",
+          "#8fad9b",
+          "#bcd1c4",
+          "#e6f2ea"
+        ]
+      },
+      "marfil": {
+        "role": "neutral",
+        "displayName": "Marfil",
+        "canonical": "oklch(98.3% 0.012 67.7)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#272320",
+          "#443f3a",
+          "#625c57",
+          "#857f79",
+          "#aaa39d",
+          "#cecac5",
+          "#f1eeeb"
+        ]
+      },
+      "rubor-claro": {
+        "role": "neutral",
+        "displayName": "Rubor claro",
+        "canonical": "oklch(95.0% 0.021 3.1)",
+        "tonalRamp": [
+          "#0e0a0b",
+          "#2a2123",
+          "#493b3f",
+          "#69595c",
+          "#8c7b7f",
+          "#b1a0a3",
+          "#d3c7c9",
+          "#f4ecee"
+        ]
+      },
+      "rubor": {
+        "role": "neutral",
+        "displayName": "Rubor",
+        "canonical": "oklch(88.7% 0.049 2.2)",
+        "tonalRamp": [
+          "#12080a",
+          "#311d23",
+          "#54353e",
+          "#76525b",
+          "#9a747e",
+          "#bf99a2",
+          "#dec2c9",
+          "#faeaed"
+        ]
+      },
+      "rubor-texto": {
+        "role": "neutral",
+        "displayName": "Rubor texto",
+        "canonical": "oklch(93.8% 0.029 358.8)",
+        "tonalRamp": [
+          "#0f090b",
+          "#2c2024",
+          "#4c3a3f",
+          "#6c575d",
+          "#907980",
+          "#b49ea4",
+          "#d6c6ca",
+          "#f5ecee"
+        ]
+      },
+      "crema": {
+        "role": "neutral",
+        "displayName": "Crema",
+        "canonical": "oklch(94.2% 0.024 73.6)",
+        "tonalRamp": [
+          "#0e0b07",
+          "#29231c",
+          "#473e33",
+          "#665c4f",
+          "#897e71",
+          "#aea395",
+          "#d1c9c0",
+          "#f2eee8"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "oklch(23.5% 0.039 351.8)",
+        "tonalRamp": [
+          "#10090c",
+          "#2e1f25",
+          "#4f3842",
+          "#705560",
+          "#937783",
+          "#b89ba7",
+          "#d9c4cc",
+          "#f7ebef"
+        ]
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta suave",
+        "canonical": "oklch(45.0% 0.049 353.9)",
+        "tonalRamp": [
+          "#11080c",
+          "#301d25",
+          "#533641",
+          "#74525f",
+          "#987582",
+          "#bd99a7",
+          "#ddc2cc",
+          "#f9eaef"
+        ]
+      },
+      "linea": {
+        "role": "neutral",
+        "displayName": "Línea",
+        "canonical": "oklch(89.0% 0.027 35.0)",
+        "tonalRamp": [
+          "#0f0a08",
+          "#2c211e",
+          "#4c3b37",
+          "#6c5853",
+          "#907b75",
+          "#b49f9a",
+          "#d6c7c3",
+          "#f5ecea"
+        ]
+      },
+      "borde-campo": {
+        "role": "neutral",
+        "displayName": "Borde de campo",
+        "canonical": "oklch(60.1% 0.051 354.8)",
+        "tonalRamp": [
+          "#12080c",
+          "#311d25",
+          "#543541",
+          "#75525f",
+          "#9a7482",
+          "#bf98a6",
+          "#dec2cc",
+          "#fae9ef"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Titular de portada",
+        "purpose": "Solo el H1 de la portada, en marfil sobre el campo frambuesa."
+      },
+      "headline": {
+        "displayName": "Título de sección",
+        "purpose": "Títulos de sección y de encabezado de página."
+      },
+      "title": {
+        "displayName": "Título de tarjeta",
+        "purpose": "Nombres de arreglos y títulos de pasos."
+      },
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Todo el texto corrido y los controles."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra-accion",
+        "value": "0 18px 36px -22px rgba(74,16,39,.5)",
+        "purpose": "Botones y tarjetas al pasar el cursor."
+      },
+      {
+        "name": "sombra-marco",
+        "value": "0 28px 46px -22px rgba(40,6,20,.6)",
+        "purpose": "Fotos enmarcadas del collage y de la tarjeta personalizada."
+      },
+      {
+        "name": "sombra-whatsapp",
+        "value": "0 14px 28px -14px rgba(30,45,36,.6)",
+        "purpose": "Botón flotante de WhatsApp."
+      }
+    ],
+    "motion": [
+      {
+        "name": "curva",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Salida exponencial para entradas, botones y transiciones."
+      },
+      {
+        "name": "entrada-portada",
+        "value": "0.9–1.3s, escalonada cada 60–70ms",
+        "purpose": "Entrada del texto y el collage de la portada."
+      },
+      {
+        "name": "flotacion",
+        "value": "7.5–9s ease-in-out infinita, ±7px",
+        "purpose": "Óvalo y medallón del collage."
+      },
+      {
+        "name": "revelado",
+        "value": "0.7s, subida de 22px, una sola vez",
+        "purpose": "Secciones al desplazarse."
+      },
+      {
+        "name": "cambio-de-pagina",
+        "value": "0.55s",
+        "purpose": "El campo frambuesa viaja entre encabezados (view transitions)."
+      },
+      {
+        "name": "microinteraccion",
+        "value": "0.2–0.35s",
+        "purpose": "Botones, chips, tarjetas y preguntas frecuentes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "amplio",
+        "value": "1100px"
+      },
+      {
+        "name": "tableta-ancha",
+        "value": "1050px"
+      },
+      {
+        "name": "tableta",
+        "value": "900px"
+      },
+      {
+        "name": "movil",
+        "value": "760px"
+      },
+      {
+        "name": "movil-chico",
+        "value": "520px"
+      },
+      {
+        "name": "minimo",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal sobre fondos claros.",
+      "html": "<button class=\"ds-btn\">Agregar al carrito</button>",
+      "css": ".ds-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 26px;border:1px solid var(--frambuesa-honda,#97264b);border-radius:999px;background:var(--frambuesa-honda,#97264b);color:var(--marfil,#fff8f1);font:600 15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer;transition:background-color .2s,box-shadow .3s cubic-bezier(.16,1,.3,1),transform .3s cubic-bezier(.16,1,.3,1)}.ds-btn::before{content:'';position:absolute;inset:4px;border:1px solid rgba(232,203,140,.5);border-radius:inherit;transition:inset .3s,border-color .3s}.ds-btn:hover{background:#a82b55;transform:translateY(-2px);box-shadow:0 18px 36px -22px rgba(74,16,39,.5)}.ds-btn:hover::before{inset:3px;border-color:rgba(232,203,140,.95)}.ds-btn:active{transform:scale(.98)}.ds-btn:focus-visible{outline:3px solid #97264b;outline-offset:4px}"
+    },
+    {
+      "name": "Botón sobre campo",
+      "kind": "button",
+      "refersTo": "button-on-field",
+      "description": "Acción principal dentro de un campo frambuesa.",
+      "html": "<div class=\"ds-campo\"><a class=\"ds-btn-campo\" href=\"#\">Explorar arreglos</a></div>",
+      "css": ".ds-campo{padding:28px;background:linear-gradient(165deg,#b8325e,#97264b)}.ds-btn-campo{position:relative;display:inline-flex;align-items:center;min-height:52px;padding:14px 26px;border-radius:999px;background:#fff8f1;color:#97264b;font:600 15px/1.4 system-ui,sans-serif;text-decoration:none;transition:transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s}.ds-btn-campo::before{content:'';position:absolute;inset:4px;border:1px solid rgba(201,161,90,.75);border-radius:inherit}.ds-btn-campo:hover{background:#fff;color:#4a1027;transform:translateY(-2px);box-shadow:0 18px 36px -22px rgba(74,16,39,.5)}.ds-btn-campo:focus-visible{outline:3px solid #fff8f1;outline-offset:4px}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternativa a la acción principal sobre claro.",
+      "html": "<a class=\"ds-btn-sec\" href=\"#\">Preguntar por disponibilidad</a>",
+      "css": ".ds-btn-sec{display:inline-flex;align-items:center;min-height:52px;padding:14px 26px;border:1px solid #97264b;border-radius:999px;background:transparent;color:#97264b;font:600 15px/1.4 system-ui,sans-serif;text-decoration:none;transition:background-color .2s,transform .3s cubic-bezier(.16,1,.3,1)}.ds-btn-sec:hover{background:#fce9ed;transform:translateY(-2px)}.ds-btn-sec:focus-visible{outline:3px solid #97264b;outline-offset:4px}"
+    },
+    {
+      "name": "Chip de ocasión",
+      "kind": "chip",
+      "refersTo": "chip-ocasion",
+      "description": "Atajo al catálogo filtrado por ocasión.",
+      "html": "<a class=\"ds-chip\" href=\"#\">Cumpleaños<span aria-hidden=\"true\">↗</span></a>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:24px;min-height:46px;padding:8px 20px;border:1px solid #ecd5cf;border-radius:999px;background:#fff8f1;color:#2c1620;font:14px system-ui,sans-serif;text-decoration:none;transition:background-color .25s,color .25s,border-color .25s}.ds-chip span{transition:translate .3s cubic-bezier(.16,1,.3,1)}.ds-chip:hover{background:#b8325e;border-color:#b8325e;color:#fff8f1}.ds-chip:hover span{translate:3px -3px}.ds-chip:focus-visible{outline:3px solid #97264b;outline-offset:4px}"
+    },
+    {
+      "name": "Tarjeta de arreglo",
+      "kind": "card",
+      "refersTo": "card-arreglo",
+      "description": "Arreglo del catálogo con foto de la hoja, precio y acción.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-foto\"></div><div class=\"ds-card-cuerpo\"><h3>Dulce Encanto</h3><p class=\"ds-precio\">$752.84 MXN</p><span class=\"ds-disp\">Disponible</span></div></article>",
+      "css": ".ds-card{width:260px;overflow:hidden;border:1px solid #ecd5cf;border-radius:22px;background:#fff8f1;transition:box-shadow .3s cubic-bezier(.16,1,.3,1),border-color .3s}.ds-card:hover{border-color:#c9a15a;box-shadow:0 18px 36px -22px rgba(74,16,39,.5)}.ds-card-foto{aspect-ratio:4/5;background:#fce9ed}.ds-card-cuerpo{padding:22px}.ds-card h3{margin:0 0 10px;font:400 1.6rem/1.2 Georgia,serif;letter-spacing:-.035em;color:#2c1620}.ds-precio{margin:0 0 8px;font:650 20px system-ui,sans-serif;color:#2c1620}.ds-disp{display:inline-block;padding:3px 11px;border-radius:999px;background:#fce9ed;color:#97264b;font:600 13px system-ui,sans-serif}"
+    },
+    {
+      "name": "Campo de formulario",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de texto de solicitud y pedido.",
+      "html": "<label class=\"ds-label\" for=\"ds-cp\">Código postal<input class=\"ds-input\" id=\"ds-cp\" placeholder=\"06500\"></label>",
+      "css": ".ds-label{display:grid;gap:7px;font:600 14px system-ui,sans-serif;color:#2c1620}.ds-input{min-height:48px;padding:11px 12px;border:1px solid #9a7482;border-radius:12px;background:#fff;color:#2c1620;font:16px system-ui,sans-serif;caret-color:#b8325e}.ds-input:focus-visible{outline:3px solid #97264b;outline-offset:4px}"
+    },
+    {
+      "name": "Navegación",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Cabecera marfil con logotipo tipográfico y enlaces.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-logo\" href=\"#\"><em>Áurea</em> Lidia</a><a href=\"#\" aria-current=\"page\">Inicio</a><a href=\"#\">Catálogo</a><a href=\"#\">Contacto</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:24px;padding:18px 24px;background:#fff8f1;border-bottom:1px solid #ecd5cf;font:13px system-ui,sans-serif}.ds-nav a{color:#2c1620;text-decoration:none;transition:color .2s}.ds-nav a:hover{color:#b8325e}.ds-nav a[aria-current=page]{color:#b8325e;text-decoration:underline;text-decoration-color:#c9a15a;text-decoration-thickness:2px;text-underline-offset:8px}.ds-logo{margin-right:auto;font:1.9rem Georgia,serif;letter-spacing:-.035em}.ds-logo em{color:#b8325e}"
+    },
+    {
+      "name": "Marco de foto en arco",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Foto real enmarcada con paspartú marfil y doble filete dorado.",
+      "html": "<div class=\"ds-campo-marco\"><div class=\"ds-marco\"><div class=\"ds-foto\"></div></div></div>",
+      "css": ".ds-campo-marco{padding:48px;background:linear-gradient(165deg,#b8325e,#97264b)}.ds-marco{position:relative;width:200px;aspect-ratio:4/5;border-radius:50% 50% 22px 22px/40% 40% 22px 22px}.ds-foto{width:100%;height:100%;border-radius:inherit;background:radial-gradient(circle at 40% 35%,#f7cdd7,#d98aa3 60%,#b8325e);box-shadow:0 0 0 8px #fff8f1,0 28px 46px -22px rgba(40,6,20,.6)}.ds-marco::before,.ds-marco::after{content:'';position:absolute;border-radius:inherit}.ds-marco::before{inset:-15px;border:1px solid #e8cb8c}.ds-marco::after{inset:-22px;border:1px solid rgba(232,203,140,.45)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El estuche de florería abierto",
+    "overview": "El sitio se abre como el estuche de una florería de lujo. Campos de rosa frambuesa envuelven las fotos reales de los ramos de la casa, y cada foto va enmarcada como una joya: paspartú marfil y doble filete dorado, en arco, óvalo o medallón, igual que el papel con filo de oro del ramo grande. Es un mundo maximalista y vivo por capas (pétalos rubor, grano de papel satinado, destellos dorados, degradados suaves), pero se lee con calma, porque el marfil sostiene todo el texto largo.\n\nEl color trabaja en regiones completas, no en manchas. La portada y el encabezado de cada página son campos frambuesa; el anuncio y el pie, vino; el contenido, marfil y rubor claro. El movimiento tiene un solo momento propio: la portada, donde el collage entra, flota en capas y se desplaza con el scroll. En el resto del sitio las secciones aparecen una vez al bajar. Al cambiar de página, el campo frambuesa viaja de un encabezado al otro mientras la cabecera se queda.\n\nLujo accesible, nunca informal ni infantil. El dueño descartó el fucsia y fijó la tipografía actual.",
+    "keyCharacteristics": [
+      "Campos frambuesa a todo lo ancho con texto marfil y grano satinado.",
+      "Fotos reales del trabajo de la florería enmarcadas en arco, óvalo y medallón con paspartú marfil y doble filete dorado.",
+      "Oro solo en líneas, marcos, destellos dibujados y el anillo interior de los botones.",
+      "Georgia en titulares y fuente del sistema en texto, sin cambios.",
+      "Movimiento con transform y opacity, sin librerías; todo se apaga con `prefers-reduced-motion`."
+    ],
+    "rules": [
+      {
+        "name": "La regla del campo",
+        "body": "La frambuesa ocupa regiones enteras (la portada, los encabezados y la tarjeta personalizada). Sobre marfil aparece solo en acciones y en el estado activo, nunca como manchas sueltas.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del filete dorado",
+        "body": "El oro es línea, nunca relleno. Va en marcos, filetes, destellos y el anillo de los botones. Para texto pequeño sobre claro se usa solo el oro tinta.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del verde único",
+        "body": "El eucalipto aparece solo en la acción de WhatsApp. El sitio no tiene otro verde.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla de la tipografía fija",
+        "body": "Georgia 400 para titulares y la fuente del sistema para texto, por decisión del dueño. No se agregan otras fuentes ni pesos de titular.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla de la sombra con peso",
+        "body": "Toda sombra tiene desplazamiento vertical y difuminado suave, y está teñida de vino o del verde del botón. No se usan halos sin desplazamiento ni sombras duras.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** usar la frambuesa como campo de regiones completas con texto marfil, y mantener el texto pequeño sobre zonas de frambuesa (#b8325e) o más oscuras.",
+      "**Do** enmarcar las fotos propias de la florería con paspartú marfil y doble filete dorado, recortadas cerca de las flores.",
+      "**Do** dejar visible el foco: 3px en frambuesa honda sobre claro y marfil sobre campos.",
+      "**Do** mostrar las fotos del catálogo tal como vienen de la hoja de Google, en su rectángulo, con escala de grises solo para «No Disponible».",
+      "**Do** servir las fotos nuevas en AVIF y WebP con `srcset` y `sizes`, con la principal en carga prioritaria y las de más abajo en carga diferida.",
+      "**Do** animar solo con transform, translate, scale y opacity, y apagar flotación, paralaje, entradas y transiciones de página con `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "**Don't** usar fucsia ni magenta; el rosa vive entre la frambuesa y la frambuesa honda.",
+      "**Don't** cambiar las fuentes ni agregar pesos de titular.",
+      "**Don't** usar imágenes generadas por IA para representar el trabajo de la florería.",
+      "**Don't** usar el oro como relleno ni como texto sobre claro, salvo el oro tinta.",
+      "**Don't** poner franjas de color a un costado (border-left de más de 1px) en avisos o tarjetas; los avisos llevan borde completo de 1px.",
+      "**Don't** agregar librerías de animación ni carruseles.",
+      "**Don't** volverlo informal o infantil: nada de corazones, flores de caricatura, emojis ni rebotes."
+    ]
+  }
+}

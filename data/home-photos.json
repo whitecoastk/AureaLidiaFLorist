@@ -1,0 +1,135 @@
+{
+  "ramo-grande": {
+    "avif": [
+      {
+        "src": "resources/optimized/ramo-grande-480.avif",
+        "width": 480,
+        "height": 600
+      },
+      {
+        "src": "resources/optimized/ramo-grande-720.avif",
+        "width": 720,
+        "height": 900
+      },
+      {
+        "src": "resources/optimized/ramo-grande-960.avif",
+        "width": 960,
+        "height": 1200
+      }
+    ],
+    "webp": [
+      {
+        "src": "resources/optimized/ramo-grande-480.webp",
+        "width": 480,
+        "height": 600
+      },
+      {
+        "src": "resources/optimized/ramo-grande-720.webp",
+        "width": 720,
+        "height": 900
+      },
+      {
+        "src": "resources/optimized/ramo-grande-960.webp",
+        "width": 960,
+        "height": 1200
+      }
+    ]
+  },
+  "ramo-ferrero": {
+    "avif": [
+      {
+        "src": "resources/optimized/ramo-ferrero-320.avif",
+        "width": 320,
+        "height": 246
+      },
+      {
+        "src": "resources/optimized/ramo-ferrero-520.avif",
+        "width": 520,
+        "height": 399
+      }
+    ],
+    "webp": [
+      {
+        "src": "resources/optimized/ramo-ferrero-320.webp",
+        "width": 320,
+        "height": 246
+      },
+      {
+        "src": "resources/optimized/ramo-ferrero-520.webp",
+        "width": 520,
+        "height": 399
+      }
+    ]
+  },
+  "ramo-rosas-rojas": {
+    "avif": [
+      {
+        "src": "resources/optimized/ramo-rosas-rojas-240.avif",
+        "width": 240,
+        "height": 240
+      },
+      {
+        "src": "resources/optimized/ramo-rosas-rojas-400.avif",
+        "width": 400,
+        "height": 400
+      }
+    ],
+    "webp": [
+      {
+        "src": "resources/optimized/ramo-rosas-rojas-240.webp",
+        "width": 240,
+        "height": 240
+      },
+      {
+        "src": "resources/optimized/ramo-rosas-rojas-400.webp",
+        "width": 400,
+        "height": 400
+      }
+    ]
+  },
+  "ramo-grande-lateral": {
+    "avif": [
+      {
+        "src": "resources/optimized/ramo-grande-lateral-400.avif",
+        "width": 400,
+        "height": 382
+      },
+      {
+        "src": "resources/optimized/ramo-grande-lateral-640.avif",
+        "width": 640,
+        "height": 611
+      },
+      {
+        "src": "resources/optimized/ramo-grande-lateral-880.avif",
+        "width": 880,
+        "height": 840
+      }
+    ],
+    "webp": [
+      {
+        "src": "resources/optimized/ramo-grande-lateral-400.webp",
+        "width": 400,
+        "height": 382
+      },
+      {
+        "src": "resources/optimized/ramo-grande-lateral-640.webp",
+        "width": 640,
+        "height": 611
+      },
+      {
+        "src": "resources/optimized/ramo-grande-lateral-880.webp",
+        "width": 880,
+        "height": 840
+      }
+    ]
+  },
+  "compartir": {
+    "jpg": [
+      {
+        "src": "resources/optimized/compartir.jpg",
+        "width": 1200,
+        "height": 630
+      }
+    ]
+  }
+}

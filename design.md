@@ -1,234 +1,257 @@
-# Áurea Lidia: sistema editorial y botánico
+---
+name: Áurea Lidia
+description: Florería boutique bajo pedido en CDMX; campos frambuesa, marfil para leer y oro solo en filetes.
+colors:
+  frambuesa: "#b8325e"
+  frambuesa-honda: "#97264b"
+  vino: "#4a1027"
+  rubor: "#f7cdd7"
+  rubor-claro: "#fce9ed"
+  rubor-texto: "#fce3ea"
+  marfil: "#fff8f1"
+  crema: "#f6eadb"
+  oro: "#c9a15a"
+  oro-claro: "#e8cb8c"
+  oro-tinta: "#87601f"
+  eucalipto: "#4e6b5a"
+  tinta: "#2c1620"
+  tinta-suave: "#6b4a57"
+  linea: "#ecd5cf"
+  borde-campo: "#9a7482"
+typography:
+  display:
+    fontFamily: "Georgia, 'Times New Roman', serif"
+    fontSize: "clamp(2.8rem, 4.7vw, 4.7rem)"
+    fontWeight: 400
+    lineHeight: 1.06
+    letterSpacing: "-0.035em"
+  headline:
+    fontFamily: "Georgia, 'Times New Roman', serif"
+    fontSize: "clamp(2rem, 3.4vw, 3.15rem)"
+    fontWeight: 400
+    lineHeight: 1.15
+    letterSpacing: "-0.035em"
+  title:
+    fontFamily: "Georgia, 'Times New Roman', serif"
+    fontSize: "1.6rem"
+    fontWeight: 400
+    lineHeight: 1.2
+    letterSpacing: "-0.035em"
+  body:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.7
+rounded:
+  campo: "12px"
+  tarjeta: "22px"
+  panel: "24px"
+  eleccion: "28px"
+  pildora: "999px"
+spacing:
+  gutter: "clamp(16px, 4vw, 56px)"
+  seccion: "clamp(48px, 7vw, 96px)"
+  contenido: "1240px"
+components:
+  button-primary:
+    backgroundColor: "{colors.frambuesa-honda}"
+    textColor: "{colors.marfil}"
+    rounded: "{rounded.pildora}"
+    padding: "14px 26px"
+    height: "52px"
+  button-primary-hover:
+    backgroundColor: "#a82b55"
+    textColor: "{colors.marfil}"
+  button-on-field:
+    backgroundColor: "{colors.marfil}"
+    textColor: "{colors.frambuesa-honda}"
+    rounded: "{rounded.pildora}"
+    padding: "14px 26px"
+    height: "52px"
+  button-secondary:
+    textColor: "{colors.frambuesa-honda}"
+    rounded: "{rounded.pildora}"
+    padding: "14px 26px"
+    height: "52px"
+  chip-ocasion:
+    backgroundColor: "{colors.marfil}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.pildora}"
+    padding: "8px 20px"
+    height: "46px"
+  chip-ocasion-hover:
+    backgroundColor: "{colors.frambuesa}"
+    textColor: "{colors.marfil}"
+  card-arreglo:
+    backgroundColor: "{colors.marfil}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.tarjeta}"
+    padding: "22px"
+  input:
+    backgroundColor: "#ffffff"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.campo}"
+    padding: "11px 12px"
+    height: "48px"
+  campo-color:
+    backgroundColor: "{colors.frambuesa}"
+    textColor: "{colors.marfil}"
+  pie:
+    backgroundColor: "{colors.vino}"
+    textColor: "{colors.marfil}"
+---
 
-**Implementación del 16 de octubre de 2026:** el refinamiento editorial y la nueva experiencia de ficha/personalización ya se aplicaron localmente. La especificación vigente de cambios, tokens implementados, límites de datos, pruebas y recuperación está en `docs/FRONTEND-EDITORIAL.md`. Las propuestas de fases de este documento corresponden al plan original y deben leerse junto con esa actualización.
+# Design System: Áurea Lidia
 
-Documento de diseño y plan de implementación, 9 de octubre de 2026. La guía reemplaza las recomendaciones visuales históricas de este archivo. Su copia anterior está en `artifacts/design-respaldos/design-anterior.md`. Esta fase documenta el rediseño e implementa la administración y disponibilidad; no aplica todavía el cambio visual completo ni publica el sitio.
+## Overview
 
-## Referencia, alcance y arquitectura
+**Creative North Star: "El estuche de florería abierto"**
 
-Se inspeccionó `C:/Users/bruno/Downloads/index.html` como referencia visual. También se revisaron `scripts/build.cjs`, `assets/styles.css`, `assets/core.js`, `assets/site.js`, `assets/order.js`, `scripts/import-excel.cjs` y `data/products.json`.
+El sitio se abre como el estuche de una florería de lujo. Campos de rosa frambuesa envuelven las fotos reales de los ramos de la casa, y cada foto va enmarcada como una joya: paspartú marfil y doble filete dorado, en arco, óvalo o medallón, igual que el papel con filo de oro del ramo grande. Es un mundo maximalista y vivo por capas (pétalos rubor, grano de papel satinado, destellos dorados, degradados suaves), pero se lee con calma, porque el marfil sostiene todo el texto largo.
 
-| Aspecto | Observado en la referencia | Decisión para Áurea Lidia |
-| --- | --- | --- |
-| Color | Marfil, crema, arena, salvia y rosa apagado | Conservar la familia cromática; asignar roles según contraste |
-| Tipografía | Cormorant Garamond y Jost cargadas desde Google Fonts | Comenzar con Georgia y system-ui; evaluar fuentes locales en una fase posterior |
-| Composición | Contenedor de 1220 px, márgenes fluidos, texto y fotografía, líneas discretas | Adoptar proporciones editoriales sin sustituir las fotos actuales |
-| Detalle | Radios de 3–6 px, sombras suaves, títulos serif y espacio amplio | Simplificar la decoración; mantener controles y precios claramente visibles |
-| Marca y contenido | Jardín Eterno y afirmaciones comerciales propias del ejemplo | Áurea Lidia será la marca principal; solo usar datos confirmados del proyecto |
+El color trabaja en regiones completas, no en manchas. La portada y el encabezado de cada página son campos frambuesa; el anuncio y el pie, vino; el contenido, marfil y rubor claro. El movimiento tiene un solo momento propio: la portada, donde el collage entra, flota en capas y se desplaza con el scroll. En el resto del sitio las secciones aparecen una vez al bajar. Al cambiar de página, el campo frambuesa viaja de un encabezado al otro mientras la cabecera se queda.
 
-El proyecto es un sitio estático con HTML generado por Node, CSS local y JavaScript sin framework. No necesita CMS, nuevas dependencias de interfaz ni suscripciones. `scripts/build.cjs` genera las páginas, `data/catalog.json`, metadatos, sitemap y archivos de distribución. `assets/site.js` se integra en `main.js` y `assets/catalog.js` en `catalogo.js` durante build. Editar las fuentes, nunca los HTML generados o esos bundles directamente.
+Lujo accesible, nunca informal ni infantil. El dueño descartó el fucsia y fijó la tipografía actual.
 
-Actualización del 15 de octubre de 2026: por petición del propietario, la entrada habitual pasa a ser la hoja pública de Google Sheets configurada. El navegador consulta sus datos al abrir inicio, catálogo, ficha y solicitud. `data/products.json` sigue siendo la fuente de la copia estática/SEO y `data/catalog.json` el respaldo publicado. `admin/catalogo.xlsx` queda como alternativa local. Para filas nuevas hay una ficha dinámica hasta que se regenere su URL estática y sitemap. Consulta `docs/CATALOGO-GOOGLE-SHEETS.md`. Publicar esta integración sigue siendo una fase independiente.
+**Key Characteristics:**
+- Campos frambuesa a todo lo ancho con texto marfil y grano satinado.
+- Fotos reales del trabajo de la florería enmarcadas en arco, óvalo y medallón con paspartú marfil y doble filete dorado.
+- Oro solo en líneas, marcos, destellos dibujados y el anillo interior de los botones.
+- Georgia en titulares y fuente del sistema en texto, sin cambios.
+- Movimiento con transform y opacity, sin librerías; todo se apaga con `prefers-reduced-motion`.
 
-## Dirección comercial y contenido
+## Colors
 
-La primera pantalla debe comunicar: arreglos florales bajo pedido, personalización desde **$250 MXN**, entrega en **CDMX y algunas zonas del Estado de México**, y cierre por **WhatsApp**, sujeto a confirmación de flores, precio y entrega.
+Rosa frambuesa intenso sobre marfil, con vino para enmarcar la página y oro como hilo fino.
 
-Propuesta de hero: etiqueta «Flores bajo pedido en CDMX»; título «Flores para tu momento, hechas a tu medida»; texto breve con cobertura y mínimo real; CTA principal **Explorar arreglos**, secundario **Crear mi ramo personalizado**. La foto será una fotografía propia ya incluida en el proyecto, con alt descriptivo y sin texto superpuesto que dificulte leerla. La identidad Áurea Lidia permanecerá en cabecera, títulos y datos estructurados. Jardín Eterno CDMX se conserva como segunda marca y atribución de campaña.
+### Primary
+- **Frambuesa suave** (`frambuesa`): el campo principal. Portada, encabezados de página y tarjeta de ramo personalizado. Lleva texto marfil (5.46:1). Ningún texto pequeño va sobre una zona más clara que este tono.
+- **Frambuesa honda** (`frambuesa-honda`): profundidad de los campos y color de acción sobre fondos claros (botones, enlaces activos, pasos del pedido, anillo de foco sobre claro). Con marfil da 7.4:1.
 
-Orden de inicio: hero, elaboración bajo pedido/personalización/confirmación por WhatsApp, catálogo destacado con datos reales, las dos opciones comerciales, tres pasos y preguntas frecuentes. No añadir testimonios, cifras, antigüedad, promociones, flores de temporada, entrega inmediata ni fotografías del ejemplo como si fueran datos del negocio. El mínimo de personalización procede de `site.config.json`, no de cada tarjeta.
+### Secondary
+- **Vino** (`vino`): barra de anuncio, franja de confianza y pie de página. Allí el texto va en rubor (10.5:1) u oro claro (9.6:1).
+- **Oro** (`oro`): filetes de marcos, bordes de tarjetas al pasar el cursor y anillo interior de botones. Es decorativo; sobre marfil solo da 2.29:1.
+- **Oro claro** (`oro-claro`): destellos dibujados, filetes sobre los campos frambuesa y títulos del pie.
+- **Oro tinta** (`oro-tinta`): la única versión del oro para texto pequeño sobre claro (5.36:1 sobre marfil).
 
-## Tokens de color y contraste
+### Tertiary
+- **Eucalipto** (`eucalipto`): el único verde, reservado para el botón de WhatsApp, con texto marfil (5.58:1).
 
-Las bases cromáticas se observaron en la referencia; sus roles y las restricciones de uso son propuestas para este proyecto. Ratios calculados con luminancia sRGB de los colores sólidos; los valores mostrados están redondeados, la validación usa el valor completo. Revalidar cuando se añada transparencia, otro fondo o un estado interactivo.
+### Neutral
+- **Marfil** (`marfil`): fondo de la página, tarjetas y texto sobre los campos de color.
+- **Rubor claro** (`rubor-claro`): secciones suaves, avisos, disponibilidad y estados seleccionados.
+- **Rubor** (`rubor`): pétalos en capas y fondo de las fotos mientras cargan.
+- **Rubor texto** (`rubor-texto`): párrafos sobre los campos frambuesa (4.74:1).
+- **Crema** (`crema`): resumen del carrito y superficies cálidas de apoyo.
+- **Tinta** (`tinta`): texto principal (16:1 sobre marfil).
+- **Tinta suave** (`tinta-suave`): texto secundario (7.27:1 sobre marfil).
+- **Línea** (`linea`): divisores y bordes de tarjeta en reposo.
+- **Borde de campo** (`borde-campo`): contorno de campos de formulario (3.84:1, visible como control).
 
-| Token propuesto | Valor | Uso |
-| --- | --- | --- |
-| `--paper` | `#FAF8F4` | Fondo general marfil |
-| `--cream` | `#F2EDE6` | Alternancia de secciones |
-| `--sand` | `#EAE3D8` | Fondos secundarios y avisos suaves |
-| `--sage` | `#879584` | Acento decorativo, nunca texto normal sobre marfil |
-| `--green` | `#5C6A57` | CTA principal, enlaces y etiqueta comercial |
-| `--ink` | `#292B28` | Títulos, precio y texto principal |
-| `--muted` | `#585B52` | Descripciones, ayudas y condiciones |
-| `--rose` | `#D8B7B2` | Fondo de personalización y detalle de marca |
-| `--rose-deep` | `#B98F89` | Acento decorativo; no texto claro sobre este fondo |
-| `--line` | `rgba(41,43,40,.14)` | Separador decorativo; no límite único de un input |
-| `--control-line` | `#5C6A57` | Borde perceptible de controles |
-| `--focus` | `#292B28` | Foco con espacio marfil alrededor |
-| `--unavailable-bg` | `#E5E5E3` | Superficie de arreglo no disponible |
-| `--unavailable-ink` | `#484B46` | Etiqueta y texto de estado |
+### Named Rules
+**La regla del campo.** La frambuesa ocupa regiones enteras (la portada, los encabezados y la tarjeta personalizada). Sobre marfil aparece solo en acciones y en el estado activo, nunca como manchas sueltas.
 
-| Texto / fondo | Ratio | Decisión |
-| --- | ---: | --- |
-| Carbón / marfil | 13.46:1 | Texto y títulos |
-| Verde profundo / marfil | 5.42:1 | Texto normal; también marfil sobre CTA verde |
-| Verde profundo / crema | 4.93:1 | Enlaces y etiquetas |
-| Verde profundo / arena | 4.51:1 | Pasa por margen pequeño; preferir carbón para texto largo |
-| Texto secundario / marfil | 6.53:1 | Ayudas y condiciones |
-| Salvia / marfil | 2.97:1 | No usar para texto ni para un borde esencial |
-| Rosa profundo / marfil | 2.69:1 | Solo decorativo |
-| Carbón / rosa | 7.71:1 | Texto en panel de personalización |
-| Gris de estado / gris de fondo | 7.02:1 | Estado no disponible legible |
+**La regla del filete dorado.** El oro es línea, nunca relleno. Va en marcos, filetes, destellos y el anillo de los botones. Para texto pequeño sobre claro se usa solo el oro tinta.
 
-Meta: WCAG 2.2 AA. El texto normal requiere al menos 4.5:1 y el texto grande 3:1 según [W3C, contraste mínimo](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Mantener indicador de foco visible según [W3C, foco visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html). Un sistema de tokens no certifica por sí solo toda la web; comprobar también navegación, errores, zoom y lector de pantalla. El objetivo táctil del proyecto es 44 × 44 px como mínimo.
+**La regla del verde único.** El eucalipto aparece solo en la acción de WhatsApp. El sitio no tiene otro verde.
 
-## Tipografía, ritmo y geometría
+## Typography
 
-| Token | Propuesta |
-| --- | --- |
-| `--serif` | `Georgia, 'Times New Roman', serif` inicialmente |
-| `--sans` | `system-ui, -apple-system, 'Segoe UI', sans-serif` |
-| Título principal | `clamp(2.25rem, 5.2vw, 4.9rem)`, altura 1.08, peso 400–500 |
-| H2 | `clamp(1.8rem, 3.5vw, 3.3rem)`, altura 1.15 |
-| H3 | `clamp(1.35rem, 2vw, 1.75rem)`, altura 1.25 |
-| Cuerpo | `clamp(1rem, 1.1vw, 1.075rem)`, altura 1.65 |
-| Ayudas y condiciones | 14 px, altura 1.5; nunca ocultar condiciones con letra diminuta |
-| Etiqueta editorial | 12 px, espaciado moderado `.12em`; reservar mayúsculas para frases cortas |
-| Lectura | Descripciones de 50–65 caracteres por línea |
-| Espacios | 4, 8, 12, 16, 24, 32, 48, 72, 112 px |
-| Contenedor | 1220 px con padding incluido, `box-sizing:border-box` |
-| Gutter | `clamp(16px, 5vw, 64px)`; 16 px a 320, 19.5 px a 390 |
-| Sección | `clamp(48px, 7vw, 112px)`; formulario usa 24–48 px |
-| Radio | 3 px botones; 6 px tarjetas, fotos y controles |
-| Borde | 1 px; distinguir separador decorativo de borde funcional |
-| Sombra | `0 18px 50px -32px rgba(41,43,40,.34)` solo en paneles puntuales |
+**Display Font:** Georgia (con 'Times New Roman', serif)
+**Body Font:** system-ui (con -apple-system, 'Segoe UI', sans-serif)
 
-La referencia carga dos familias con varios pesos y cursivas, lo que añade solicitudes y bytes y puede cambiar la composición al terminar la descarga. En la primera implementación usar fuentes del sistema, que no añaden descargas. Si luego se aprueban Cormorant Garamond/Jost, comprobar licencia y alojar WOFF2 locales con subconjunto que incluya español, solo pesos necesarios y `font-display:swap`. Medir peso real y cambios de layout; no añadir importaciones remotas ni fuentes decorativas script.
+**Character:** Una serifa clásica de peso 400 con interletra ligeramente cerrada, junto a la fuente del sistema para todo lo funcional. La elegancia viene del tamaño y del color, no del peso.
 
-## Especificaciones de componentes
+### Hierarchy
+- **Display** (400, clamp(2.8rem, 4.7vw, 4.7rem), 1.06): titular de la portada, en marfil sobre el campo y con un ancho máximo de 12ch.
+- **Headline** (400, clamp(2rem, 3.4vw, 3.15rem), 1.15): títulos de sección y de encabezado de página.
+- **Title** (400, 1.6rem, 1.2): nombres de arreglos en tarjetas y títulos de pasos.
+- **Body** (400, 16px, 1.7): texto corrido; los párrafos del héroe se limitan a 43ch y los encabezados a 65ch.
+- Los números de los pasos del pedido usan Georgia itálica (2.4rem) en frambuesa.
 
-| Componente | Estructura y presentación | Estados y comportamiento |
-| --- | --- | --- |
-| Cabecera y navegación | Marca, enlaces existentes y acceso a catálogo; borde fino y fondo sólido | En móvil, menú con botón 44 px, `aria-expanded`, Escape cierra y devuelve foco; enlace activo con `aria-current`. No usar hover como única vía. Cabecera no debe tapar foco ni títulos |
-| Hero | Texto, mínimo real, dos CTA y foto propia; dos columnas desde 1024 px | En móvil texto y CTA antes de foto; botones de ancho completo cuando no quepan. Foto principal eager con dimensiones y `srcset`; descripción y precio permanecen sin JS |
-| Encabezados | Un h1 por página, h2 por sección, etiqueta opcional y descripción breve | Sin saltos de nivel; enlaces visibles y subrayados cuando estén dentro de texto |
-| Ocasiones | Enlaces a filtros existentes: cumpleaños, aniversario, amor, agradecimiento, condolencias y etiquetas reales | Mostrar categorías sin atribuir características no registradas; fila envuelve, sin carrusel obligatorio. Resultado vacío ofrece limpiar filtros o personalizar |
-| Tarjeta | Foto cuadrada, nombre enlazado, precio/modalidad, disponibilidad, descripción opcional, CTA siempre visible | Toda acción funciona táctil y con teclado. El cambio a gris afecta foto/superficie, no opacidad global del texto. No Disponible conserva acceso a ficha, elimina solicitud y muestra etiqueta |
-| Filtros | Nombre, ocasión, tipo, presupuesto; flor/color solo con datos; reset y conteo | `details` compacto en móvil, panel lateral desde 1024. Controles >=44 px. Conteo `role=status`; DOM en el orden visual. Mantener tarjetas legibles sin JS |
-| Ficha | Breadcrumbs, galería, nombre, precio, descripción, disponibilidad, variaciones reales, condiciones y CTA | Miniaturas con botones y nombre accesible, 44 px. No inventar variaciones. No Disponible bloquea formulario también por URL directa; enlace de retorno «Volver al catálogo» |
-| Solicitud | Tres pasos: diseño/presupuesto/foto; entrega/dedicatoria; resumen editable y WhatsApp | Etiquetas persistentes, errores por campo, `aria-invalid`, foco en primer error. Botones Atrás/Siguiente no pierden datos. Indicar que fecha y horario son preferencias |
-| Botones | Principal verde/marfil; secundario borde verde y texto verde; mínimo 50 px alto | Default, hover opcional, active, focus-visible y disabled. Texto puede ocupar dos líneas. No icono como único nombre; no animación necesaria para comprender una acción |
-| Avisos | Condiciones junto al CTA, error junto al campo y vacío con salida útil | Texto explícito más color; `role=alert` para error inmediato cuando corresponda. No sustituir errores por mensajes vagos |
-| Cookies | Preferencias con aceptar, rechazar y configurar; texto legible | Conservar consentimiento antes de cargar proveedores, acceso permanente para revocar y foco correcto. Sin IDs configurados no cargar GA4/Meta |
-| Pie | Marca, navegación, cobertura, términos, privacidad y preferencias | Solo datos actuales de `site.config.json`; no copiar contacto/dirección del ejemplo. No incorporar domicilio personal |
+### Named Rules
+**La regla de la tipografía fija.** Georgia 400 para titulares y la fuente del sistema para texto, por decisión del dueño. No se agregan otras fuentes ni pesos de titular.
 
-## Excel y estados comerciales
+## Layout
 
-La columna **Disponible** usa los valores solicitados **Sí**, **No** y **Disponibilidad**. El importador también acepta `Si` sin acento y los nombres anteriores para archivos ya entregados. Internamente se mantienen `available`, `unavailable` y `confirm`, sin introducir otro esquema de catálogo.
+Contenedor de 1240px con margen lateral fluido (clamp(16px, 4vw, 56px)) y secciones con ritmo vertical de clamp(48px, 7vw, 96px). En escritorio la portada es un campo a todo lo ancho, con texto a la izquierda y el collage a la derecha (columnas 1fr / 1.04fr). La altura del collage se ajusta a la del viewport para que el héroe completo quepa en una pantalla de 900px. Hasta 760px todo pasa a una columna: primero el texto y las acciones, debajo el collage al 88% del ancho. El catálogo usa un panel de filtros de 220px y tres columnas, que bajan a dos (≤1100px) y a una (≤520px). Los cortes de diseño son 1100, 1050, 900, 760, 520 y 360px.
 
-| Campo Excel | Tipo / regla | Campo normalizado |
-| --- | --- | --- |
-| ID | Texto único; no cambiar después de publicar | `id` |
-| Producto | Nombre obligatorio, hasta 150 caracteres | `name` |
-| Precio MXN | Número positivo; vacío únicamente en Cotizar | `price` |
-| Disponible | Sí / No / Disponibilidad | `availability` |
-| Estado | Publicado / Borrador / Retirado | `status` |
-| Modalidad | Referencia / Fijo / Desde / Cotizar | `priceType` |
-| Fotografías | Rutas propias `resources/foto.jpg` o HTTPS; varias separadas con `\|` | `images` |
-| Descripción | Texto opcional; celda vacía válida | `description` |
-| Categoría / Ocasiones / Flores / Colores | Datos reales; listas separadas con `\|` | `category`, `occasions`, `flowers`, `colors` |
-| URL | Slug existente estable; se genera para nuevos si está vacío | `slug` |
-| Destacado | Sí / No | `featured` |
+## Elevation & Depth
 
-Disponibilidad y publicación son independientes. **Publicado + No** mantiene el arreglo visible pero impide pedirlo. Borrador y Retirado quedan fuera del catálogo independientemente de disponibilidad; sus URLs mantienen la salida segura existente. No eliminar filas para representar temporada. Una fila ausente pasa a Retirado, sin borrar su historial. Las variaciones ya definidas se conservan por ID; esta plantilla no inventa ni redefine variaciones.
+La profundidad es híbrida: capas de color (pétalos, grano, degradados) dan fondo a los campos, y sombras teñidas de vino separan lo que se puede tocar o mirar de cerca. En reposo, las tarjetas son planas con línea fina. Al pasar el cursor ganan sombra y filete dorado. Las fotos enmarcadas siempre llevan sombra.
 
-| Disponible en Excel | Presentación pública | Acción |
-| --- | --- | --- |
-| Sí | Foto en color y etiqueta Disponible | «Solicitar este arreglo»; inicia los tres pasos, sujeto a confirmación |
-| No | Foto en escala de grises, superficie gris y «No Disponible» legible | Sin CTA de solicitud ni enlace WhatsApp de ese producto; ficha con retorno al catálogo; URL directa bloqueada |
-| Disponibilidad | Foto normal y «Disponibilidad por confirmar» | «Preguntar por disponibilidad» en tarjeta, ficha y envío final; mensaje pregunta por ese arreglo y su referencia |
-| Dato ausente en catálogo anterior | Igual que Disponibilidad | Consulta, nunca disponibilidad inventada |
+### Shadow Vocabulary
+- **Sombra de acción** (`box-shadow: 0 18px 36px -22px rgba(74,16,39,.5)`): botones y tarjetas al pasar el cursor.
+- **Sombra de marco** (`box-shadow: 0 28px 46px -22px rgba(40,6,20,.6)`): fotos enmarcadas del collage y de la tarjeta personalizada.
+- **Sombra del botón de WhatsApp** (`box-shadow: 0 14px 28px -14px rgba(30,45,36,.6)`): el botón flotante.
 
-En el tercer caso el CTA conserva el formulario para recoger la fecha y zona que necesita la operación, y después abre `wa.me` con el mensaje codificado. No afirma que la consulta sea un pedido confirmado. Los arreglos actuales no tienen disponibilidad comprobada; por eso comienzan como Disponibilidad. No se crean productos de ejemplo públicos.
+### Named Rules
+**La regla de la sombra con peso.** Toda sombra tiene desplazamiento vertical y difuminado suave, y está teñida de vino o del verde del botón. No se usan halos sin desplazamiento ni sombras duras.
 
-Proceso del propietario: editar `admin/catalogo.xlsx`, guardar y cerrar Excel, abrir `Actualizar catalogo.cmd`, revisar web local y solicitar publicación o seguir `docs/DESPLIEGUE.md`. Las fotos son rutas/URLs, no fotos incrustadas: un archivo local nuevo debe existir antes de importar un producto Publicado. El importador rechaza fórmulas, duplicados, precios inválidos y fotografías faltantes; valida antes de escribir y crea respaldo local. El XLSX no se sirve por GitHub Pages.
+## Shapes
 
-## Flujo móvil y WhatsApp
+Las acciones (botones, chips de ocasión, pastillas de disponibilidad) son píldoras. Las superficies tienen esquinas suaves: 12px en campos de formulario, 22px en tarjetas, 24px en paneles e imagen de ficha, y 28px en las tarjetas de elección. La forma propia del sitio es el marco de las fotos reales: arco (semicírculo arriba y esquinas de 22px abajo), óvalo o medallón, con paspartú marfil de 6–8px y dos filetes dorados a 7px y 14px por fuera. Los pétalos son gotas orgánicas dibujadas, nunca corazones ni flores de caricatura. Los destellos son estrellas de cuatro puntas con lados cóncavos.
 
-1. Diseño: arreglo elegido o personalizado, presupuesto y foto opcional de referencia. Indicar modalidad de precio y disponibilidad. Un producto No no puede iniciar el flujo.
-2. Entrega: fecha, franja preferida, colonia, alcaldía/municipio y CP; dedicatoria e instrucciones opcionales. No añadir datos personales innecesarios.
-3. Resumen: conservar posibilidad de volver y editar, mostrar datos y advertencias, preparar mensaje completo con referencia AL. CTA «Preguntar por disponibilidad» para confirm, «Solicitar este arreglo» para available; el flujo personalizado mantiene su CTA de solicitud.
+## Components
 
-El mensaje para confirm comienza preguntando por disponibilidad; los datos de fecha, zona y presupuesto aportan contexto sin confirmar precio, flores o entrega. Conservar codificación con `encodeURIComponent`, número oficial configurado, referencia y atribución existentes. La fotografía solo se previsualiza localmente: recordar que debe adjuntarse manualmente en WhatsApp. No subirla a un servicio externo ni simular que se envió.
+### Buttons
+- **Shape:** píldora (999px), 52px de alto.
+- **Primary:** frambuesa honda con texto marfil y padding de 14px 26px. Un anillo dorado interior de 1px va a 4px del borde.
+- **Hover / Focus:** sube 2px, toma la sombra de acción y el anillo se aviva y se acerca al borde (3px). Al presionar se reduce a 98%. El foco es un contorno de 3px a 4px de distancia, en frambuesa honda sobre claro y marfil sobre campos.
+- **Sobre campos de color:** se invierte a marfil con texto frambuesa honda y anillo dorado. El secundario es un contorno marfil sobre el campo.
+- **Secondary:** contorno de 1px en frambuesa honda sin anillo; al pasar el cursor toma fondo rubor claro.
+- **No disponible:** gris neutro sin elevación ni anillo y con cursor de no permitido.
 
-Conservar eventos `view_item_list`, `view_item`, `select_item`, `begin_checkout`, `form_complete`, `generate_lead` y `contact` con las traducciones a cada plataforma que ya existen. Una consulta también es un contacto potencial; no registrar Purchase ni venta confirmada. No cambiar IDs, credenciales, consentimiento ni deduplicación.
+### Chips
+- **Style:** píldoras marfil con línea fina y flecha; al pasar el cursor se llenan de frambuesa con texto marfil y la flecha avanza en diagonal.
 
-## Responsive, accesibilidad y rendimiento
+### Cards / Containers
+- **Corner Style:** 22px en tarjetas de arreglo y 28px en tarjetas de elección.
+- **Background:** marfil. La tarjeta de ramo personalizado es un campo frambuesa con grano.
+- **Shadow Strategy:** plana en reposo; sombra de acción y borde dorado al pasar el cursor.
+- **Border:** línea fina. Las tarjetas de elección llevan además un filete dorado interior a 10px.
+- **Internal Padding:** 22px en tarjetas de arreglo y clamp(30px, 4vw, 48px) en elecciones.
+- **Fotos del catálogo:** se muestran tal como vienen de la hoja (rectángulo 4:5 con recorte por cobertura). Al pasar el cursor se acercan 4%. Las no disponibles van en escala de grises.
 
-| Ancho | Contenedor y grillas propuestas | Revisión |
-| --- | --- | --- |
-| 320 px | Gutter 16, hero apilado, catálogo una columna, botones completos, formulario una columna | Sin scroll horizontal; nombre/precio/estado/CTA legibles, incluso CTA de dos líneas |
-| 390 px | Gutter 19.5, catálogo una columna, foto con ancho estable | Teclado virtual, controles nativos y errores no ocultan acciones |
-| 768 px | Catálogo dos columnas; filtros arriba; hero apilado o composición holgada | Foco y orden de lectura coinciden; no forzar ficha estrecha en dos columnas |
-| 1440 px | Contenedor 1220, catálogo tres columnas con panel de 240 px, hero y ficha en dos columnas | Espacio suficiente para condiciones, CTA y galería |
+### Inputs / Fields
+- **Style:** fondo blanco, contorno de 1px en borde de campo, 12px de radio y 48px de alto.
+- **Focus:** contorno de 3px en frambuesa honda.
+- **Error / Disabled:** mensaje y borde en rojo vino (#9c2638); los botones deshabilitados bajan a 55% de opacidad.
 
-Grillas con `minmax(0,1fr)`, contenido con `min-width:0`, etiquetas largas con wrap. No esconder overflow para disimular fallos. Texto base >=16 px; prueba zoom 200% y reflow a 320 px. Controles nativos, enlaces con destino, botones para acciones, skip link, labels asociados, alt según foto, contraste y estados sin depender del color. Cambios de paso enfocan el heading; mensajes de error se asocian con `aria-describedby`.
+### Navigation
+- **Style:** cabecera marfil fija con el logotipo tipográfico ("Áurea" en Georgia itálica frambuesa y "Lidia" en tinta). Los enlaces van en la fuente del sistema a 13px.
+- **States:** al pasar el cursor el enlace toma frambuesa; la página actual va en frambuesa con subrayado dorado de 2px separado 8px.
+- **Mobile:** botón «Menú» en píldora que despliega los enlaces en columna; el carrito queda visible junto al menú.
 
-Mantener fotos originales y variantes WebP existentes de 400/800/1200 px. Hero y foto principal eager; las demás lazy, con width/height, `srcset` y `sizes` apropiados a la nueva grilla. Revisar encuadre por foto, sin recortar detalles comerciales ni sustituir por imágenes generadas. Las fotos remotas HTTPS siguen siendo recursos reales; un nuevo URL no garantiza optimización automática.
+### Collage enmarcado
+La firma del sitio. Tres fotos reales: arco grande (72% del ancho), óvalo abajo a la izquierda y medallón arriba a la derecha, superpuestos, con destellos dorados y pétalos detrás y la leyenda bajo el arco. Al cargar, el arco se asienta, el óvalo y el medallón aparecen y luego flotan en ciclos de 7.5–9s (±7px). Con el scroll, cada capa se desplaza a distinta velocidad (paralaje con `animation-timeline: scroll()`), y fuera de pantalla todo se pausa. Las fotos se sirven en AVIF y WebP en varios anchos desde `scripts/home-photos.py`.
 
-Conservar JS defer, recursos locales y generación estática. No añadir librería de animación o carrusel; transición opcional de color de 150–220 ms. `prefers-reduced-motion` elimina movimiento y scroll animado. Evaluar LCP, INP y CLS en móvil antes/después con la misma metodología; no prometer puntuaciones sin medir. Preservar títulos únicos, canonical, OG, Product/BreadcrumbList, robots y sitemap. No declarar InStock a partir de «Sí»: sigue siendo elaboración bajo pedido.
+### Campo frambuesa entre páginas
+El fondo de la portada y de cada encabezado es un mismo campo (`view-transition-name: campo`). Al navegar cambia de tamaño en 0.55s mientras los textos salen y entran por encima y la cabecera se queda. Las secciones de contenido aparecen una sola vez al desplazarse (0.7s, con subida de 22px o deslizamiento lateral en las elecciones); lo que ya está en pantalla al cargar no se oculta.
 
-## Ejemplos de CSS para la implementación visual posterior
+## Do's and Don'ts
 
-Estos ejemplos son especificaciones, todavía no se aplican al runtime de esta fase. Adaptan nombres de clases y tokens que ya existen.
+### Do:
+- **Do** usar la frambuesa como campo de regiones completas con texto marfil, y mantener el texto pequeño sobre zonas de frambuesa (#b8325e) o más oscuras.
+- **Do** enmarcar las fotos propias de la florería con paspartú marfil y doble filete dorado, recortadas cerca de las flores.
+- **Do** dejar visible el foco: 3px en frambuesa honda sobre claro y marfil sobre campos.
+- **Do** mostrar las fotos del catálogo tal como vienen de la hoja de Google, en su rectángulo, con escala de grises solo para «No Disponible».
+- **Do** servir las fotos nuevas en AVIF y WebP con `srcset` y `sizes`, con la principal en carga prioritaria y las de más abajo en carga diferida.
+- **Do** animar solo con transform, translate, scale y opacity, y apagar flotación, paralaje, entradas y transiciones de página con `prefers-reduced-motion`.
 
-```css
-:root {
-  --paper:#FAF8F4; --cream:#F2EDE6; --sand:#EAE3D8;
-  --sage:#879584; --green:#5C6A57; --ink:#292B28;
-  --muted:#585B52; --rose:#D8B7B2; --rose-deep:#B98F89;
-  --line:rgba(41,43,40,.14); --control-line:#5C6A57;
-  --serif:Georgia,'Times New Roman',serif;
-  --sans:system-ui,-apple-system,'Segoe UI',sans-serif;
-  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
-  --s6:32px; --s7:48px; --s8:72px; --s9:112px;
-  --gutter:clamp(16px,5vw,64px); --maxw:1220px;
-}
-.wrap { max-width:var(--maxw); padding-inline:var(--gutter); margin-inline:auto; }
-.section { padding-block:clamp(48px,7vw,var(--s9)); }
-.grid { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
-.btn { min-height:50px; border-radius:3px; white-space:normal; }
-.card,.product-image { border-radius:6px; }
-:where(a,button,input,select,textarea,summary):focus-visible {
-  outline:3px solid var(--ink); outline-offset:4px;
-  box-shadow:0 0 0 4px var(--paper);
-}
-.card.is-unavailable { background:#E5E5E3; }
-.card.is-unavailable img,.product-layout.is-unavailable .product-image img {
-  filter:grayscale(1); /* el texto conserva contraste y opacidad */
-}
-@media (min-width:640px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (min-width:1024px) { .grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media (prefers-reduced-motion:reduce) {
-  html { scroll-behavior:auto; }
-  *,*::before,*::after { animation:none!important; transition:none!important; }
-}
-```
+### Don't:
+- **Don't** usar fucsia ni magenta; el rosa vive entre la frambuesa y la frambuesa honda.
+- **Don't** cambiar las fuentes ni agregar pesos de titular.
+- **Don't** usar imágenes generadas por IA para representar el trabajo de la florería.
+- **Don't** usar el oro como relleno ni como texto sobre claro, salvo el oro tinta.
+- **Don't** poner franjas de color a un costado (border-left de más de 1px) en avisos o tarjetas; los avisos llevan borde completo de 1px.
+- **Don't** agregar librerías de animación ni carruseles.
+- **Don't** volverlo informal o infantil: nada de corazones, flores de caricatura, emojis ni rebotes.
 
-La cascada actual contiene reglas específicas como `.catalog-layout .grid`; actualizarlas en sus breakpoints junto con la regla general al aplicar el rediseño. Revisar `.hero-copy`, que calcula márgenes con 1180 px, para que use el nuevo contenedor sin duplicar padding. No copiar el ejemplo de CSS a ciegas al final del archivo.
+## Contexto vigente del documento anterior
 
-## Plan por impacto y fuentes que se modificarán
-
-| Fase | Cambio | Fuentes | Validación / estado |
-| --- | --- | --- | --- |
-| 1 | Excel y tres estados de disponibilidad, CTA y mensaje coherentes | `admin/catalogo.xlsx`, importadores, `assets/core.js`, `assets/order.js`, `scripts/build.cjs` | Implementado en esta entrega; build, importación y pruebas de estados/enlace directo |
-| 2 | Tokens accesibles, tipografía local, geometría y componentes base | `assets/styles.css`, plantillas en `scripts/build.cjs` | Propuesto; comprobar contraste, 320/390/768/1440, teclado, foco y zoom |
-| 3 | Hero, dos opciones, ocasiones, catálogo y ficha editorial | Plantillas, estilos y `assets/catalog.js`/`assets/site.js` solo si cambia interacción | Propuesto; mismas fotos/datos/URLs, filtros, galería y navegación |
-| 4 | Pulir formulario, avisos y preferencias, medir rendimiento | `assets/order.js`, estilos, plantillas; analytics solo si hace falta mantener integración | Propuesto; tres pasos, errores, resumen, foto manual, consentimiento y eventos sin duplicación |
-| 5 | Revisar y publicar con autorización expresa | Build, `scripts/check-release.cjs`, manifiesto y documentación de despliegue | Pendiente; no publicar desde esta tarea |
-
-Antes de cambios amplios, crear rama `codex/` y punto de recuperación cuando Git permita escritura; conservar el trabajo existente. Para esta actualización documental y de estados se respaldaron el diseño y Excel anteriores en `artifacts/design-respaldos`. No resetear el repositorio ni eliminar recursos reales.
-
-## Lista verificable de aceptación
-
-- [ ] Hero identifica producto, cobertura, mínimo real y las dos rutas sin scroll innecesario en móvil.
-- [ ] Marca principal Áurea Lidia y segunda marca conservadas; ningún dato comercial copiado del ejemplo.
-- [ ] Tokens aplicados cumplen ratios en cada fondo/estado; foco visible y objetivo táctil >=44 px.
-- [ ] Navegación, catálogo, ficha, filtros, galería y formulario funcionan con teclado y tacto sin hover.
-- [ ] Revisar 320, 390, 768 y 1440 px; sin desbordamiento, texto truncado esencial ni foco oculto por cabecera.
-- [ ] Excel conserva los 20 arreglos reales y sus IDs, URLs, precios y fotografías; admite filas nuevas completas.
-- [ ] Sí permite solicitud; No deja visible en gris con «No Disponible» y bloquea el enlace directo.
-- [ ] Disponibilidad conserva foto normal y «Preguntar por disponibilidad» en tarjeta, ficha y CTA final.
-- [ ] Mensaje del tercer estado pregunta por disponibilidad, con arreglo, referencia y contexto correctos.
-- [ ] Borrador/Retirado no se publican; descripción vacía válida y precio vacío solo en Cotizar.
-- [ ] Importación inválida conserva catálogo; importación válida crea respaldo antes de escribir.
-- [ ] Tres pasos conservan valores al editar; errores específicos, resumen y wa.me correctamente codificado.
-- [ ] Foto solo previsualizada; recordatorio de adjuntarla en WhatsApp; no pagos ni confirmaciones ficticias.
-- [ ] Sin IDs configurados no se cargan proveedores; consentimiento/rechazo/revocación preservados y sin Purchase.
-- [ ] Fotografías responsivas sin distorsión; eager solo donde corresponde; dimensiones evitan saltos.
-- [ ] SEO y navegación preservados, build y `node --test tests/*.test.cjs` correctos, control de release pasa.
-- [ ] Comparar rendimiento móvil antes/después y registrar resultados sin afirmar mejoras no medidas.
-- [ ] Cambios locales revisables y publicación solo tras instrucción expresa.
-
-Las casillas sirven para aceptar la implementación visual posterior, no representan una certificación ni una afirmación de que ya se haya rediseñado todo el sitio.
+Este archivo reemplaza el sistema «editorial y botánico» del 9–16 de octubre de 2026. La versión anterior está en el historial de git. Lo no visual que sigue vigente vive en otros documentos:
+- Producto, usuarios, restricciones y evidencia: `PRODUCT.md`.
+- Arquitectura y generación del sitio: `docs/ARQUITECTURA.md` y `docs/FRONTEND-EDITORIAL.md`. Las páginas salen de `scripts/build.cjs` y nunca se editan los HTML generados.
+- Catálogo, estados comerciales y disponibilidad: `docs/CATALOGO-GOOGLE-SHEETS.md`. «No» deja el arreglo visible en gris y sin solicitud; «Disponibilidad» pregunta antes de confirmar.
+- Carrito y pagos: `docs/TIENDA.md` y `docs/PAGOS-CLIP.md`.

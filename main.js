@@ -24,5 +24,33 @@
       }).catch(()=>{variation.disabled=true;});
     }
     document.querySelectorAll('[data-gallery-image]').forEach(b=>b.addEventListener('click',()=>{const img=document.getElementById('product-photo');img.removeAttribute('srcset');img.removeAttribute('sizes');img.src=b.dataset.galleryImage;}));
+    motion();
   });
+  // Movimiento: las secciones entran una sola vez al desplazarse y el collage de la portada se pausa
+  // fuera de la vista. Sin JavaScript o con «reducir movimiento» todo queda visible y quieto; lo que ya
+  // está en pantalla al cargar no se oculta.
+  const REVEAL=[['.section-top,.faq,.prose,.empty','sube'],['.grid>.card,.steps>article','sube'],['.choice:first-child','izquierda'],['.choice:last-child','derecha'],['.occasion-links','crece']];
+  function motion(){
+    if(!window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches||!('IntersectionObserver' in window))return;
+    const hero=document.querySelector('.hero');
+    if(hero)new IntersectionObserver(([entry])=>hero.classList.toggle('quieta',!entry.isIntersecting)).observe(hero);
+    const reveal=new IntersectionObserver(entries=>{
+      let order=0;
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        const el=entry.target;
+        reveal.unobserve(el);
+        el.style.transitionDelay=Math.min(order++,4)*90+'ms';
+        // Solo cuenta el final de su propia entrada, no el de un botón o una foto dentro de él.
+        const done=e=>{if(e.target!==el)return;el.removeEventListener('transitionend',done);el.classList.remove('revela','visto','sube','izquierda','derecha','crece');el.style.transitionDelay='';};
+        el.addEventListener('transitionend',done);
+        el.classList.add('visto');
+      }
+    },{rootMargin:'0px 0px -8% 0px'});
+    for(const [selector,variant] of REVEAL)for(const el of document.querySelectorAll(selector)){
+      if(el.getBoundingClientRect().top<innerHeight)continue;
+      el.classList.add('revela',variant);
+      reveal.observe(el);
+    }
+  }
 })();
