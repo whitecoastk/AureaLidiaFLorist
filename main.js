@@ -52,5 +52,31 @@
       el.classList.add('revela',variant);
       reveal.observe(el);
     }
+    // El catálogo y los destacados se vuelven a dibujar con los datos en vivo, al filtrar y con «Ver más»:
+    // las tarjetas nuevas que quedan más abajo también entran al desplazarse.
+    const seen=new WeakSet();
+    const register=card=>{
+      if(card.hidden||seen.has(card))return;
+      seen.add(card);
+      if(card.getBoundingClientRect().top<innerHeight)return;
+      card.classList.add('revela','sube');
+      reveal.observe(card);
+    };
+    for(const grid of document.querySelectorAll('#products-grid,#home-products'))new MutationObserver(records=>{
+      for(const r of records){
+        if(r.type==='attributes'){if(r.target.matches('.card'))register(r.target);}
+        else for(const node of r.addedNodes)if(node.nodeType===1&&node.matches('.card'))register(node);
+      }
+    }).observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   }
+  // Al abrir un arreglo, su foto viaja de la tarjeta a la ficha. Solo esa tarjeta recibe nombre de transición
+  // (justo antes de salir): si todas lo tuvieran, volver a dibujar el catálogo cancelaría la animación de entrada.
+  addEventListener('pageswap',e=>{
+    if(!e.viewTransition||!e.activation?.entry?.url)return;
+    const target=e.activation.entry.url.split('#')[0];
+    for(const media of document.querySelectorAll('.card-media'))media.style.removeProperty('view-transition-name');
+    const media=[...document.querySelectorAll('.card .card-media')].find(a=>a.href.split('#')[0]===target);
+    const id=media?.closest('[data-product-id]')?.dataset.productId;
+    if(id)media.style.viewTransitionName='foto-'+id;
+  });
 })();

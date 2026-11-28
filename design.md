@@ -170,7 +170,7 @@ Rosa frambuesa intenso sobre marfil, con vino para enmarcar la página y oro com
 - Los números de los pasos del pedido usan Georgia itálica (2.4rem) en frambuesa.
 
 ### Named Rules
-**La regla de la tipografía fija.** Georgia 400 para titulares y la fuente del sistema para texto, por decisión del dueño. No se agregan otras fuentes ni pesos de titular.
+**La regla de la tipografía fija.** Georgia 400 para titulares y la fuente del sistema para texto, por decisión del dueño. No se agregan otras fuentes ni pesos de titular. La letra del logo (Jost) ya viene convertida a trazos: es parte del dibujo, no una fuente del sitio.
 
 ## Layout
 
@@ -219,15 +219,24 @@ Las acciones (botones, chips de ocasión, pastillas de disponibilidad) son píld
 - **Error / Disabled:** mensaje y borde en rojo vino (#9c2638); los botones deshabilitados bajan a 55% de opacidad.
 
 ### Navigation
-- **Style:** cabecera marfil fija con el logotipo tipográfico ("Áurea" en Georgia itálica frambuesa y "Lidia" en tinta). Los enlaces van en la fuente del sistema a 13px.
+- **Style:** cabecera marfil fija con el logo horizontal en frambuesa (ver «Logo e ícono»). Los enlaces van en la fuente del sistema a 13px.
 - **States:** al pasar el cursor el enlace toma frambuesa; la página actual va en frambuesa con subrayado dorado de 2px separado 8px.
 - **Mobile:** botón «Menú» en píldora que despliega los enlaces en columna; el carrito queda visible junto al menú.
+
+### Logo e ícono
+El logo lo entregó el dueño el 26 de noviembre de 2026: un lisianthus con botón dibujado a línea y el nombre «ÁUREA LIDIA · FLORERÍA» en Jost convertido a trazos, así que no carga ninguna fuente. Los archivos están en `resources/logo/` y el dibujo no se modifica.
+- **Cabecera:** versión horizontal en frambuesa sobre marfil, de 64px de alto en escritorio, 56px hasta 900px y 52px en celular. Nunca por debajo de 40px.
+- **Pie:** versión vertical en marfil sobre vino, de 112px de alto (96px en celular).
+- **Pestaña:** `favicon.svg` es la flor sola, con el trazo engrosado de 9 a 13 para que se lea a 16px. Con el navegador en modo oscuro el trazo cambia a rubor. `resources/favicon.png` (32px, transparente) es el respaldo para Safari.
+- **Pantalla de inicio del iPhone:** `apple-touch-icon.png` (180px), flor marfil sobre campo frambuesa; iOS redondea las esquinas.
+- **Origen de los PNG:** ambos se generaron desde los SVG del paquete del dueño con Edge sin ventana.
+- **Colores:** frambuesa sobre fondos claros, marfil sobre frambuesa o vino, y vino sobre rubor.
 
 ### Collage enmarcado
 La firma del sitio. Tres fotos reales: arco grande (72% del ancho), óvalo abajo a la izquierda y medallón arriba a la derecha, superpuestos, con destellos dorados y pétalos detrás y la leyenda bajo el arco. Al cargar, el arco se asienta, el óvalo y el medallón aparecen y luego flotan en ciclos de 7.5–9s (±7px). Con el scroll, cada capa se desplaza a distinta velocidad (paralaje con `animation-timeline: scroll()`), y fuera de pantalla todo se pausa. Las fotos se sirven en AVIF y WebP en varios anchos desde `scripts/home-photos.py`.
 
 ### Campo frambuesa entre páginas
-El fondo de la portada y de cada encabezado es un mismo campo (`view-transition-name: campo`). Al navegar cambia de tamaño en 0.55s mientras los textos salen y entran por encima y la cabecera se queda. Las secciones de contenido aparecen una sola vez al desplazarse (0.7s, con subida de 22px o deslizamiento lateral en las elecciones); lo que ya está en pantalla al cargar no se oculta.
+El fondo de la portada y de cada encabezado es un mismo campo (`view-transition-name: campo`). Al navegar cambia de tamaño en 0.55s mientras los textos salen y entran por encima y la cabecera se queda. Al abrir un arreglo, su foto viaja de la tarjeta a la ficha en 0.58s y la información del arreglo entra desde la derecha 0.14s después. Solo la tarjeta abierta recibe nombre de transición, y en el momento de salir: los elementos que los scripts vuelven a dibujar no llevan nombre fijo. El permiso `@view-transition` va en línea en el `<head>` de cada página. Las secciones de contenido aparecen una sola vez al desplazarse (0.7s, con subida de 22px o deslizamiento lateral en las elecciones); lo que ya está en pantalla al cargar no se oculta.
 
 ## Do's and Don'ts
 

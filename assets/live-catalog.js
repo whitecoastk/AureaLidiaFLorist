@@ -56,6 +56,8 @@
       if(grid)grid.innerHTML=published.map(p=>view.card(p,config,'h2')).join('');
       if(home){const featured=published.filter(p=>p.featured);home.innerHTML=(featured.length?featured:published).slice(0,6).map(p=>view.card(p,config)).join('');}
       if(existing||generic){
+        // La foto llega animada desde la tarjeta; reemplazar la ficha a media transición la cancela.
+        await window.FloristEntrada?.finished.catch(()=>{});
         const p=published.find(p=>p.id===id),target=generic||existing.parentElement;
         if(!p){target.innerHTML='<h1>Este arreglo ya no está publicado.</h1><a class="btn" href="/catalogo.html">Volver al catálogo</a>';return;}
         const dedication=existing?.querySelector('#product-dedication')?.value||'',chosen=existing?.querySelector('[name="product-variant"]:checked')?.value;

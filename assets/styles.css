@@ -284,9 +284,12 @@ html{scrollbar-color:#d49aac var(--marfil)}
   /* La tarjeta no se desplaza bajo el cursor: responde la sombra y la fotografía. */
   .card:hover{transform:none}
 }
+/* Navegar entre páginas: el permiso (@view-transition) va en línea en el <head> de cada página (scripts/build.cjs).
+   Si viviera aquí, Chrome y Edge cancelan la transición cuando esta hoja aún está cargando en la página nueva
+   («ViewTransition opt-in disabled»). Con «reducir movimiento» la transición existe pero es instantánea. */
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 @media(prefers-reduced-motion:no-preference){
-  /* Navegar entre páginas: fundido breve; la cabecera permanece y la fotografía del arreglo viaja a su ficha. */
-  @view-transition{navigation:auto}
+  /* Fundido breve; la cabecera permanece y la fotografía del arreglo viaja a su ficha. */
   ::view-transition-old(root){animation:pagina-sale .16s ease-in both}
   ::view-transition-new(root){animation:pagina-entra .3s cubic-bezier(.16,1,.3,1) both}
   .header{view-transition-name:cabecera}
@@ -309,6 +312,14 @@ html{scrollbar-color:#d49aac var(--marfil)}
 
 /* Mundo frambuesa: campos de color, marcos con paspartú y filete dorado, pétalos y destellos. */
 .logo small{color:var(--oro-tinta)}
+/* Logo de la marca (lisianthus con botón), en SVG: manda el alto y el ancho se ajusta solo.
+   Frambuesa sobre la cabecera marfil; marfil sobre el vino del pie. */
+.logo-marca{display:inline-block;line-height:0}
+.logo-marca img{display:block;width:auto;height:64px}
+.footer .logo-marca{margin-bottom:6px}
+.footer .logo-marca img{height:112px}
+@media(max-width:900px){.logo-marca img{height:56px}}
+@media(max-width:760px){.logo-marca img{height:52px}.footer .logo-marca img{height:96px}}
 .eyebrow{color:var(--oro-tinta)}
 .hero .eyebrow,.page-head .eyebrow,.choice-personal .eyebrow{color:var(--rubor-texto)}
 .nav-links a[aria-current=page]{text-decoration-color:var(--oro);text-decoration-thickness:2px;text-underline-offset:8px}
@@ -469,3 +480,15 @@ html{scrollbar-color:#d49aac var(--marfil)}
   .hero-collage figcaption{max-width:46%}
 }
 @media(max-width:1050px){.trust-strip .wrap{justify-content:center;column-gap:32px;row-gap:8px}}
+
+/* Abrir un arreglo: la foto viaja de la tarjeta a la ficha (la tarjeta recibe su nombre al salir, en main.js),
+   el resto del catálogo se va rápido y la información del arreglo llega después, desde la derecha. */
+.card-media img{transition:transform .3s,scale .14s ease-out}
+.card-media:active img{scale:.97}
+@media(prefers-reduced-motion:no-preference){
+  .product-copy{view-transition-name:ficha}
+  ::view-transition-group(.foto){animation-duration:.58s;animation-timing-function:var(--curva)}
+  ::view-transition-new(ficha){animation:ficha-entra .5s var(--curva) .14s both}
+  ::view-transition-old(ficha){animation:pagina-sale .16s ease-in both}
+}
+@keyframes ficha-entra{from{opacity:0;translate:28px 0}}

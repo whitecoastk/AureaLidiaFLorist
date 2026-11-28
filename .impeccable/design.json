@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-20T12:20:08.583Z",
+  "generatedAt": "2026-11-21T04:37:36.614Z",
   "title": "Design System: Áurea Lidia",
   "extensions": {
     "colorMeta": {
@@ -305,6 +305,11 @@
         "name": "cambio-de-pagina",
         "value": "0.55s",
         "purpose": "El campo frambuesa viaja entre encabezados (view transitions)."
+      },
+      {
+        "name": "abrir-arreglo",
+        "value": "0.58s foto, 0.5s información con 0.14s de retraso",
+        "purpose": "La foto viaja de la tarjeta a la ficha y la información entra desde la derecha."
       },
       {
         "name": "microinteraccion",

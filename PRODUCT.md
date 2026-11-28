@@ -36,7 +36,7 @@ Arreglos hechos bajo pedido y confirmados en conversación: antes de aceptar un 
 
 ## Brand Commitments
 
-- Nombre y logotipo tipográfico: "*Áurea* Lidia", con "Florería · Ciudad de México".
+- Logo del dueño (26 nov 2026): un lisianthus con botón y el nombre «ÁUREA LIDIA · FLORERÍA», en `resources/logo/`. Va en la cabecera, en el pie y en la pestaña del navegador, y su dibujo no se modifica.
 - Voz cálida, cercana y honesta; trata de tú; todo precio, flor y entrega se presenta sujeto a confirmación.
 - Decisiones del dueño: se conserva la tipografía actual (Georgia en títulos, fuente del sistema en texto); lujo accesible, nunca informal ni infantil; nada de fucsia.
 
