@@ -1,6 +1,6 @@
 # Tienda en línea: cómo funciona, qué configurar y cómo publicarla
 
-Estado al 28 de noviembre de 2026: **servidor publicado en Cloud Run con la llave de producción de Clip** (`https://aurea-lidia-tienda-yzcvrnb7la-uc.a.run.app`, lee la hoja real y tiene el pago activo). La página publicada todavía no lo usa hasta que se ponga esa dirección en `api.baseUrl` y se publique el sitio. El 17 de noviembre se aprobó un cobro de prueba de Clip. El diseño está en `docs/superpowers/specs/2026-11-15-tienda-sheets-clip-design.md`.
+Estado al 28 de noviembre de 2026: **servidor publicado en Cloud Run con la llave de producción de Clip** (`https://aurea-lidia-tienda-yzcvrnb7la-uc.a.run.app`, lee la hoja real y tiene el pago activo). Esa dirección está en `api.baseUrl` de `site.config.json`, así que la página publicada usa el carrito y el pago en línea. El 17 de noviembre se aprobó un cobro de prueba de Clip. El diseño está en `docs/superpowers/specs/2026-11-15-tienda-sheets-clip-design.md`.
 
 ## Qué hay
 

@@ -1,6 +1,6 @@
 {
   "sources": {
-    "site.config.json": "454c055c81d6af35b13bb47ee3649ca5cabe251c7f7ccfe6d24f46aa634db9b3",
+    "site.config.json": "ae9973773bf658b13235e24213d6c18d0edcf3d6e28780f883c85726f78c824a",
     "data/products.json": "874886dda6b183356e9e5f51f25859acfe357b815b63267f8e96f600b6b8f8b2",
     "data/images.json": "a124239880f87a020dcc70bd96a2504a4e49f04ec93ca9526193e52c7b357234",
     "data/home-photos.json": "801cf0458107e38b8329b4aee1b6ba266ee7b59e011940a697d77923864cd036",
@@ -34,7 +34,7 @@
     "carrito.html": "f5113e785e7403627a67da7125a4ac1fc0d45c79e3dc8ff0b023cd0e3b9e5724",
     "pedido.html": "dc483dd0087c4ec137c7f101673c58082208db0e99109a3f59aac6ee94e8a22c",
     "cotizar.html": "3b41706361549ced41a409c5c69cdce8ac39d17f65fcd66a4cd3f4180ca1736c",
-    "privacidad.html": "4d95c68ef25c1368281d25bfb5c4ecc25a56e56b9694a3917ceeb964c1fd20cd",
+    "privacidad.html": "cbe89e083ef0721f878569e8a8ad0b74aad8c72a2ffc61ea0f359ee642dc3b29",
     "terminos.html": "5aae8f236eb4857596ff1534ebcb30b7be37ea3191534722cd90244bc8b2d050",
     "404.html": "c7e76a8e90088e0369fb717f553441054c65e9b07e27d1227bd2ec3910d07355",
     "robots.txt": "8e70c2b134ec7228aa6ff06f8a2b1cb53b258856320ba44a0264854b3839c030",
@@ -66,7 +66,7 @@
     "assets/catalog-view.js": "4cc38f23f8010a73e1421927ebb6b0231535183254ccd90a20bc520aa093e268",
     "assets/live-catalog.js": "1c4b08099c6754a21f4c1a6866822001cf683fb2658d0781a04ec438655b00f3",
     "assets/product.js": "076820dbb66f5d4e8b52f98c4362c0daed645b31889b76eafa195ecab83e5fd6",
-    "assets/config.js": "40744e1e86f364ce829b5ac9eff76a6d7c57ce3f3a3d2d3fd5db791aa2ab20bf",
+    "assets/config.js": "a714f3c5e0d3a71fc6039fff9abda811a8f054a930784d9536780eb397c09606",
     "assets/core.js": "da316c657e103668fe5e233a221ede47930d192f23f8d015b9d4d3b4d1578ece",
     "assets/cart.js": "e29cb09bde00444a522f799cd6f86deb0ced1a8d9ea70adf890e817e9d5dffcf",
     "assets/cart-page.js": "ad1f04c7ba213d2c8c0c446c6978ce6d30b2fd8247dec1f648cff16e1b3497f2",

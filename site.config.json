@@ -25,6 +25,6 @@
     "id": "1AYMtAh_G8P3jXRv8aSu3-QT6foWwG8HfGVHRjaa15PU",
     "name": "Catalogo"
   },
-  "api": {"baseUrl": ""},
+  "api": {"baseUrl": "https://aurea-lidia-tienda-yzcvrnb7la-uc.a.run.app"},
   "pricing": {"ivaRate": 0.16}
 }
