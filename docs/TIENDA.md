@@ -1,6 +1,6 @@
 # Tienda en línea: cómo funciona, qué configurar y cómo publicarla
 
-Estado al 17 de noviembre de 2026: **construida, probada en la computadora y con un cobro de prueba de Clip aprobado; no desplegada.** El diseño está en `docs/superpowers/specs/2026-11-15-tienda-sheets-clip-design.md`.
+Estado al 28 de noviembre de 2026: **servidor publicado en Cloud Run con la llave de producción de Clip** (`https://aurea-lidia-tienda-yzcvrnb7la-uc.a.run.app`, lee la hoja real y tiene el pago activo). La página publicada todavía no lo usa hasta que se ponga esa dirección en `api.baseUrl` y se publique el sitio. El 17 de noviembre se aprobó un cobro de prueba de Clip. El diseño está en `docs/superpowers/specs/2026-11-15-tienda-sheets-clip-design.md`.
 
 ## Qué hay
 
@@ -75,7 +75,16 @@ Falta confirmarlo con la credencial de producción: Clip menciona en una secció
 
 ## Publicar
 
-Orden recomendado. **Ninguno de estos pasos se ha ejecutado todavía.**
+Orden recomendado. Al 28 de noviembre de 2026 el proyecto `faurea-lidia` ya tiene facturación (prueba gratuita de 90 días: hay que pasarla a cuenta pagada antes de que termine o Google apaga el servidor) y los servicios activados.
+
+Los pasos 2 y 3 los hace `scripts/cloud-run.mjs`, que corre el dueño desde la carpeta del proyecto:
+
+```
+node scripts/cloud-run.mjs preparar "<ruta del .env>"
+node scripts/cloud-run.mjs publicar
+```
+
+`preparar` crea la cuenta `tienda-servidor`, le da permiso de leer secretos y guarda en Secret Manager la llave de Google, `APP_SECRET` y las dos de Clip sin mostrarlas. `publicar` construye y publica el servicio `aurea-lidia-tienda` en `us-central1` con `--max-instances 1`, le pone `PUBLIC_API_URL` y prueba `/api/catalogo`. Después de cambiar una llave en el `.env`, se corren otra vez los dos.
 
 1. Instala la herramienta `gcloud`, entra con tu cuenta y elige el proyecto de la cuenta de servicio. Activa facturación, Cloud Run, Cloud Build y Secret Manager.
 2. Guarda cada secreto en Secret Manager (la llave JSON completa, `APP_SECRET`, `CLIP_API_SECRET`, `SMTP_PASS`, los tres de OAuth).
