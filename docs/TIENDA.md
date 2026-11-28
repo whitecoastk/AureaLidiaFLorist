@@ -62,7 +62,7 @@ Pasos tomados de developer.clip.mx el 17 de noviembre de 2026.
 3. **Ponlas en `.env`** como `CLIP_API_KEY` y `CLIP_API_SECRET`, junto con `APP_SECRET` y `SHEET_ID`.
 4. **Prueba en tu computadora:** `node server/src/main.mjs` y, en otra terminal, `node scripts/preview-store.cjs`; abre http://127.0.0.1:4173. Ahí funcionan catálogo, carrito y pedido, pero **el formulario de tarjeta de Clip no aparece: Clip solo lo muestra en páginas con HTTPS.** Para pagar con las tarjetas de prueba de developer.clip.mx → «Pruebas / Sandbox» (una aprobada y varias rechazadas por banco, con cualquier CVV y una fecha futura) hace falta una vista con HTTPS, como la de certificado temporal que se usó el 17 de noviembre, o hacerlo ya publicado. En tu computadora no llegan avisos de Clip.
 5. **Publica** (sección «Publicar») todavía con la credencial de prueba y repite la prueba con `PUBLIC_API_URL` puesto.
-6. **Pasa a producción:** crea una credencial de producción (sin `test_`), guárdala en Secret Manager en lugar de la de prueba y haz una compra real con tu propia tarjeta. Si la reembolsas, hazlo desde el panel de Clip.
+6. **Pasa a producción:** crea una credencial de producción (sin `test_`) y guárdala en Secret Manager en lugar de la de prueba. **No hagas una compra con tu propia tarjeta:** según Xataka (noviembre de 2026), los términos de Clip prohíben el «autocobro», que puede terminar en bloqueo de la cuenta. Además, no encontramos si Clip devuelve la comisión al reembolsar. Pregunta antes a soporte de Clip (55 6393-2323, help@clip.mx) o deja que el primer pedido real sea la prueba y revísalo en la hoja y en el panel.
 
 Lo que confirmó la prueba del 17 de noviembre, con la credencial de prueba:
 
@@ -81,10 +81,15 @@ Los pasos 2 y 3 los hace `scripts/cloud-run.mjs`, que corre el dueño desde la c
 
 ```
 node scripts/cloud-run.mjs preparar "<ruta del .env>"
-node scripts/cloud-run.mjs publicar
+node scripts/cloud-run.mjs publicar "<ruta del .env>"
+node scripts/cloud-run.mjs probar-correo "<ruta del .env>"
 ```
 
-`preparar` crea la cuenta `tienda-servidor`, le da permiso de leer secretos y guarda en Secret Manager la llave de Google, `APP_SECRET` y las dos de Clip sin mostrarlas. `publicar` construye y publica el servicio `aurea-lidia-tienda` en `us-central1` con `--max-instances 1`, le pone `PUBLIC_API_URL` y prueba `/api/catalogo`. Después de cambiar una llave en el `.env`, se corren otra vez los dos.
+- **`preparar`** crea la cuenta `tienda-servidor` y le da permiso de leer secretos. Después guarda en Secret Manager la llave de Google, `APP_SECRET`, las dos de Clip y `SMTP_PASS`, sin mostrarlas. Solo guarda una versión nueva cuando el valor cambió, porque cada versión cuenta para el límite gratuito de 6.
+- **`publicar`** construye y publica el servicio `aurea-lidia-tienda` en `us-central1` con `--max-instances 1`. Le pone `PUBLIC_API_URL` y el correo de avisos (`SMTP_USER` y `NOTIFY_EMAIL` del `.env`), y prueba `/api/catalogo`.
+- **`probar-correo`** manda un correo de prueba a `NOTIFY_EMAIL` con la misma cuenta que usan los avisos de pedidos.
+
+Después de cambiar algo en el `.env`, corre otra vez `preparar` y `publicar`.
 
 1. Instala la herramienta `gcloud`, entra con tu cuenta y elige el proyecto de la cuenta de servicio. Activa facturación, Cloud Run, Cloud Build y Secret Manager.
 2. Guarda cada secreto en Secret Manager (la llave JSON completa, `APP_SECRET`, `CLIP_API_SECRET`, `SMTP_PASS`, los tres de OAuth).
