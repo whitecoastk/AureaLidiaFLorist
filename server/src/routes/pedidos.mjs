@@ -5,7 +5,7 @@ import {verifyHmac} from '../orders.mjs';
 
 const HOUR=3600000;
 // Exige las llaves obligatorias y no admite otras que las opcionales.
-function exact(body,keys,optional=[]){
+export function exact(body,keys,optional=[]){
   if(body===null||typeof body!=='object'||Array.isArray(body)||!keys.every(key=>key in body)||!Object.keys(body).every(key=>keys.includes(key)||optional.includes(key)))throw new HttpError(400,'Solicitud inválida.');
   return body;
 }

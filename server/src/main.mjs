@@ -22,6 +22,10 @@ import {cotizacionesRoutes,cotizacionesDisabledRoutes} from './routes/cotizacion
 import {createDrive,createRefreshAuth} from './drive.mjs';
 import {createQuotes} from './quotes.mjs';
 import {compressImage} from './image.mjs';
+import {createAccounts} from './accounts.mjs';
+import {createFirestore,createMemoryDocuments} from './documents.mjs';
+import {createGoogleSignin} from './google-signin.mjs';
+import {cuentaRoutes} from './routes/cuenta.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const require=createRequire(import.meta.url);
@@ -82,6 +86,15 @@ export async function buildRoutes(env){
   const store=createOrdersStore({sheets,tab:env.tabs.pedidos}),deliveries=createDeliveries({catalog,store});
   const orders=createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate:env.ivaRate,appSecret:env.appSecret,publicApiUrl:env.publicApiUrl,siteUrl:env.siteUrl,sheetLink:rowLink(env.tabs.pedidos),log});
   routes.push(...pedidosRoutes({orders,deliveries,core,clipKey:env.fixture?'demo':env.clip.apiKey,tasksSecret:env.tasksSecret}));
+
+  // Cuentas de clientes, opcionales. Apagadas, ni sus rutas ni su base de datos existen.
+  if(env.accounts){
+    const {googleClientId,projectId}=env.accounts;
+    const docs=env.fixture?createMemoryDocuments():createFirestore({projectId,auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/datastore']})});
+    let google=null;
+    if(googleClientId)google=env.fixture&&googleClientId==='demo'?(await import('../dev/fake-google.mjs')).createFakeGoogle():createGoogleSignin({clientId:googleClientId});
+    routes.push(...cuentaRoutes({accounts:createAccounts({docs,mailer,google,orders,catalog,core,appSecret:env.appSecret,log}),google:Boolean(google)}));
+  }
   return {routes,fakeClip,orders,files,mails:mailer.mails};
 }
 

@@ -9,7 +9,7 @@ const FIELDS=['items','zone','expectedTotalCents','name','phone','email','recipi
 const CONTROL=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const fail=field=>{throw new HttpError(400,'Revisa los datos del pedido.',field);};
 
-function single(value,field,min,max){
+export function single(value,field,min,max){
   if(typeof value!=='string'||CONTROL.test(value)||/[\n\r\t]/.test(value))fail(field);
   const text=value.replace(/\s+/g,' ').trim();
   if(text.length<min||text.length>max)fail(field);

@@ -267,6 +267,31 @@ h1,h2,h3{letter-spacing:-.035em}
 #my-order-notice p{margin:0}
 #my-order-notice .actions{margin-top:16px}
 
+/* Cuenta del cliente (solo se usa si está encendida) */
+.account-link{order:4;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 -11px 0 8px}
+.account-link:hover,.account-link[aria-current=page]{color:var(--accent)}
+.nav-links .account-menu{display:none}
+.account-panel{display:grid;gap:24px}
+.account-panel h2{font-size:clamp(1.6rem,3vw,2rem);margin-bottom:8px}
+#account-signin h2{font-size:clamp(1.8rem,4vw,2.4rem);margin-bottom:12px}
+#account-signin form,.account-panel form{margin-top:24px}
+.account-google{min-height:44px;margin-top:20px}
+#account-signin>.micro{margin:20px 0 0}
+#account-signin:has(#account-code-form:not([hidden])) #account-google-box{display:none}
+.account-or{margin:20px 0 0;color:var(--muted)}
+.account-code{max-width:220px;font-size:1.5rem;letter-spacing:.2em;font-variant-numeric:tabular-nums}
+.account-who-line{overflow-wrap:anywhere}
+.account-list{list-style:none;margin:16px 0;padding:0}
+.account-list>li{padding:18px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.account-list p{margin:0 0 6px}
+.account-list .actions{margin:12px 0 0}
+.account-item-actions{display:flex;gap:20px}
+.account-panel .inline-link,#account-signin .inline-link{min-height:44px}
+.account-erase summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.account-panel .error:empty,#account-signin .error:empty{display:none}
+@media(min-width:901px) and (max-width:1000px){.cart-link:has(+.account-link){margin-left:12px}.cart-link:has(+.account-link) .cart-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media(max-width:900px){.account-link{display:none}.nav-links .account-menu{display:block}}
+
 /* Cotización con foto */
 .hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 #quote-form .reference-preview{margin-top:12px;max-height:280px;width:auto;border-radius:6px;border:1px solid var(--line)}

@@ -1,5 +1,14 @@
 # Cambios y verificación — versión comercial local
 
+## Cuentas de clientes opcionales, apagadas (25 de diciembre de 2026)
+
+- Nueva página «Mi cuenta»: entrar con código por correo o con Google, ver y repetir pedidos, guardar direcciones y fechas, cerrar sesión en uno o en todos los dispositivos y eliminar la cuenta. En el pedido, quien entró puede elegir una dirección guardada. Comprar sin cuenta sigue igual.
+- Dos interruptores apagados por defecto: `accounts.enabled` en `site.config.json` y `ACCOUNTS_ENABLED` en el servidor. Una prueba genera el sitio con las cuentas apagadas y comprueba que es idéntico, archivo por archivo, al de una configuración que no las conoce.
+- Las cuentas se guardan en Firestore, en el proyecto de Google Cloud de la tienda. Los pedidos siguen solo en la hoja y se buscan por el correo ya comprobado.
+- El aviso de privacidad agrega su sección solo con las cuentas encendidas. **El propietario debe revisar ese texto antes de encenderlas.**
+- La preferencia de recordatorio se guarda, pero no se envía ningún recordatorio.
+- Guía: `docs/CUENTAS-CLIENTES.md`. Cambio local, sin publicar. No se han probado Firestore, el acceso con Google ni los códigos por Gmail con servicios reales; el nuevo comando `cloud-run.mjs cuentas` no se ha ejecutado.
+
 ## Correo de confirmación al cliente y enlace del pedido (25 de diciembre de 2026)
 
 - Al quedar `pagado`, el cliente recibe un correo con el resumen y un enlace a `mi-pedido.html`. Sale una sola vez, también si el pago lo confirma después un aviso de Clip o la limpieza. Si falla, se anota en el pedido y no afecta el cobro ni el aviso al propietario.

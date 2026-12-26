@@ -50,7 +50,7 @@ function open({html,scripts,url,responses={},session={},local={},config,catalog=
   vm.createContext(context);
   for(const script of scripts)vm.runInContext(fs.readFileSync(path.join(root,script),'utf8'),context,{filename:script});
   const atLoad=location.href;
-  return {ids,calls,session,local,visited,location,atLoad,window,focused:()=>Element.focused,
+  return {ids,calls,session,local,visited,location,atLoad,window,document,focused:()=>Element.focused,
     ready:async()=>{for(const listener of listeners.DOMContentLoaded||[])await listener();await new Promise(resolve=>setImmediate(resolve));},
     emit:async(type,event={})=>{for(const listener of listeners['window:'+type]||[])await listener(event);await new Promise(resolve=>setImmediate(resolve));}};
 }

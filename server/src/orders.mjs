@@ -228,6 +228,14 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     return publicOrder(await load(id));
   }
 
+  // Pedidos de un correo ya verificado, para la cuenta del cliente. Sin los intentos que nunca se pagaron.
+  async function forEmail(email){
+    const own=order=>Boolean(email)&&order.email.trim().toLowerCase()===email;
+    const real=order=>{const status=publicStatus(order.status);return !['pendiente','vencido'].includes(status)&&(status!=='cancelado'||Boolean(order.paymentId));};
+    const list=(await store.list()).filter(order=>own(order)&&real(order)).sort((a,b)=>(b.createdAt??0)-(a.createdAt??0)).slice(0,50);
+    return {orders:list.map(order=>({...publicOrder(order),key:orderKey(order.id,appSecret)})),contact:list.length?{name:list[0].name}:null};
+  }
+
   async function cancel({order:id,key}){
     authorize(id,key);
     return withLock(id,async()=>{
@@ -280,5 +288,5 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     }
   }
 
-  return {create,pay,status,view,cancel,notify,checkNotice,sweep};
+  return {create,pay,status,view,forEmail,cancel,notify,checkNotice,sweep};
 }

@@ -330,3 +330,16 @@ test('ver resuelve un pago en verificación y cierra un pedido vencido, igual qu
   fake.confirm(pending.paymentId);assert.equal((await orders.view({order:first.order,key:first.key})).status,'pagado');
   state.now=START+61*MINUTE;assert.equal((await orders.view({order:second.order,key:second.key})).status,'vencido');
 });
+test('pedidos de un correo: solo los suyos, los más nuevos primero, sin intentos sin pagar y con su llave',async()=>{
+  const {orders,store,state,sheets}=setup();
+  const buy=async(extra,token='tok_aprobada')=>{state.now+=MINUTE;const created=await orders.create(input(extra));if(token)await orders.pay({...created,token});return created;};
+  const first=await buy(),second=await buy({name:'Ana Nueva',phone:'+525587654321'});await buy({},null);await buy({email:'luis@example.com'});const lost=await buy({},'tok_perdida');
+  const row=(await store.find(first.order)).row;await sheets.writeRange('Pedidos','K'+row,[[' ANA@Example.com ']]);await sheets.writeRange('Pedidos','C'+row,[['Entregado']]);
+  const unpaid=await orders.create(input());await orders.cancel(unpaid);
+  const {orders:list,contact}=await orders.forEmail('ana@example.com');
+  assert.deepEqual(list.map(item=>item.order),[lost.order,second.order,first.order]);
+  assert.deepEqual(list.map(item=>item.status),['verificando','pagado','entregado']);assert.equal(list[1].key,second.key);
+  for(const secretText of ['Universidad','5512345678','Feliz día'])assert.ok(!JSON.stringify(list).includes(secretText));
+  assert.deepEqual(contact,{name:'Ana López'},'sin teléfono: quien compró pudo escribir mal su correo');
+  assert.deepEqual(await orders.forEmail('nadie@example.com'),{orders:[],contact:null});assert.deepEqual(await orders.forEmail(''),{orders:[],contact:null});
+});

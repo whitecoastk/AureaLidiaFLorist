@@ -21,7 +21,7 @@ node server/dev/demo.mjs
 node scripts/preview-store.cjs
 ```
 
-Abre http://127.0.0.1:4173. Los datos son de ejemplo y el pago es simulado: en el paso de pago eliges el resultado (aprobada, rechazada, verificación del banco, sin respuesta). Los correos no se envían: se ven en http://127.0.0.1:8787/dev/correos. Al terminar, cierra ambas y ejecuta `node scripts/build.cjs` para dejar el sitio con la configuración real; las pruebas fallan si se te olvida.
+Abre http://127.0.0.1:4173. Los datos son de ejemplo y el pago es simulado: en el paso de pago eliges el resultado (aprobada, rechazada, verificación del banco, sin respuesta). Los correos no se envían: se ven en http://127.0.0.1:8787/dev/correos. Con `--cuentas` al final de las dos órdenes también se ven las cuentas de clientes. Al terminar, cierra ambas y ejecuta `node scripts/build.cjs` para dejar el sitio con la configuración real; las pruebas fallan si se te olvida.
 
 ## Variables de entorno
 
@@ -42,6 +42,7 @@ Todas se explican en `.env.example`. En tu computadora van en `.env` (nunca se s
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`, `DRIVE_FOLDER_ID` | Para cotizaciones | Sí (las tres primeras) | Guardar fotos en tu Drive |
 | `QUOTES_DAILY_LIMIT` | No (40) | No | Tope de cotizaciones por día |
 | `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL` | Para avisos | `SMTP_PASS` | Correo de aviso por Gmail |
+| `ACCOUNTS_ENABLED`, `GOOGLE_SIGNIN_CLIENT_ID` | No (apagadas) | No | Cuentas de clientes; ver `docs/CUENTAS-CLIENTES.md` |
 
 Qué se activa con qué: el **pago** con `CLIP_API_KEY` + `APP_SECRET`; las **cotizaciones** con `DRIVE_FOLDER_ID`; los **correos** con las tres de SMTP. Sin ellas, cada función responde que no está disponible y el sitio ofrece WhatsApp.
 
@@ -86,6 +87,10 @@ El botón abre `mi-pedido.html`, que muestra el estado sin pedir contraseña. El
 | Cualquier otra cosa | En proceso (tu texto no se muestra) |
 
 Cambiar el estado no envía otro correo. Si no lo cambias, el cliente sigue viendo «Pago confirmado».
+
+## Cuentas de clientes (apagadas)
+
+El sitio ya incluye cuentas opcionales sin contraseña: pedidos anteriores, volver a pedir, direcciones y fechas. Están apagadas en `site.config.json` (`accounts.enabled`) y en el servidor (`ACCOUNTS_ENABLED`), y se puede publicar todo lo demás sin ellas. Cómo encenderlas, cuánto cuestan, cómo cuidarlas y cómo apagarlas: `docs/CUENTAS-CLIENTES.md`.
 
 ## Preparativos, una sola vez
 

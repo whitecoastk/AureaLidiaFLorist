@@ -4,6 +4,8 @@ Texto para Áurea Lidia y Jardín Eterno CDMX, preparado el 8 de octubre de 2026
 
 El texto se mantiene en `scripts/privacy.cjs`; los datos del responsable y el contacto se administran en `site.config.json`. `contactEmail` es opcional porque WhatsApp es el medio de atención confirmado. `privacy.reviewed` refleja la preparación y revisión del texto para la operación descrita y con los datos proporcionados; no es una certificación legal ni acredita cumplimiento operativo por sí solo. Al cambiar finalidad, proveedores o tratamiento, revisar nuevamente antes de publicar.
 
+Con las cuentas de clientes encendidas (`accounts.enabled`), el aviso agrega la sección «Cuentas de clientes». Ese texto se preparó el 25 de diciembre de 2026 y **el propietario todavía no lo ha revisado**; debe hacerlo antes de encenderlas.
+
 ## Atender solicitudes
 
 - El contacto de privacidad será el WhatsApp oficial. El titular puede indicar su nombre, medio de respuesta, derecho solicitado y referencia AL, si existe. Coordinar acreditación de identidad o representación mediante un medio adecuado; no pedir documentos en un formulario público ni datos innecesarios.

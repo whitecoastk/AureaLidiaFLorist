@@ -8,10 +8,14 @@
 //       de avisos (SMTP_USER y NOTIFY_EMAIL del .env), y prueba que responda.
 //   node scripts/cloud-run.mjs probar-correo "<ruta del .env>"
 //       Manda un correo de prueba a NOTIFY_EMAIL con la cuenta de SMTP_USER, igual que los avisos de pedidos.
+//   node scripts/cloud-run.mjs cuentas "<ruta del .env>"
+//       Solo si vas a encender las cuentas de clientes: crea su base de datos (Firestore) y le da permiso al servidor.
+//       No las enciende; los pasos completos están en docs/CUENTAS-CLIENTES.md.
 // Si cambias algo en el .env, vuelve a correr «preparar» y luego «publicar».
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { accountSteps, accountVars } from './cloud-run-accounts.mjs';
 
 const PROJECT = 'faurea-lidia', REGION = 'us-central1', SERVICE = 'aurea-lidia-tienda';
 const RUNTIME = `tienda-servidor@${PROJECT}.iam.gserviceaccount.com`;
@@ -24,6 +28,7 @@ const SECRETS = [
   ['SMTP_PASS', 'smtp-pass'],
 ];
 const MAIL_VARS = ['SMTP_USER', 'NOTIFY_EMAIL'];
+const ACCOUNT_VARS = ['ACCOUNTS_ENABLED', 'GOOGLE_SIGNIN_CLIENT_ID'];
 const root = path.resolve(import.meta.dirname, '..');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const isEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -53,6 +58,7 @@ function readEnv(envFile) {
     APP_SECRET: read('APP_SECRET'), CLIP_API_KEY: read('CLIP_API_KEY'), CLIP_API_SECRET: read('CLIP_API_SECRET'),
     // Google muestra la contraseña de aplicación en grupos de 4 letras: los espacios no forman parte de ella.
     SMTP_PASS: read('SMTP_PASS').replace(/\s+/g, ''), SMTP_USER: read('SMTP_USER'), NOTIFY_EMAIL: read('NOTIFY_EMAIL'),
+    ...Object.fromEntries(ACCOUNT_VARS.map(name => [name, read(name)])),
   };
   const mail = [values.SMTP_USER, values.SMTP_PASS, values.NOTIFY_EMAIL];
   if (mail.some(Boolean) && !mail.every(Boolean)) throw Error('Para los correos de aviso hacen falta las tres en el .env: SMTP_USER, SMTP_PASS y NOTIFY_EMAIL.');
@@ -95,6 +101,18 @@ async function preparar(envFile) {
   if (!process.exitCode) console.log('\nListo. Sigue: node scripts/cloud-run.mjs publicar "' + envFile + '"');
 }
 
+async function cuentas(envFile) {
+  const values = readEnv(envFile);
+  let key = null;
+  try { key = JSON.parse(values.GOOGLE_SERVICE_ACCOUNT_JSON); } catch {}
+  if (!report('Servicio Firestore activado', gcloud(['services', 'enable', 'firestore.googleapis.com']))) return;
+  const list = gcloud(['firestore', 'databases', 'list', '--format=json']);
+  if (!list.ok) { report('Consultar las bases de datos', list); return; }
+  const steps = accountSteps({ databases: JSON.parse(list.out || '[]'), email: key?.client_email, project: PROJECT, region: REGION });
+  for (const { label, args } of steps) if (!report(label, gcloud(args))) return;
+  console.log('\nListo. Las cuentas siguen apagadas; continúa con docs/CUENTAS-CLIENTES.md.');
+}
+
 function currentEnv() {
   const result = gcloud(['run', 'services', 'describe', SERVICE, `--region=${REGION}`, '--format=json']);
   if (!result.ok) return { url: '', env: {} };
@@ -115,6 +133,11 @@ async function publicar(envFile) {
     ...(previous.url ? [`PUBLIC_API_URL=${previous.url}`] : []),
     ...MAIL_VARS.filter(name => mail[name]).map(name => `${name}=${mail[name]}`)];
   const secrets = present.filter(([name]) => name !== 'SMTP_PASS' || mail.SMTP_USER);
+  // Las cuentas de clientes salen del .env (apagadas si no se mencionan); sin .env se conserva lo que ya tenía el servidor.
+  const has = name => secrets.some(([secret]) => secret === name);
+  const accounts = accountVars(envFile ? fromFile : previous.env, { mail: Boolean(mail.SMTP_USER && mail.NOTIFY_EMAIL && has('SMTP_PASS')), payments: has('APP_SECRET') && has('CLIP_API_KEY') });
+  env.push(...accounts);
+  console.log('Cuentas de clientes: ' + (accounts.length ? 'ENCENDIDAS' + (accounts.length > 1 ? ', con botón de Google' : ', solo con código por correo') : 'apagadas'));
   console.log('Correos de aviso: ' + (mail.SMTP_USER && secrets.some(([name]) => name === 'SMTP_PASS') ? 'de ' + mail.SMTP_USER + ' a ' + mail.NOTIFY_EMAIL : 'sin configurar'));
   console.log('Construyendo y publicando el servidor (tarda unos minutos)…\n');
   const deployed = gcloud(['run', 'deploy', SERVICE, '--source=.', `--region=${REGION}`, `--service-account=${RUNTIME}`,
@@ -153,5 +176,6 @@ try {
   if (command === 'preparar') await preparar(envFile);
   else if (command === 'publicar') await publicar(envFile);
   else if (command === 'probar-correo') await probarCorreo(envFile);
-  else { console.log('Uso:\n  node scripts/cloud-run.mjs preparar "<ruta del .env>"\n  node scripts/cloud-run.mjs publicar "<ruta del .env>"\n  node scripts/cloud-run.mjs probar-correo "<ruta del .env>"'); process.exitCode = 2; }
+  else if (command === 'cuentas') await cuentas(envFile);
+  else { console.log('Uso:\n  node scripts/cloud-run.mjs preparar "<ruta del .env>"\n  node scripts/cloud-run.mjs publicar "<ruta del .env>"\n  node scripts/cloud-run.mjs probar-correo "<ruta del .env>"\n  node scripts/cloud-run.mjs cuentas "<ruta del .env>"'); process.exitCode = 2; }
 } catch (error) { console.error('✖ ' + error.message); process.exitCode = 1; }
