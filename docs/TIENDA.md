@@ -6,8 +6,8 @@ Estado al 28 de noviembre de 2026: **servidor publicado en Cloud Run con la llav
 
 | Pieza | Dónde vive | Qué hace |
 | --- | --- | --- |
-| Sitio | GitHub Pages, generado con `node scripts/build.cjs` | Catálogo, carrito (`carrito.html`), pedido y pago (`pedido.html`), cotización con foto (`cotizar.html`) |
-| Servidor | `server/`, pensado para Google Cloud Run | Lee la hoja, calcula totales, cobra con Clip, guarda pedidos y cotizaciones, avisa por correo |
+| Sitio | GitHub Pages, generado con `node scripts/build.cjs` | Catálogo, carrito (`carrito.html`), pedido y pago (`pedido.html`), estado del pedido (`mi-pedido.html`), cotización con foto (`cotizar.html`) |
+| Servidor | `server/`, pensado para Google Cloud Run | Lee la hoja, calcula totales, cobra con Clip, guarda pedidos y cotizaciones, avisa por correo a ti y al cliente |
 | Hoja de Google | Tu archivo de siempre | `Catalogo`, `Envio` y `Entregas` las editas tú; `Pedidos` y `Cotizaciones` las escribe el servidor |
 
 Mientras `api.baseUrl` esté vacío en `site.config.json`, el sitio se comporta como antes: catálogo de respaldo y WhatsApp.
@@ -21,7 +21,7 @@ node server/dev/demo.mjs
 node scripts/preview-store.cjs
 ```
 
-Abre http://127.0.0.1:4173. Los datos son de ejemplo y el pago es simulado: en el paso de pago eliges el resultado (aprobada, rechazada, verificación del banco, sin respuesta). Al terminar, cierra ambas y ejecuta `node scripts/build.cjs` para dejar el sitio con la configuración real; las pruebas fallan si se te olvida.
+Abre http://127.0.0.1:4173. Los datos son de ejemplo y el pago es simulado: en el paso de pago eliges el resultado (aprobada, rechazada, verificación del banco, sin respuesta). Los correos no se envían: se ven en http://127.0.0.1:8787/dev/correos. Al terminar, cierra ambas y ejecuta `node scripts/build.cjs` para dejar el sitio con la configuración real; las pruebas fallan si se te olvida.
 
 ## Variables de entorno
 
@@ -31,7 +31,7 @@ Todas se explican en `.env.example`. En tu computadora van en `.env` (nunca se s
 | --- | --- | --- | --- |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` o `GOOGLE_SERVICE_ACCOUNT_PATH` | Sí | Sí | Leer y escribir la hoja |
 | `SHEET_ID` | Sí | No | Identificador de la hoja |
-| `ALLOWED_ORIGINS` | Sí en producción | No | `https://aurealidiaflorist.com` |
+| `ALLOWED_ORIGINS` | Sí en producción | No | `https://aurealidiaflorist.com`. La primera dirección de la lista es la que lleva el enlace del pedido en el correo al cliente |
 | `IVA_RATE` | No (0.16) | No | Tasa de IVA |
 | `SHEET_TAB_CATALOGO`, `SHEET_TAB_ENVIO`, `SHEET_TAB_PEDIDOS`, `SHEET_TAB_ENTREGAS`, `SHEET_TAB_COTIZACIONES` | No | No | Nombres de pestañas si los cambias |
 | `CLIP_API_KEY` | Para cobrar | Trátala como secreto | Llave de Clip (también la usa el formulario de tarjeta) |
@@ -66,6 +66,26 @@ Los números son un ejemplo.
 - **Si escribes algo que no se entiende** (por ejemplo «14 feb»), el servidor sigue con las reglas anteriores. Si se reinicia antes de que lo corrijas, el carrito manda a WhatsApp en lugar de cobrar.
 
 La pestaña se crea una sola vez con `node scripts/setup-sheet.mjs --apply "<ruta del .env>"`. Sin `--apply` solo muestra lo que haría. Mientras no exista, o si está vacía, no hay topes.
+
+## Correo al cliente y enlace del pedido
+
+Cuando un pedido queda `pagado`, el cliente recibe **un solo correo** con su número de pedido, arreglos, total con IVA y envío, fecha, horario, quién recibe, tu WhatsApp y un botón «Ver mi pedido». También llega si el pago se confirma más tarde. Usa la misma cuenta de Gmail que tus avisos (`SMTP_USER`), así que **el cliente verá esa dirección como remitente** y sus respuestas llegarán ahí. Si no hay correo configurado, no se envía nada y el pago funciona igual.
+
+El botón abre `mi-pedido.html`, que muestra el estado sin pedir contraseña. El enlace es personal: quien lo tenga puede ver el pedido, por eso la página no enseña teléfono, correo, dirección ni dedicatoria, y de quien recibe solo muestra el primer nombre.
+
+**Tú controlas lo que ve el cliente desde la columna Estado de `Pedidos`:**
+
+| Si escribes (mayúsculas o acentos no importan) | El cliente ve |
+| --- | --- |
+| `preparando` o `en preparación` | En preparación |
+| `listo` | Listo para entregar |
+| `en camino`, `en ruta`, `en reparto` o `enviado` | En camino |
+| `entregado` | Entregado |
+| `cancelado` | Pedido cancelado |
+| `reembolsado` | Reembolsado |
+| Cualquier otra cosa | En proceso (tu texto no se muestra) |
+
+Cambiar el estado no envía otro correo. Si no lo cambias, el cliente sigue viendo «Pago confirmado».
 
 ## Preparativos, una sola vez
 
@@ -127,6 +147,8 @@ Después de cambiar algo en el `.env`, corre otra vez `preparar` y `publicar`.
 | --- | --- | --- |
 | Un pedido está `pendiente` | El cliente no ha pagado | Nada: a la hora pasa a `vencido` |
 | Un pedido está `verificando` | Hubo un intento de cobro y aún no se confirma | Suele resolverse solo. Si lleva más de una hora, recibirás un correo: busca el número de pedido en el panel de Clip |
+| Nota «No se pudo enviar la confirmación al cliente» | El pago está bien, pero su correo no salió (dirección mal escrita o Gmail no respondió) | Escríbele por WhatsApp con su número de pedido. El servidor no lo intenta otra vez |
+| Nota «Confirmación enviada al cliente» | Gmail aceptó el correo | Nada. No la borres: evita que se envíe dos veces |
 | El carrito manda a WhatsApp y no deja pagar | El servidor no entiende `Entregas`, o Clip no está configurado | Revisa la última celda que cambiaste en `Entregas` |
 | Nota «Segundo pago recibido» | Llegaron dos pagos para un pedido | Revisa en Clip y reembolsa uno |
 | El sitio muestra «No pudimos consultar el catálogo vigente» | El servidor no responde o la hoja tiene un dato inválido | Revisa la última celda que editaste; el sitio no vende hasta que se corrija |
@@ -143,7 +165,7 @@ node --test server/tests/
 
 - **Clip en producción.** Con la credencial de prueba ya se verificó un cobro completo el 17 de noviembre (ver «Lo que confirmó la prueba»). Falta un rechazo real del banco con su mensaje, los avisos de Clip (necesitan el servidor publicado) y repetir todo con la credencial de producción.
 - **Drive real.** La subida y `scripts/drive-authorize.mjs` no se han ejecutado contra una cuenta.
-- **Correo real.** No se ha enviado ninguno.
+- **Correo real al cliente.** Se probó con correos simulados; ninguno ha salido por Gmail. Con el primer pedido real, revisa que haya llegado y que no esté en spam.
 - **Imagen de Docker y despliegue en Cloud Run.** No se han construido ni ejecutado. Al desplegar hay que confirmar que el servidor reconoce bien la dirección del visitante para los límites de uso.
 - **Transiciones entre páginas.** Están implementadas con la API de View Transitions del navegador y se comprobó que no rompen la navegación; no se revisaron cuadro por cuadro.
 - **Política de cambios, cancelaciones y reembolsos.** Las condiciones del sitio la dan por pendiente; hay que definirla antes de cobrar.

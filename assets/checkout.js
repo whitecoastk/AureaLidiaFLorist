@@ -249,11 +249,14 @@
       }));
       step(3);
     }
+    // Enlace privado del pedido: la llave va después de «#» y no se envía a ningún servidor.
+    const orderLink=()=>({href:'/mi-pedido.html#'+order.order+'.'+order.key,text:'Ver mi pedido'});
+    // Pedido concretado: lo ya comprado sale del carrito y la siguiente compra empieza desde cero.
+    function done(){if(!order.tracked){order.tracked=true;store.write(order);cart.update([]);analytics?.track('purchase',{request_id:order.order},order.order);}}
     function handle(state){
       if(state.status==='pagado'){
-        clearInterval(polling);closeSecure();
-        if(!order.tracked){order.tracked=true;store.write(order);cart.update([]);analytics?.track('purchase',{request_id:order.order},order.order);}
-        showResult('¡Gracias! Tu pedido está pagado','Tu número de pedido es '+order.order+' por '+money(order.totalCents)+' MXN. Guárdalo: te contactaremos para coordinar la entrega.',[{href:whatsapp('Hola, acabo de pagar el pedido '+order.order+' en la página.'),text:'Avisar por WhatsApp ↗',external:true},{href:'/index.html',text:'Volver al inicio'}]);
+        clearInterval(polling);closeSecure();done();
+        showResult('¡Gracias! Tu pedido está pagado','Tu número de pedido es '+order.order+' por '+money(order.totalCents)+' MXN. '+(state.mailed?'Te enviamos la confirmación por correo; si no la ves, revisa la carpeta de spam. Te contactaremos para coordinar la entrega.':'Guárdalo: te contactaremos para coordinar la entrega.'),[{href:whatsapp('Hola, acabo de pagar el pedido '+order.order+' en la página.'),text:'Avisar por WhatsApp ↗',external:true},orderLink(),{href:'/index.html',text:'Volver al inicio'}]);
         return;
       }
       if(state.status==='requiere_3ds'&&state.url){clearInterval(polling);if(payment.hidden)showPayment();openSecure(state.url);return;}
@@ -264,6 +267,11 @@
         return;
       }
       if(state.status==='verificando'){wait();return;}
+      // Ya pagado y con un estado que escribió la florería (en camino, entregado, reembolsado…): el detalle está en su enlace.
+      if(!['vencido','cancelado','desconocido'].includes(state.status)||state.status==='cancelado'&&order.tracked){
+        clearInterval(polling);closeSecure();done();
+        showResult('Tu pedido '+order.order,'Consulta cómo va tu pedido en su página.',[orderLink(),{href:'/catalogo.html',text:'Explorar arreglos'}]);return;
+      }
       // vencido, cancelado o pedido desconocido: se empieza de nuevo con el carrito intacto.
       clearInterval(polling);closeSecure();store.clear();
       showResult(state.status==='vencido'?'Tu pedido venció':'Este pedido ya no está activo',state.status==='vencido'?'Pasó más de una hora sin completar el pago y no se hizo ningún cobro. Tu carrito sigue guardado.':'No se hizo ningún cobro. Puedes empezar de nuevo desde tu carrito.',[{href:'/carrito.html',text:'Volver al carrito'}]);
@@ -279,7 +287,7 @@
       order=saved;
       const state=await check();
       // Un pedido ya pagado se muestra de nuevo, salvo que el cliente haya armado otro carrito.
-      if(state&&!(state.status==='pagado'&&saved.tracked&&cart.items().length)){
+      if(state&&!(saved.tracked&&cart.items().length)){
         if(state.status==='desconocido'){store.clear();order=null;}
         else{content.hidden=false;handle(state);return;}
       }else if(!state){stop('No pudimos consultar tu pedido '+saved.order+'. Revisa tu conexión y recarga la página.',{href:'/pedido.html',text:'Reintentar'});return;}

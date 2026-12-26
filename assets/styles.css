@@ -256,6 +256,17 @@ h1,h2,h3{letter-spacing:-.035em}
 .secure-dialog iframe{display:block;width:100%;height:min(900px,calc(100dvh - 260px));min-height:360px;border:1px solid var(--line);border-radius:6px;margin:12px 0 16px;background:#fff}
 @media(max-width:520px){.secure-dialog{padding:16px}.clip-card{min-height:260px}}
 
+/* Estado del pedido */
+.my-order h2{font-size:clamp(1.9rem,4vw,2.6rem);margin-bottom:8px}
+.my-order h3{font-size:1.35rem;margin:28px 0 0}
+.my-order .cart-totals{margin:12px 0}
+.my-order .checkout-lines{margin-top:12px}
+.my-order .checkout-lines li{overflow-wrap:anywhere}
+.my-order-private{margin:24px 0 0}
+.my-order-private .inline-link{min-height:44px}
+#my-order-notice p{margin:0}
+#my-order-notice .actions{margin-top:16px}
+
 /* Cotización con foto */
 .hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 #quote-form .reference-preview{margin-top:12px;max-height:280px;width:auto;border-radius:6px;border:1px solid var(--line)}

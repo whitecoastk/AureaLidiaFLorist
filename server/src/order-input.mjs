@@ -2,6 +2,8 @@
 import {HttpError} from './http.mjs';
 import {parseCart} from './pricing.mjs';
 
+// Una sola dirección, sin nombre ni listas. También la usa el correo antes de enviar a un cliente.
+export const EMAIL=/^[^\s@<>"'(),;:\\]+@[^\s@<>"'(),;:\\]+\.[^\s@<>"'(),;:\\.]{2,}$/;
 export const TIME_SLOTS=['09-13','13-17','17-20','flexible'],HORIZON_DAYS=90;
 const FIELDS=['items','zone','expectedTotalCents','name','phone','email','recipient','street','neighborhood','postalCode','date','time','dedication','notes','accepted'];
 const CONTROL=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
@@ -45,7 +47,7 @@ export function parseOrder(input,{today}){
   if(!Number.isInteger(input.expectedTotalCents)||input.expectedTotalCents<=0)fail('expectedTotalCents');
   const name=single(input.name,'name',2,100),phoneNumber=phone(input.phone);
   const email=single(input.email,'email',5,254).toLowerCase();
-  if(!/^[^\s@<>"'(),;:\\]+@[^\s@<>"'(),;:\\]+\.[^\s@<>"'(),;:\\.]{2,}$/.test(email))fail('email');
+  if(!EMAIL.test(email))fail('email');
   const recipient=single(input.recipient,'recipient',2,100),street=single(input.street,'street',5,150),neighborhood=single(input.neighborhood,'neighborhood',2,100);
   if(typeof input.postalCode!=='string'||!/^\d{5}$/.test(input.postalCode))fail('postalCode');
   const deliveryDate=date(input.date,today);

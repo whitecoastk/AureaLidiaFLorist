@@ -50,7 +50,11 @@ export async function buildRoutes(env){
     if(!gids.has(tab))gids.set(tab,(await sheets.meta()).find(sheet=>sheet.title===tab)?.sheetId??null);
     return gids.get(tab)===null?'':'https://docs.google.com/spreadsheets/d/'+env.sheetId+'/edit#gid='+gids.get(tab)+'&range=A'+row;
   };
-  const mailer=env.mail?createMailer(env.mail):{async send({subject}){if(env.fixture)console.log('[correo de ejemplo] '+subject);else throw Error('Correo no configurado.');}};
+  let mailer;
+  if(env.fixture){
+    mailer=(await import('../dev/demo-mailer.mjs')).createDemoMailer();
+    routes.push(...mailer.routes);
+  }else mailer=createMailer(env.mail||{});
 
   // Cotizaciones con foto.
   const files=[];
@@ -63,7 +67,7 @@ export async function buildRoutes(env){
     routes.push(...cotizacionesRoutes({quotes}));
   }else routes.push(...cotizacionesDisabledRoutes());
 
-  if(!env.checkout)return {routes:[...routes,...pedidosDisabledRoutes()],files};
+  if(!env.checkout)return {routes:[...routes,...pedidosDisabledRoutes()],files,mails:mailer.mails};
 
   let clip,fakeClip=null;
   if(env.fixture){
@@ -74,9 +78,9 @@ export async function buildRoutes(env){
   }else clip=createClip(env.clip);
 
   const store=createOrdersStore({sheets,tab:env.tabs.pedidos}),deliveries=createDeliveries({catalog,store});
-  const orders=createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate:env.ivaRate,appSecret:env.appSecret,publicApiUrl:env.publicApiUrl,sheetLink:rowLink(env.tabs.pedidos),log});
+  const orders=createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate:env.ivaRate,appSecret:env.appSecret,publicApiUrl:env.publicApiUrl,siteUrl:env.siteUrl,sheetLink:rowLink(env.tabs.pedidos),log});
   routes.push(...pedidosRoutes({orders,deliveries,core,clipKey:env.fixture?'demo':env.clip.apiKey,tasksSecret:env.tasksSecret}));
-  return {routes,fakeClip,orders,files};
+  return {routes,fakeClip,orders,files,mails:mailer.mails};
 }
 
 // En Cloud Run el último valor de X-Forwarded-For lo agrega la infraestructura de Google; los anteriores los controla el cliente.

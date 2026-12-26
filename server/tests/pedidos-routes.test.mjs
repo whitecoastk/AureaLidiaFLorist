@@ -32,7 +32,7 @@ test('recorrido completo por HTTP: crear, pagar y consultar',async()=>{
   assert.equal(created.status,201);assert.match(created.data.order,/^AL-\d{6}-[A-Z2-9]{4}$/);assert.match(created.data.key,/^[a-f0-9]{64}$/);assert.equal(created.data.totalCents,158968);assert.equal(created.data.clipKey,'demo');
   const {order:id,key}=created.data;
   const paid=await call('/api/pedidos/pago',{order:id,key,token:'tok_aprobada'});
-  assert.equal(paid.status,200);assert.deepEqual(paid.data,{status:'pagado',order:id,totalCents:158968});
+  assert.equal(paid.status,200);assert.deepEqual(paid.data,{status:'pagado',order:id,totalCents:158968,mailed:true});
   assert.equal((await call('/api/pedidos/estado',{order:id,key})).data.status,'pagado');
 });
 test('datos inválidos nombran el campo; total distinto devuelve la cotización vigente',async()=>{
@@ -119,4 +119,23 @@ test('GET /api/entregas informa los días disponibles y el rechazo por fecha nom
   const closed=Object.keys(free.data.closed).find(day=>free.data.closed[day]==='cerrado');
   const response=await call('/api/pedidos',order({date:closed}));
   assert.equal(response.status,400);assert.equal(response.data.code,'date');assert.equal(response.data.delivery.reason,'cerrado');assert.ok(response.data.delivery.next>closed);
+});
+test('POST /api/pedidos/ver muestra el pedido solo con su llave, y el correo de ejemplo trae ese enlace',async()=>{
+  const {call,mails}=await setup();
+  const {data}=await call('/api/pedidos',order());
+  await call('/api/pedidos/pago',{order:data.order,key:data.key,token:'tok_aprobada'});
+  const seen=await call('/api/pedidos/ver',{order:data.order,key:data.key});
+  assert.equal(seen.status,200);assert.equal(seen.data.label,'Pago confirmado');assert.equal(seen.data.items[0].quantity,2);assert.equal(seen.data.address,undefined);
+  assert.equal((await call('/api/pedidos/ver',{order:data.order,key:'0'.repeat(64)})).status,403);
+  assert.equal((await call('/api/pedidos/ver',{order:data.order,key:data.key,extra:1})).status,400);
+  assert.equal((await call('/api/pedidos/ver?order='+data.order+'&key='+data.key,undefined,{method:'GET'})).status,405);
+  // La dirección del sitio sale del primer origen permitido: no hace falta otra variable.
+  const customer=mails.find(mail=>mail.to==='ana@example.com');
+  assert.ok(customer.text.includes('http://127.0.0.1:4173/mi-pedido.html#'+data.order+'.'+data.key));
+});
+test('la bandeja de correos de ejemplo solo existe con datos de ejemplo y escapa su contenido',async()=>{
+  const {routes,call}=await setup();
+  await call('/api/pedidos',order({name:'<b>Ana</b> López'})).then(({data})=>call('/api/pedidos/pago',{order:data.order,key:data.key,token:'tok_aprobada'}));
+  const page=await routes.find(route=>route.path==='/dev/correos').handler(new Request('http://api.test/dev/correos'));
+  const html=await page.text();assert.match(html,/ana@example\.com/);assert.ok(!html.includes('<b>Ana</b>'));
 });

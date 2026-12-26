@@ -72,6 +72,8 @@ export function loadEnv(source=process.env,{readFile=path=>fs.readFileSync(path,
   if(!Number.isInteger(quotesDailyLimit)||quotesDailyLimit<1||quotesDailyLimit>500)throw Error('QUOTES_DAILY_LIMIT debe ser un entero entre 1 y 500.');
 
   return {
+    // Dirección del sitio para los enlaces de los correos: el primer origen permitido.
+    siteUrl:allowedOrigins[0]||'',
     port,ivaRate,allowedOrigins,sheetId,credentials,fixture,
     drive,quotesDailyLimit,quotes:fixture||Boolean(drive),
     appSecret,clip,publicApiUrl,tasksSecret,mail,checkout:Boolean(appSecret)&&(fixture||Boolean(clip)),

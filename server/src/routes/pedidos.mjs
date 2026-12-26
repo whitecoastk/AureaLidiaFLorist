@@ -25,6 +25,8 @@ export function pedidosRoutes({orders,deliveries,core,clipKey,tasksSecret='',now
       return json(200,await orders.pay({order,key,token,prevention,ip:ctx?.ip||''}));
     }},
     {method:'POST',path:'/api/pedidos/estado',limiter:hourly(900),handler:async request=>json(200,await orders.status(exact(await readJson(request,2048),['order','key'])))},
+    // Página del enlace privado (mi-pedido.html).
+    {method:'POST',path:'/api/pedidos/ver',limiter:hourly(120),handler:async request=>json(200,await orders.view(exact(await readJson(request,2048),['order','key'])))},
     {method:'POST',path:'/api/pedidos/cancelar',limiter:hourly(20),handler:async request=>json(200,await orders.cancel(exact(await readJson(request,2048),['order','key'])))},
     // Aviso de Clip (servidor a servidor). La prueba HMAC va en la URL que nosotros mismos generamos por pedido.
     {method:'POST',path:'/api/clip/aviso',limiter:hourly(600),handler:async request=>{
@@ -46,5 +48,5 @@ export function pedidosRoutes({orders,deliveries,core,clipKey,tasksSecret='',now
 // Sin pago en línea configurado, las rutas existen pero lo dicen con claridad.
 export function pedidosDisabledRoutes(){
   const handler=()=>json(503,{error:'El pago en línea no está disponible.'});
-  return ['/api/pedidos','/api/pedidos/pago','/api/pedidos/estado','/api/pedidos/cancelar'].map(path=>({method:'POST',path,handler}));
+  return ['/api/pedidos','/api/pedidos/pago','/api/pedidos/estado','/api/pedidos/ver','/api/pedidos/cancelar'].map(path=>({method:'POST',path,handler}));
 }

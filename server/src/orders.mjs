@@ -8,6 +8,8 @@ import {ClipError} from './clip.mjs';
 import {quote} from './pricing.mjs';
 import {stamp} from './orders-store.mjs';
 import {parseDay} from './deliveries.mjs';
+import {publicOrder,publicStatus} from './order-view.mjs';
+import {customerMail} from './customer-mail.mjs';
 
 const EXPIRY_MS=60*60000,SWEEP_EVERY_MS=5*60000;
 const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -15,6 +17,7 @@ const ORDER_ID=/^AL-\d{6}-[A-HJ-NP-Z2-9]{4}$/,PAYMENT_ID=/^[A-Za-z0-9-]{8,64}$/,
 const REVIEW_NOTE='[sistema] Revisar en el panel de Clip: hubo un intento de cobro sin respuesta.';
 const unconfirmedNote=paymentId=>'[sistema] Revisar en el panel de Clip: el pago '+paymentId+' sigue sin confirmarse.';
 const mismatchNote=paymentId=>'[sistema] El pago '+paymentId+' no coincide con el pedido; revisar en Clip.';
+const CONFIRMED_NOTE='[sistema] Confirmación enviada al cliente.',UNCONFIRMED_NOTE='[sistema] No se pudo enviar la confirmación al cliente.';
 const SESSION=/^[A-Za-z0-9._:-]{1,200}$/,CONTROL=/[\u0000-\u001F\u007F]/;
 
 // Datos opcionales para el análisis de fraude de Clip. Si no tienen la forma esperada se omiten, sin impedir el pago.
@@ -43,7 +46,7 @@ function rejection(code){
   return 'Tu banco rechazó el pago. Intenta con otra tarjeta o comunícate con tu banco.';
 }
 
-export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,appSecret,publicApiUrl='',sheetLink=async()=>'',now=Date.now,random=crypto.randomInt,log=()=>{}}){
+export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,appSecret,publicApiUrl='',siteUrl='',sheetLink=async()=>'',now=Date.now,random=crypto.randomInt,log=()=>{}}){
   const locks=new Map();
   let lastSweep=-Infinity;
   const money=cents=>core.money(cents/100)+' MXN';
@@ -56,11 +59,12 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     tail.then(()=>{if(locks.get(id)===tail)locks.delete(id);});
     return run;
   }
-  const result=(order,status,extra={})=>({status,order:order.id,totalCents:order.totalCents,...extra});
+  // mailed: el cliente ya tiene la confirmación en su correo.
+  const result=(order,status,extra={})=>({status,order:order.id,totalCents:order.totalCents,...(status==='pagado'&&order.notes.includes(CONFIRMED_NOTE)?{mailed:true}:{}),...extra});
   const patch=(order,changes)=>store.patch(order.id,{...changes,updatedAt:now()});
   const withNote=(order,text)=>order.notes.includes(text)?order.notes:((order.notes?order.notes+' | ':'')+text).slice(0,1000);
-  async function mail(order,subject,text){
-    try{await mailer.send({subject,text});return true;}
+  async function mail(order,subject,text,extra={}){
+    try{await mailer.send({subject,text,...extra});return true;}
     catch(error){log(error);return false;}
   }
   function authorize(id,key){
@@ -72,12 +76,16 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     if(!order)throw new HttpError(404,'No encontramos ese pedido.');
     return order;
   }
+  // Ya se registró como pagado, aunque después el propietario haya escrito otro estado en la hoja.
+  const wasPaid=order=>order.status==='pagado'||(!['pendiente','verificando'].includes(order.status)&&Boolean(order.paymentId)&&(Boolean(order.receipt)||[CONFIRMED_NOTE,UNCONFIRMED_NOTE].some(note=>order.notes.includes(note))));
+  // Enlace privado del pedido. La llave va después de «#»: el navegador no la envía a ningún servidor.
+  const orderLink=id=>siteUrl?siteUrl+'/mi-pedido.html#'+id+'.'+orderKey(id,appSecret):'';
   const expired=order=>order.createdAt===null||now()-order.createdAt>EXPIRY_MS;
 
   async function markPaid(order,payment){
     const paidOrder=await patch(order,{status:'pagado',paymentId:payment.id,receipt:payment.receipt});
     const link=await sheetLink(paidOrder.row).catch(()=>'');
-    const sent=await mail(paidOrder,'Pedido pagado '+paidOrder.id+' · '+money(paidOrder.totalCents),[
+    const owner=mail(paidOrder,'Pedido pagado '+paidOrder.id+' · '+money(paidOrder.totalCents),[
       'Se pagó un pedido en la tienda.','',
       'Pedido: '+paidOrder.id,'Total: '+money(paidOrder.totalCents)+' (envío '+(paidOrder.shippingCents?money(paidOrder.shippingCents):'sin costo')+')',
       'Productos: '+paidOrder.products,'',
@@ -86,8 +94,21 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
       'Cliente: '+paidOrder.name+' · '+paidOrder.phone+' · '+paidOrder.email,'Recibo de Clip: '+(payment.receipt||'sin número'),
       ...(link?['','Fila en la hoja: '+link]:[]),
     ].join('\n'));
-    if(!sent)await patch(paidOrder,{notes:withNote(paidOrder,'[sistema] No se pudo enviar el correo de aviso.')});
-    return result(paidOrder,'pagado');
+    // Los dos correos son independientes: si uno falla, el otro y el pago siguen igual. Al cliente se le escribe una sola vez.
+    const told=[CONFIRMED_NOTE,UNCONFIRMED_NOTE].some(note=>paidOrder.notes.includes(note));
+    const [sent,confirmed]=await Promise.all([owner,told?null:confirm(paidOrder)]);
+    let notes=paidOrder.notes;
+    if(!sent)notes=withNote({notes},'[sistema] No se pudo enviar el correo de aviso.');
+    if(confirmed!==null)notes=withNote({notes},confirmed?CONFIRMED_NOTE:UNCONFIRMED_NOTE);
+    // El pago ya quedó registrado: si la nota no se puede escribir, no se le muestra un error a quien acaba de pagar.
+    if(notes!==paidOrder.notes)await patch(paidOrder,{notes}).catch(log);
+    return result({...paidOrder,notes},'pagado');
+  }
+  async function confirm(order){
+    try{
+      const {subject,text,html}=customerMail(order,{core,ivaRate,link:orderLink(order.id)});
+      return await mail(order,subject,text,{html,to:order.email});
+    }catch(error){log(error);return false;}
   }
 
   // ¿Este pago de Clip corresponde al pedido? Moneda e importe siempre. La referencia liga un pago que llega por aviso;
@@ -101,7 +122,7 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     catch(error){
       if(!(error instanceof ClipError))throw error;
       if(error.kind!=='not_found'&&error.kind!=='unknown')log(error);
-      return result(order,order.status);
+      return result(order,publicStatus(order.status));
     }
     if(!confirms(order,payment,own)){
       // Un pago que no corresponde a este pedido nunca lo modifica. Si era el nuestro, algo anda mal: se marca para revisión.
@@ -109,20 +130,20 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
         const text=mismatchNote(paymentId);
         if(!order.notes.includes(text)){const noted=await patch(order,{notes:withNote(order,text)});await mail(noted,'Revisar pedido '+order.id,'El pago '+paymentId+' no coincide en importe o referencia con el pedido '+order.id+'. Revísalo en el panel de Clip.');}
       }
-      return result(order,order.status);
+      return result(order,publicStatus(order.status));
     }
     if(payment.status==='approved'){
-      if(order.status==='pagado'){
+      if(wasPaid(order)){
         if(order.paymentId&&order.paymentId!==payment.id){
           const text='[sistema] Segundo pago recibido '+payment.id+'; revisar reembolso en Clip.';
           if(!order.notes.includes(text)){const noted=await patch(order,{notes:withNote(order,text)});await mail(noted,'Segundo pago en pedido '+order.id,'El pedido '+order.id+' ya estaba pagado y llegó otro pago aprobado ('+payment.id+'). Revisa en el panel de Clip si corresponde un reembolso.');}
         }
-        return result(order,'pagado');
+        return result(order,publicStatus(order.status));
       }
       // Un pago aprobado que corresponde al pedido siempre gana, aunque el pedido ya figurara vencido o cancelado.
       return markPaid(order,payment);
     }
-    if(order.status!=='verificando'||(order.paymentId&&order.paymentId!==payment.id))return result(order,order.status);
+    if(order.status!=='verificando'||(order.paymentId&&order.paymentId!==payment.id))return result(order,publicStatus(order.status));
     if(payment.status==='rejected'||payment.status==='cancelled'){
       const pending=await patch(order,{status:'pendiente',paymentId:''});
       return result(pending,'rechazado',{message:rejection(payment.code)});
@@ -160,7 +181,7 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     return withLock(id,async()=>{
       let order=await load(id);
       if(order.status==='verificando')return order.paymentId?resolve(order,order.paymentId,{own:true}):result(order,'verificando');
-      if(order.status!=='pendiente')return result(order,order.status);
+      if(order.status!=='pendiente')return result(order,publicStatus(order.status));
       if(expired(order))return result(await patch(order,{status:'vencido'}),'vencido');
       // Se marca antes de cobrar: aparta el lugar de ese día y, si la respuesta de Clip se pierde, el pedido no admite un segundo cobro.
       // Un candado por día evita que dos pagos simultáneos tomen el último lugar.
@@ -197,8 +218,14 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
       const order=await load(id);
       if(order.status==='verificando'&&order.paymentId)return resolve(order,order.paymentId,{own:true});
       if(order.status==='pendiente'&&expired(order))return result(await patch(order,{status:'vencido'}),'vencido');
-      return result(order,order.status);
+      return result(order,publicStatus(order.status));
     });
+  }
+
+  // Lo que muestra la página del enlace privado. Primero se resuelve lo pendiente, igual que al consultar el estado.
+  async function view({order:id,key}){
+    await status({order:id,key});
+    return publicOrder(await load(id));
   }
 
   async function cancel({order:id,key}){
@@ -206,7 +233,7 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     return withLock(id,async()=>{
       const order=await load(id);
       if(order.status==='verificando')throw new HttpError(409,'Estamos verificando tu pago; no se puede cancelar ahora.');
-      if(order.status!=='pendiente')return result(order,order.status);
+      if(order.status!=='pendiente')return result(order,publicStatus(order.status));
       return result(await patch(order,{status:'cancelado'}),'cancelado');
     });
   }
@@ -253,5 +280,5 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     }
   }
 
-  return {create,pay,status,cancel,notify,checkNotice,sweep};
+  return {create,pay,status,view,cancel,notify,checkNotice,sweep};
 }

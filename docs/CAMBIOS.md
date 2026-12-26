@@ -1,5 +1,13 @@
 # Cambios y verificación — versión comercial local
 
+## Correo de confirmación al cliente y enlace del pedido (25 de diciembre de 2026)
+
+- Al quedar `pagado`, el cliente recibe un correo con el resumen y un enlace a `mi-pedido.html`. Sale una sola vez, también si el pago lo confirma después un aviso de Clip o la limpieza. Si falla, se anota en el pedido y no afecta el cobro ni el aviso al propietario.
+- El enlace usa la llave privada que ya tenía cada pedido, después de `#`: no llega a ningún servidor ni a los registros, y la página la quita de la barra al cargar. Se recuerda solo en esa pestaña.
+- Los estados que escribe el propietario en la hoja se traducen a textos fijos. Se corrigió que un aviso repetido de Clip pudiera regresar a `pagado` un pedido ya entregado o cancelado, y que la página de pedido dijera «no se hizo ningún cobro» en esos casos.
+- Demostración: los correos simulados se ven en `/dev/correos`; `SITE_PORT` cambia el puerto del sitio.
+- Cambio local, sin publicar. No se ha enviado ningún correo real.
+
 ## Orden inicial aleatorio del catálogo
 
 El selector inicia en Aleatorio. Se mezcla el catálogo una vez por apertura, conservando ese orden al filtrar, cargar más o volver desde orden por precio. Se mantienen Nombre, Precio: menor a mayor y Precio: mayor a menor. Si sessionStorage está disponible, se recuerda solo el primer ID por ocasión en esa pestaña para evitar que vuelva a encabezar la siguiente apertura cuando haya alternativas; sin almacenamiento, la mezcla funciona igualmente. No se guardan datos del cliente ni se cambia el catálogo fuente.
