@@ -8,8 +8,8 @@ if(!Number.isFinite(ivaRate)||ivaRate<0||ivaRate>0.5)throw Error('pricing.ivaRat
 // SITE_API_BASE_URL permite una vista local contra un servidor de pruebas sin tocar site.config.json.
 // Las pruebas fallan si se deja generado un sitio con una dirección distinta a la configurada.
 const apiBaseUrl=core.apiBaseUrl(process.env.SITE_API_BASE_URL??config.api?.baseUrl);
-// Cuentas de clientes, apagadas salvo que site.config.json diga lo contrario. SITE_ACCOUNTS=demo las enciende en la vista local con Google simulado.
-const accounts=process.env.SITE_ACCOUNTS==='demo'?{googleClientId:'demo'}:config.accounts?.enabled?{googleClientId:config.accounts.googleClientId||''}:null;
+// Cuentas de clientes, apagadas salvo que site.config.json diga lo contrario. SITE_ACCOUNTS las enciende en la vista local: «demo» con Google simulado, «codigo» solo con código por correo.
+const accounts=process.env.SITE_ACCOUNTS==='demo'?{googleClientId:'demo'}:process.env.SITE_ACCOUNTS==='codigo'?{googleClientId:''}:config.accounts?.enabled?{googleClientId:config.accounts.googleClientId||''}:null;
 if(![undefined,true,false].includes(config.accounts?.enabled))throw Error('accounts.enabled debe ser true o false.');
 if(accounts&&!apiBaseUrl)throw Error('accounts.enabled necesita el servidor de la tienda en api.baseUrl.');
 if(accounts?.googleClientId&&accounts.googleClientId!=='demo'&&!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(accounts.googleClientId))throw Error('accounts.googleClientId no es un ID de cliente web de Google.');

@@ -5,6 +5,7 @@
 - La vista local servía los archivos del proyecto. Generar el sitio, o intentar abrir una segunda vista, borraba `cuenta.html` y dejaba la vista abierta apuntando al servidor real. Ahora usa su propia copia en `artifacts/`, que Git ignora.
 - Si el puerto ya está en uso, la vista y el servidor lo dicen en una frase en lugar de mostrar un error técnico.
 - La prueba «Copia para Function Editor…» fallaba en Windows por los saltos de línea, con el mismo contenido. Ahora compara el contenido.
+- Nuevo `node server/dev/cuentas-reales.mjs "<ruta del .env>"`: prueba las cuentas en esta computadora con Gmail y Firestore reales, con pedidos y pagos apagados. Falta que el propietario la use por primera vez.
 - El propietario publicó el servidor con las cuentas encendidas, creó la base de datos y envió el correo de prueba. **El sitio sigue sin publicarse:** hasta entonces el enlace del correo de confirmación lleva a «Página no encontrada».
 
 ## Cuentas de clientes opcionales, apagadas (25 de diciembre de 2026)

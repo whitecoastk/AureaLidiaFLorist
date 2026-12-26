@@ -28,6 +28,16 @@ Abre http://127.0.0.1:4173 y entra en «Mi cuenta». Los códigos no se envían:
 
 La demostración usa su propia copia del sitio, así que puedes correr las demás órdenes de esta guía con ella abierta. Si una de las dos dice que ya está abierta o que el puerto está en uso, es que sigue corriendo en otra terminal: úsala ahí o ciérrala antes de abrir otra.
 
+## Probarlas con un correo de verdad, antes de publicarlas
+
+Cuando ya hiciste el paso 1 (base de datos) y tu `.env` tiene el correo de la tienda, puedes probarlas tú sin que las vea nadie más:
+
+```powershell
+node server/dev/cuentas-reales.mjs "<ruta del .env>"
+```
+
+Cuando diga «Vista local», abre http://127.0.0.1:4174/cuenta.html y entra con tu correo. Aquí todo es real: el código llega por correo y la cuenta se guarda en la base de datos de la tienda. Los pedidos y los pagos están apagados, así que la prueba no puede crear un pedido ni un cobro. El botón de Google no aparece. Solo funciona en esta computadora y puede estar abierta junto con la demostración. Al terminar, elimina la cuenta de prueba desde «Eliminar mi cuenta» y cierra con Ctrl+C.
+
 ## Lo que tienes que decidir antes
 
 1. **Desde qué correo salen los códigos.** El cliente ve esa dirección. Con tu Gmail funciona, pero uno de tu dominio, como `pedidos@aurealidiaflorist.com`, da más confianza y es menos probable que acabe en spam.
