@@ -25,7 +25,9 @@ import {compressImage} from './image.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const require=createRequire(import.meta.url);
-const log=error=>console.error(JSON.stringify({error:error?.message||'error'}));
+// El servidor de correo puede repetir la dirección del cliente en su error: se oculta antes de registrarlo.
+export const errorLine=error=>JSON.stringify({error:String(error?.message||'error').replace(/[^\s@<>"']+@[^\s@<>"']+/g,'[correo]')});
+const log=error=>console.error(errorLine(error));
 
 export async function buildRoutes(env){
   const core=require('../../assets/core.js'),{convert}=require('../../assets/sheet.js');
