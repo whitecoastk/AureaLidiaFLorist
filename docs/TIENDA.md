@@ -21,7 +21,7 @@ node server/dev/demo.mjs
 node scripts/preview-store.cjs
 ```
 
-Abre http://127.0.0.1:4173. Los datos son de ejemplo y el pago es simulado: en el paso de pago eliges el resultado (aprobada, rechazada, verificación del banco, sin respuesta). Los correos no se envían: se ven en http://127.0.0.1:8787/dev/correos. Con `--cuentas` al final de las dos órdenes también se ven las cuentas de clientes. Al terminar, cierra ambas y ejecuta `node scripts/build.cjs` para dejar el sitio con la configuración real; las pruebas fallan si se te olvida.
+Abre http://127.0.0.1:4173. Los datos son de ejemplo y el pago es simulado: en el paso de pago eliges el resultado (aprobada, rechazada, verificación del banco, sin respuesta). Los correos no se envían: se ven en http://127.0.0.1:8787/dev/correos. Con `--cuentas` al final de las dos órdenes también se ven las cuentas de clientes. Al terminar, cierra ambas con Ctrl+C. La vista usa su propia copia (`artifacts/vista-4173`), así que no cambia los archivos del proyecto; si editas el sitio, ciérrala y ábrela de nuevo para ver el cambio.
 
 ## Variables de entorno
 

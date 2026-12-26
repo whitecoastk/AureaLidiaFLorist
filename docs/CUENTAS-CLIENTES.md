@@ -24,11 +24,9 @@ node server/dev/demo.mjs --cuentas
 node scripts/preview-store.cjs --cuentas
 ```
 
-Abre http://127.0.0.1:4173 y entra en «Mi cuenta». Los códigos no se envían: aparecen en http://127.0.0.1:8787/dev/correos. El botón de Google es simulado y todo se borra al cerrar. Al terminar, cierra ambas y deja el sitio como estaba:
+Abre http://127.0.0.1:4173 y entra en «Mi cuenta». Los códigos no se envían: aparecen en http://127.0.0.1:8787/dev/correos. El botón de Google es simulado y todo se borra al cerrar. Al terminar, cierra ambas con Ctrl+C.
 
-```powershell
-node scripts/build.cjs
-```
+La demostración usa su propia copia del sitio, así que puedes correr las demás órdenes de esta guía con ella abierta. Si una de las dos dice que ya está abierta o que el puerto está en uso, es que sigue corriendo en otra terminal: úsala ahí o ciérrala antes de abrir otra.
 
 ## Lo que tienes que decidir antes
 
@@ -39,6 +37,10 @@ node scripts/build.cjs
 ## Encenderlas
 
 El orden importa: primero el servidor y al final el sitio. Así nadie ve «Mi cuenta» antes de que funcione.
+
+**No dejes pasar tiempo entre el paso 4 y publicar el sitio.** Desde que publicas el servidor, quien compra recibe un correo con un botón a `mi-pedido.html`. Si esa página todavía no está publicada en aurealidiaflorist.com, el botón lleva a «Página no encontrada».
+
+En las órdenes, cambia `<ruta del .env>` por la ruta completa de tu archivo, sin los signos `<` y `>`.
 
 ### 1. Base de datos
 

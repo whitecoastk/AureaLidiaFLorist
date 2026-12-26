@@ -132,6 +132,7 @@ export async function start(){
   const app=createApp({routes,allowedOrigins:env.allowedOrigins,log});
   const server=http.createServer(nodeHandler(app));
   server.requestTimeout=30000;server.headersTimeout=15000;
+  server.on('error',error=>{console.error(error.code==='EADDRINUSE'?`El puerto ${env.port} ya está en uso: quizá el servidor ya está abierto en otra ventana. Úsalo ahí o ciérralo con Ctrl+C antes de abrir otro.`:error.message);process.exit(1);});
   server.listen(env.port,()=>console.log('Servidor Áurea Lidia en puerto '+env.port+(env.fixture?' (datos de ejemplo)':'')+(env.checkout?' · pago en línea activo':' · sin pago en línea')));
 }
 

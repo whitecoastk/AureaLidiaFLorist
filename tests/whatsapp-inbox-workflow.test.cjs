@@ -9,8 +9,10 @@ test('Workflow de bandeja es manual, no envía mensajes ni contiene claves y man
   assert.equal(run([]).length,0);const result=run([{id:'fixture-1'},{id:'fixture-2'}]);assert.equal(result[0].json.ids.join(','),'fixture-1,fixture-2');assert.equal(result[0].json.count,2);
 });
 test('Copia para Function Editor conserva exactamente el handler y entrada probados',()=>{
-  const handler=fs.readFileSync('supabase/functions/whatsapp-webhook/handler.mjs','utf8').replace(/^export /gm,'');
-  const entry=fs.readFileSync('supabase/functions/whatsapp-webhook/index.ts','utf8').replace(/^import .*\r?\n/m,'');
-  const generated=fs.readFileSync('docs/generated/whatsapp-webhook-dashboard.ts','utf8');
+  // Git puede guardar cada archivo con saltos de línea de Windows o de Linux: se compara el contenido, no el salto.
+  const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r\n','\n');
+  const handler=read('supabase/functions/whatsapp-webhook/handler.mjs').replace(/^export /gm,'');
+  const entry=read('supabase/functions/whatsapp-webhook/index.ts').replace(/^import .*\n/m,'');
+  const generated=read('docs/generated/whatsapp-webhook-dashboard.ts');
   assert.ok(generated.endsWith(handler+'\n'+entry),'Regenerar con node scripts/package-whatsapp-webhook.cjs');
 });
