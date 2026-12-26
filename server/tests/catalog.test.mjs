@@ -98,3 +98,10 @@ test('fuente de ejemplo: 20 arreglos, 16 zonas, 14 comprables',async()=>{
   assert.equal(body.products.filter(p=>p.buyable).length,14);
   assert.equal(body.products.filter(p=>p.availability==='unavailable').length,3);
 });
+test('si las reglas de entrega no se pudieron leer, el catálogo se muestra pero no ofrece pago en línea',async()=>{
+  const {state}=setup();
+  const sheets={readTable:async()=>table(state.catalogRows),readRows:async tab=>tab==='Entregas'?[['Fecha','Máximo de pedidos','Hora límite'],['14 feb',0]]:shipping};
+  const catalog=createCatalog({sheets,tabs:{...tabs,entregas:'Entregas'},previous,convert});
+  const response=await catalogRoute({catalog,ivaRate:0.16,core,checkout:true})(),data=await response.json();
+  assert.equal(response.status,200);assert.equal(data.checkout,false);assert.equal(data.stale,false);assert.equal(data.products.find(p=>p.id==='1').buyable,true);
+});

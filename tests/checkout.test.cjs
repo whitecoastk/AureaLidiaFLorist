@@ -73,3 +73,15 @@ test('aviso de privacidad y condiciones describen la compra en línea y el papel
   assert.match(privacy,/prevenir fraudes/);assert.match(privacy,/dirección IP/);
   assert.match(terms,/Compras en línea/);assert.match(terms,/incluye IVA/);assert.doesNotMatch(terms,/Esta web no procesa pagos/);
 });
+test('la página de pedido explica por qué un día no se puede elegir y propone el siguiente libre',()=>{
+  const view={today:'2027-02-08',last:'2027-05-09',todayTimes:['17-20','flexible'],closed:{'2027-02-14':'lleno','2027-02-15':'cerrado','2027-05-09':'cerrado'}};
+  const problem=(date,time='13-17')=>core.deliveryProblem(view,{date,time});
+  assert.deepEqual(problem('2027-02-14'),{field:'date',text:'Ese día ya no recibe más pedidos. El siguiente día disponible es el martes 16 de febrero.'});
+  assert.equal(problem('2027-02-16'),null);
+  assert.deepEqual(problem('2027-02-08'),{field:'time',text:'Ese horario ya empezó. Elige otro o cambia la fecha.'});
+  assert.equal(problem('2027-02-08','17-20'),null);assert.equal(problem('2027-02-08',''),null);
+  // Sin más días libres se ofrece WhatsApp en lugar de una fecha inventada.
+  assert.match(problem('2027-05-09').text,/^Ese día no hacemos entregas\..*WhatsApp/);
+  // Si el servidor no informó los días, la página no bloquea nada: el servidor valida al enviar.
+  assert.equal(core.deliveryProblem(null,{date:'2027-02-14',time:'13-17'}),null);
+});

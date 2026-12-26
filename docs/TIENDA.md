@@ -8,7 +8,7 @@ Estado al 28 de noviembre de 2026: **servidor publicado en Cloud Run con la llav
 | --- | --- | --- |
 | Sitio | GitHub Pages, generado con `node scripts/build.cjs` | Catálogo, carrito (`carrito.html`), pedido y pago (`pedido.html`), cotización con foto (`cotizar.html`) |
 | Servidor | `server/`, pensado para Google Cloud Run | Lee la hoja, calcula totales, cobra con Clip, guarda pedidos y cotizaciones, avisa por correo |
-| Hoja de Google | Tu archivo de siempre | `Catalogo` y `Envio` las editas tú; `Pedidos` y `Cotizaciones` las escribe el servidor |
+| Hoja de Google | Tu archivo de siempre | `Catalogo`, `Envio` y `Entregas` las editas tú; `Pedidos` y `Cotizaciones` las escribe el servidor |
 
 Mientras `api.baseUrl` esté vacío en `site.config.json`, el sitio se comporta como antes: catálogo de respaldo y WhatsApp.
 
@@ -33,7 +33,7 @@ Todas se explican en `.env.example`. En tu computadora van en `.env` (nunca se s
 | `SHEET_ID` | Sí | No | Identificador de la hoja |
 | `ALLOWED_ORIGINS` | Sí en producción | No | `https://aurealidiaflorist.com` |
 | `IVA_RATE` | No (0.16) | No | Tasa de IVA |
-| `SHEET_TAB_CATALOGO`, `SHEET_TAB_ENVIO`, `SHEET_TAB_PEDIDOS`, `SHEET_TAB_COTIZACIONES` | No | No | Nombres de pestañas si los cambias |
+| `SHEET_TAB_CATALOGO`, `SHEET_TAB_ENVIO`, `SHEET_TAB_PEDIDOS`, `SHEET_TAB_ENTREGAS`, `SHEET_TAB_COTIZACIONES` | No | No | Nombres de pestañas si los cambias |
 | `CLIP_API_KEY` | Para cobrar | Trátala como secreto | Llave de Clip (también la usa el formulario de tarjeta) |
 | `CLIP_API_SECRET` | Recomendada | Sí | Clave secreta de Clip, para consultar pagos |
 | `APP_SECRET` | Para cobrar | Sí | Firma de llaves de pedido y avisos (32+ caracteres) |
@@ -44,6 +44,28 @@ Todas se explican en `.env.example`. En tu computadora van en `.env` (nunca se s
 | `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL` | Para avisos | `SMTP_PASS` | Correo de aviso por Gmail |
 
 Qué se activa con qué: el **pago** con `CLIP_API_KEY` + `APP_SECRET`; las **cotizaciones** con `DRIVE_FOLDER_ID`; los **correos** con las tres de SMTP. Sin ellas, cada función responde que no está disponible y el sitio ofrece WhatsApp.
+
+## Días de entrega: tope de pedidos, días cerrados y hora límite
+
+Se controlan en la pestaña `Entregas` de la hoja. Los cambios se aplican en un minuto, aproximadamente.
+
+| Fecha | Máximo de pedidos | Hora límite | Nota |
+| --- | --- | --- | --- |
+| General | 15 | 13:00 | Vale para todos los días |
+| Domingo | 0 | | Los domingos no hay entregas |
+| 14/02/2027 | 40 | 10:00 | San Valentín, aunque caiga en domingo |
+
+Los números son un ejemplo.
+
+- **Qué fila manda:** una fecha le gana al día de la semana, y el día de la semana le gana a General. Una celda vacía toma el valor de la fila más general.
+- **Máximo de pedidos:** cuenta los pedidos pagados en línea para ese día, sin importar cuántos arreglos lleve cada uno. `0` cierra el día; vacío significa sin límite. **Los pedidos de WhatsApp no se cuentan:** si ya tienes varios para una fecha, baja su máximo.
+- **Hora límite:** solo afecta los pedidos para el mismo día. Escríbela en formato de 24 horas. Quien hizo su pedido antes de esa hora todavía puede terminar de pagarlo, hasta una hora después.
+- **Horarios de hoy:** la página ya no ofrece un horario que ya empezó, y después de las 17:00 no vende para hoy. Esto funciona aunque la pestaña esté vacía.
+- **Quién ocupa un lugar:** solo los pedidos pagados o en verificación. Uno sin pagar no aparta nada; si el día se llena antes de que pague, se le pide otra fecha y no se le cobra.
+- **Liberar un lugar:** escribe `cancelado` o `reembolsado` en la columna Estado de `Pedidos`. Eso no devuelve el dinero; el reembolso se hace en Clip.
+- **Si escribes algo que no se entiende** (por ejemplo «14 feb»), el servidor sigue con las reglas anteriores. Si se reinicia antes de que lo corrijas, el carrito manda a WhatsApp en lugar de cobrar.
+
+La pestaña se crea una sola vez con `node scripts/setup-sheet.mjs --apply "<ruta del .env>"`. Sin `--apply` solo muestra lo que haría. Mientras no exista, o si está vacía, no hay topes.
 
 ## Preparativos, una sola vez
 
@@ -105,6 +127,7 @@ Después de cambiar algo en el `.env`, corre otra vez `preparar` y `publicar`.
 | --- | --- | --- |
 | Un pedido está `pendiente` | El cliente no ha pagado | Nada: a la hora pasa a `vencido` |
 | Un pedido está `verificando` | Hubo un intento de cobro y aún no se confirma | Suele resolverse solo. Si lleva más de una hora, recibirás un correo: busca el número de pedido en el panel de Clip |
+| El carrito manda a WhatsApp y no deja pagar | El servidor no entiende `Entregas`, o Clip no está configurado | Revisa la última celda que cambiaste en `Entregas` |
 | Nota «Segundo pago recibido» | Llegaron dos pagos para un pedido | Revisa en Clip y reembolsa uno |
 | El sitio muestra «No pudimos consultar el catálogo vigente» | El servidor no responde o la hoja tiene un dato inválido | Revisa la última celda que editaste; el sitio no vende hasta que se corrija |
 | Estado `nueva (sin correo de aviso)` en una cotización | Se guardó pero falló el correo | Revisa `SMTP_USER`/`SMTP_PASS` |

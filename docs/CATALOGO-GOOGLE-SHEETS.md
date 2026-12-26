@@ -6,6 +6,7 @@
 > | --- | --- | --- |
 > | `Catalogo` (antes `Hoja 1`) | Arreglos, precio sin IVA y columna **Disponible** con lista desplegable | Tú |
 > | `Envio` | Una fila por alcaldía o municipio con su **Tarifa MXN**. 0 es envío sin costo. Una zona que no esté aquí no se cobra en línea | Tú |
+> | `Entregas` | Máximo de pedidos por día, días cerrados y hora límite (ver [TIENDA.md](TIENDA.md)) | Tú |
 > | `Pedidos` | Una fila por pedido, con su estado de pago | El servidor |
 > | `Cotizaciones` | Una fila por foto enviada para cotizar | El servidor |
 > | `PreciosBase`, `FechasEspeciales` | Tus cálculos de precio; no se tocan | Tú |

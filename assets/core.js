@@ -84,6 +84,22 @@
   function localDate(date = new Date()) {
     return new Intl.DateTimeFormat('en-CA', {timeZone:'America/Mexico_City', year:'numeric', month:'2-digit', day:'2-digit'}).format(date);
   }
+  // Días y horarios de entrega que informa el servidor de la tienda (GET /api/entregas).
+  const dayName = day => new Intl.DateTimeFormat('es-MX', {timeZone:'UTC', weekday:'long', day:'numeric', month:'long'}).format(new Date(day+'T12:00:00Z')).replace(',','');
+  function deliveryText(reason, next) {
+    if (reason==='horario') return 'Ese horario ya empezó. Elige otro o cambia la fecha.';
+    const why = {cerrado:'Ese día no hacemos entregas.',lleno:'Ese día ya no recibe más pedidos.',hora:'Ya no recibimos pedidos para hoy.'}[reason] || 'Ese día no está disponible.';
+    return why+(next ? ' El siguiente día disponible es el '+dayName(next)+'.' : ' Escríbenos por WhatsApp para buscar otra fecha.');
+  }
+  function deliveryProblem(view, {date, time}) {
+    if (!view) return null;
+    if (view.closed[date]) {
+      let next = date;
+      do next = new Date(Date.parse(next+'T12:00:00Z')+86400000).toISOString().slice(0,10); while (next<=view.last && view.closed[next]);
+      return {field:'date', text:deliveryText(view.closed[date], next<=view.last ? next : null)};
+    }
+    return date===view.today && time && !view.todayTimes.includes(time) ? {field:'time', text:deliveryText('horario')} : null;
+  }
   function validateOrder(o, today = localDate(), minimumBudget = 250) {
     const errors = {};
     if (!Number.isFinite(Number(o.budget)) || Number(o.budget)<minimumBudget || Number(o.budget)>1000000) errors.budget = 'Indica un presupuesto entre '+money(minimumBudget)+' y $1,000,000 MXN.';
@@ -144,5 +160,5 @@
       return draft.productId===productId&&typeof draft.text==='string'&&draft.text.length<=500&&Number.isFinite(draft.at)&&draft.at<=now&&now-draft.at<=600000?draft.text:'';
     }catch{return '';}
   }
-  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, canBuy, apiBaseUrl};
+  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, deliveryText, deliveryProblem, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, canBuy, apiBaseUrl};
 });

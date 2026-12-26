@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {planSetup,applySetup,describeSetup,columnLetter} from '../src/sheet-setup.mjs';
+import {parseDeliveries} from '../src/deliveries.mjs';
 import {DEFAULT_ZONES,SHIPPING_HEADERS,PEDIDOS_HEADERS,COTIZACIONES_HEADERS} from '../src/defaults.mjs';
 
 const tabs={catalogo:'Catalogo',envio:'Envio',pedidos:'Pedidos',cotizaciones:'Cotizaciones'};
@@ -51,4 +52,21 @@ test('describeSetup explica el plan en palabras del propietario',()=>{
   const text=describeSetup(planSetup({meta:today,catalogHeaders:headers,tabs,currentCatalog:'Hoja 1'}));
   assert.match(text,/Renombrar la pestaña «Hoja 1» a «Catalogo»/);assert.match(text,/columna «Disponible»/);assert.match(text,/Crear la pestaña «Envio» con 16 zonas/);assert.match(text,/«Pedidos»/);assert.match(text,/«Cotizaciones»/);
   assert.match(describeSetup([]),/ya está preparada/);
+});
+test('Entregas se crea con celdas de texto, para que la fecha y la hora queden como se escriben, y sin límites puestos',async()=>{
+  const all={...tabs,entregas:'Entregas'},ready=['Catalogo','Envio','Pedidos','Cotizaciones'].map((title,sheetId)=>({title,sheetId,columns:26}));
+  const plan=planSetup({meta:ready,catalogHeaders:[...headers,'Disponible'],tabs:all,currentCatalog:'Hoja 1'});
+  assert.deepEqual(plan.map(step=>step.action+':'+step.title),['addSheet:Entregas']);
+  assert.deepEqual(parseDeliveries(plan[0].rows).rule('2027-02-14'),{max:null,cutoff:null});
+  const calls=[];
+  const sheets={batchUpdate:async requests=>{calls.push(...requests);return requests[0].addSheet?{replies:[{addSheet:{properties:{sheetId:77}}}]}:{};},writeRange:async(tab,cell,values)=>{calls.push({write:[tab,cell,values.length]});return {};}};
+  await applySetup(plan,sheets);
+  const text=calls.filter(call=>call.repeatCell).map(call=>call.repeatCell);
+  assert.deepEqual(text.map(cell=>cell.range),[{sheetId:77,startColumnIndex:0,endColumnIndex:1},{sheetId:77,startColumnIndex:2,endColumnIndex:3}]);
+  assert.ok(text.every(cell=>cell.cell.userEnteredFormat.numberFormat.type==='TEXT'));
+  const limit=calls.find(call=>call.setDataValidation).setDataValidation;
+  assert.deepEqual(limit.range,{sheetId:77,startRowIndex:1,startColumnIndex:1,endColumnIndex:2});assert.equal(limit.rule.condition.type,'NUMBER_GREATER_THAN_EQ');assert.equal(limit.rule.strict,true);
+  assert.ok(calls.findIndex(call=>call.repeatCell)<calls.findIndex(call=>call.write),'el formato va antes que los datos');
+  assert.match(describeSetup(plan),/«Entregas»/);assert.doesNotMatch(describeSetup(plan),/zonas/);
+  assert.deepEqual(planSetup({meta:[...ready,{title:'Entregas',sheetId:9,columns:26}],catalogHeaders:[...headers,'Disponible'],tabs:all,currentCatalog:'Hoja 1'}),[]);
 });

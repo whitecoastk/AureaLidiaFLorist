@@ -14,6 +14,7 @@ import {createClip} from './clip.mjs';
 import {createMailer} from './mailer.mjs';
 import {createOrders} from './orders.mjs';
 import {createOrdersStore} from './orders-store.mjs';
+import {createDeliveries} from './deliveries.mjs';
 import {catalogRoute} from './routes/catalogo.mjs';
 import {carritoRoute} from './routes/carrito.mjs';
 import {pedidosRoutes,pedidosDisabledRoutes} from './routes/pedidos.mjs';
@@ -30,7 +31,10 @@ export async function buildRoutes(env){
   const core=require('../../assets/core.js'),{convert}=require('../../assets/sheet.js');
   const previous=JSON.parse(fs.readFileSync(path.join(root,'data/products.json'),'utf8'));
   let sheets;
-  if(env.fixture)sheets=(await import('../dev/fixture-sheets.mjs')).createFixtureSheets({root,tabs:env.tabs});
+  if(env.fixture){
+    const {createFixtureSheets,demoDeliveries}=await import('../dev/fixture-sheets.mjs');
+    sheets=createFixtureSheets({root,tabs:env.tabs,entregas:demoDeliveries()});
+  }
   else sheets=createSheets({auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/spreadsheets']}),spreadsheetId:env.sheetId});
   const catalog=createCatalog({sheets,tabs:env.tabs,previous,convert,log});
   const minute=limit=>createLimiter({limit,windowMs:60000});
@@ -69,8 +73,9 @@ export async function buildRoutes(env){
     routes.push(...dev.fakeClipRoutes(fakeClip));
   }else clip=createClip(env.clip);
 
-  const orders=createOrders({store:createOrdersStore({sheets,tab:env.tabs.pedidos}),catalog,clip,mailer,core,ivaRate:env.ivaRate,appSecret:env.appSecret,publicApiUrl:env.publicApiUrl,sheetLink:rowLink(env.tabs.pedidos),log});
-  routes.push(...pedidosRoutes({orders,core,clipKey:env.fixture?'demo':env.clip.apiKey,tasksSecret:env.tasksSecret}));
+  const store=createOrdersStore({sheets,tab:env.tabs.pedidos}),deliveries=createDeliveries({catalog,store});
+  const orders=createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate:env.ivaRate,appSecret:env.appSecret,publicApiUrl:env.publicApiUrl,sheetLink:rowLink(env.tabs.pedidos),log});
+  routes.push(...pedidosRoutes({orders,deliveries,core,clipKey:env.fixture?'demo':env.clip.apiKey,tasksSecret:env.tasksSecret}));
   return {routes,fakeClip,orders,files};
 }
 

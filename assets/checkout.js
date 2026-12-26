@@ -14,7 +14,7 @@
     const money=cents=>core.money(cents/100);
     const float=document.querySelector('.contact-float');if(float)float.hidden=true;
     let api='';try{api=core.apiBaseUrl(config.api?.baseUrl);}catch{}
-    let quote=null,order=null,card=null,polling=null,busy=false;
+    let quote=null,order=null,card=null,polling=null,busy=false,days=null;
 
     const el=(tag,props={},children=[])=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(props)){if(key==='text')node.textContent=value;else if(key==='class')node.className=value;else node.setAttribute(key,value);}node.append(...children);return node;};
     const store={
@@ -28,6 +28,14 @@
         let data=null;try{data=await response.json();}catch{}
         return {status:response.status,data:data||{}};
       }catch{return {status:0,data:{}};}
+    }
+    // Días llenos o cerrados y horarios de hoy. Si no se pueden consultar, el servidor valida la fecha al enviar.
+    async function loadDays(){
+      try{
+        const response=await fetch(api+'/api/entregas',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+        const data=response.ok?await response.json():null;
+        return data&&/^\d{4}-\d{2}-\d{2}$/.test(data.today)&&/^\d{4}-\d{2}-\d{2}$/.test(data.last)&&Array.isArray(data.todayTimes)&&data.closed&&typeof data.closed==='object'?data:null;
+      }catch{return null;}
     }
     function notice(text,link){
       noticeBox.replaceChildren(document.createTextNode(text+' '));
@@ -76,6 +84,8 @@
       if(!/^\d{5}$/.test(data.postalCode))errors.postalCode=MESSAGES.postalCode;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||data.date<today||data.date>last)errors.date=MESSAGES.date;
       if(!data.time)errors.time=MESSAGES.time;
+      const problem=errors.date?null:core.deliveryProblem(days,data);
+      if(problem)errors[problem.field]=problem.text;
       if(data.dedication.length>500)errors.dedication=MESSAGES.dedication;
       if(data.notes.length>500)errors.notes=MESSAGES.notes;
       if(!data.accepted)errors.accepted=MESSAGES.accepted;
@@ -86,6 +96,20 @@
       const first=FIELDS.find(id=>errors[id]);
       if(first)form.elements[first].focus();
       return !first;
+    }
+    // Al elegir la fecha se avisa de inmediato y, si es hoy, se quitan los horarios que ya empezaron.
+    function checkDay(){
+      const date=form.elements.date.value,time=form.elements.time;
+      for(const option of time.options)option.disabled=Boolean(days&&option.value&&date===days.today&&!days.todayTimes.includes(option.value));
+      if(time.selectedOptions[0]?.disabled)time.value='';
+      const problem=date?core.deliveryProblem(days,{date,time:''}):null;
+      fieldError('date',problem?.text);
+    }
+    form.elements.date.addEventListener('change',checkDay);
+    // El servidor rechazó la fecha: se recuerda para no volver a ofrecerla y se explica en el campo.
+    function refuseDay(field,delivery){
+      if(days&&field==='date'&&form.elements.date.value)days.closed[form.elements.date.value]=delivery.reason;
+      showErrors({[field]:core.deliveryText(delivery.reason,delivery.next)});
     }
     form.addEventListener('submit',async event=>{
       event.preventDefault();if(busy||!quote)return;
@@ -100,6 +124,7 @@
       }
       if(response.status===400&&response.data.code&&MESSAGES[response.data.code]){
         if(response.data.code==='zone'){notice(MESSAGES.zone,{href:'/carrito.html',text:'Volver al carrito'});return;}
+        if(response.data.delivery){refuseDay(response.data.code,response.data.delivery);return;}
         showErrors({[response.data.code]:MESSAGES[response.data.code]});return;
       }
       if(response.status===409&&response.data.code==='total_changed'&&response.data.quote){
@@ -161,6 +186,12 @@
       else if(response.status===0||response.status>=500&&response.status!==503)wait();
       else if(response.status===503)$('payment-error').textContent='El pago en línea no está disponible en este momento. Tu pedido queda guardado; intenta en unos minutos o escríbenos por WhatsApp.';
       else if(response.status===429)$('payment-error').textContent='Hiciste varios intentos seguidos. Espera unos minutos y vuelve a intentar.';
+      else if(response.status===409&&response.data.code==='date_unavailable'&&response.data.delivery){
+        // El día se llenó entre el pedido y el pago. No hubo cobro: se elige otra fecha con el mismo carrito.
+        store.clear();order=null;
+        if(!quote){stop('No se hizo ningún cobro. '+core.deliveryText(response.data.delivery.reason,response.data.delivery.next),{href:'/pedido.html',text:'Elegir otra fecha'});return;}
+        summary(quote);step(1);notice('Tu fecha de entrega se llenó mientras pagabas. No se hizo ningún cobro: elige otra fecha y continúa.');refuseDay('date',response.data.delivery);
+      }
       else if(response.status===404||response.status===403){store.clear();stop('No encontramos este pedido. Empieza de nuevo desde tu carrito.');}
       else $('payment-error').textContent='No pudimos procesar el pago. Intenta de nuevo.';
     });
@@ -259,7 +290,7 @@
     if(!items.length){stop('Tu carrito está vacío.',{href:'/catalogo.html',text:'Explorar arreglos'});return;}
     let zone='';try{zone=sessionStorage.getItem(ZONE_KEY)||'';}catch{}
     if(!zone||zone==='__otra'){stop('Elige tu zona de entrega en el carrito para calcular el envío.');return;}
-    const quoted=await call('/api/carrito',{items,zone});
+    const [quoted,available]=await Promise.all([call('/api/carrito',{items,zone}),loadDays()]);days=available;
     if(quoted.status!==200){stop('No pudimos calcular tu total. Revisa tu conexión e intenta de nuevo.',{href:'/pedido.html',text:'Reintentar'});return;}
     if(!quoted.data.payable){stop('Tu carrito cambió: algún arreglo ya no está disponible o falta la zona de entrega.');return;}
     quote=quoted.data;summary(quote);

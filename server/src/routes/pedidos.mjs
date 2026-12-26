@@ -10,9 +10,10 @@ function exact(body,keys,optional=[]){
   return body;
 }
 
-export function pedidosRoutes({orders,core,clipKey,tasksSecret='',now=Date.now}){
+export function pedidosRoutes({orders,deliveries,core,clipKey,tasksSecret='',now=Date.now}){
   const hourly=limit=>createLimiter({limit,windowMs:HOUR,now});
   return [
+    {method:'GET',path:'/api/entregas',limiter:createLimiter({limit:60,windowMs:60000,now}),handler:async()=>json(200,await deliveries.overview())},
     {method:'POST',path:'/api/pedidos',limiter:hourly(10),handler:async request=>{
       const input=parseOrder(await readJson(request,16384),{today:core.localDate(new Date(now()))});
       // clipKey es la llave pública que usa el formulario de tarjeta de Clip en el navegador.

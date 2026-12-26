@@ -7,6 +7,7 @@ import {HttpError} from './http.mjs';
 import {ClipError} from './clip.mjs';
 import {quote} from './pricing.mjs';
 import {stamp} from './orders-store.mjs';
+import {parseDay} from './deliveries.mjs';
 
 const EXPIRY_MS=60*60000,SWEEP_EVERY_MS=5*60000;
 const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -42,7 +43,7 @@ function rejection(code){
   return 'Tu banco rechazó el pago. Intenta con otra tarjeta o comunícate con tu banco.';
 }
 
-export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,publicApiUrl='',sheetLink=async()=>'',now=Date.now,random=crypto.randomInt,log=()=>{}}){
+export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,appSecret,publicApiUrl='',sheetLink=async()=>'',now=Date.now,random=crypto.randomInt,log=()=>{}}){
   const locks=new Map();
   let lastSweep=-Infinity;
   const money=cents=>core.money(cents/100)+' MXN';
@@ -136,6 +137,8 @@ export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,p
     const priced=quote({items:input.items,zone:input.zone},{products:data.products,zones:data.zones,ivaRate,core});
     if(!priced.payable||data.stale)throw Object.assign(new HttpError(409,'Tu carrito cambió.','cart_changed'),{body:{quote:{...priced,payable:false,stale:data.stale}}});
     if(priced.totalCents!==input.expectedTotalCents)throw Object.assign(new HttpError(409,'El total cambió.','total_changed'),{body:{quote:{...priced,stale:false}}});
+    const refusal=await deliveries.refusal({date:input.date,time:input.time});
+    if(refusal)throw Object.assign(new HttpError(400,refusal.message,refusal.field),{body:{delivery:refusal.delivery}});
     const created=now();
     const order={createdAt:created,updatedAt:created,status:'pendiente',products:priced.lines.map(line=>line.quantity+' × '+line.name).join('; '),
       subtotalCents:priced.subtotalCents,ivaCents:priced.ivaCents,shippingCents:priced.shippingCents,totalCents:priced.totalCents,
@@ -159,8 +162,15 @@ export function createOrders({store,catalog,clip,mailer,core,ivaRate,appSecret,p
       if(order.status==='verificando')return order.paymentId?resolve(order,order.paymentId,{own:true}):result(order,'verificando');
       if(order.status!=='pendiente')return result(order,order.status);
       if(expired(order))return result(await patch(order,{status:'vencido'}),'vencido');
-      // Se marca antes de cobrar: si la respuesta de Clip se pierde, el pedido no admite un segundo cobro.
-      order=await patch(order,{status:'verificando',paymentId:''});
+      // Se marca antes de cobrar: aparta el lugar de ese día y, si la respuesta de Clip se pierde, el pedido no admite un segundo cobro.
+      // Un candado por día evita que dos pagos simultáneos tomen el último lugar.
+      const day=parseDay(order.deliveryDate);
+      order=await withLock('entrega '+day,async()=>{
+        const refusal=await deliveries.refusal({date:day,paying:true});
+        if(!refusal)return patch(order,{status:'verificando',paymentId:''});
+        await patch(order,{status:'cancelado'});
+        throw Object.assign(new HttpError(409,refusal.message,'date_unavailable'),{body:{delivery:refusal.delivery}});
+      });
       const webhookUrl=publicApiUrl?publicApiUrl+'/api/clip/aviso?pedido='+encodeURIComponent(id)+'&prueba='+noticeProof(id,appSecret):'';
       let payment;
       try{payment=await clip.charge({amountCents:order.totalCents,token,description:'Pedido '+id+' · Áurea Lidia',email:order.email,phone:order.phone,reference:id,webhookUrl,prevention:preventionFrom(prevention),ip:ipFrom(ip)});}

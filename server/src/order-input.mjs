@@ -2,7 +2,7 @@
 import {HttpError} from './http.mjs';
 import {parseCart} from './pricing.mjs';
 
-export const TIME_SLOTS=['09-13','13-17','17-20','flexible'];
+export const TIME_SLOTS=['09-13','13-17','17-20','flexible'],HORIZON_DAYS=90;
 const FIELDS=['items','zone','expectedTotalCents','name','phone','email','recipient','street','neighborhood','postalCode','date','time','dedication','notes','accepted'];
 const CONTROL=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const fail=field=>{throw new HttpError(400,'Revisa los datos del pedido.',field);};
@@ -33,7 +33,7 @@ function date(value,today){
   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))fail('date');
   const parsed=new Date(value+'T12:00:00Z');
   if(Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==value)fail('date');
-  const last=new Date(new Date(today+'T12:00:00Z').getTime()+90*86400000).toISOString().slice(0,10);
+  const last=new Date(new Date(today+'T12:00:00Z').getTime()+HORIZON_DAYS*86400000).toISOString().slice(0,10);
   if(value<today||value>last)fail('date');
   return value;
 }

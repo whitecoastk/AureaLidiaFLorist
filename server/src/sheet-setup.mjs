@@ -1,6 +1,6 @@
 // Preparación de la hoja: calcula qué falta y lo aplica. Nunca borra ni sobrescribe celdas con contenido.
 import {zoneKey} from './shipping.mjs';
-import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS} from './defaults.mjs';
+import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS,ENTREGAS_ROWS} from './defaults.mjs';
 
 export const AVAILABILITY_OPTIONS=['Sí','No','Disponibilidad'];
 
@@ -25,6 +25,8 @@ export function planSetup({meta,catalogHeaders,tabs,currentCatalog}){
     plan.push({action:'addColumn',tab:tabs.catalogo,sheetId:catalog.sheetId,index,header:'Disponible',options:AVAILABILITY_OPTIONS,grow:Number.isInteger(catalog.columns)&&catalog.columns<=index});
   }
   if(!find(tabs.envio))plan.push({action:'addSheet',title:tabs.envio,rows:[SHIPPING_HEADERS,...DEFAULT_ZONES]});
+  // Fecha y hora van como texto: quedan tal como se escriben, sin depender del idioma de la hoja.
+  if(tabs.entregas&&!find(tabs.entregas))plan.push({action:'addSheet',title:tabs.entregas,rows:ENTREGAS_ROWS,textColumns:[0,2],countColumn:1,summary:'para el máximo de pedidos por día, los días cerrados y la hora límite. Los números quedan vacíos: no limita nada hasta que los escribas.'});
   if(!find(tabs.pedidos))plan.push({action:'addSheet',title:tabs.pedidos,rows:[PEDIDOS_HEADERS]});
   if(!find(tabs.cotizaciones))plan.push({action:'addSheet',title:tabs.cotizaciones,rows:[COTIZACIONES_HEADERS]});
   return plan;
@@ -39,7 +41,14 @@ export async function applySetup(plan,sheets){
       // Lista desplegable: evita errores de captura que dejarían el catálogo sin actualizar.
       await sheets.batchUpdate([{setDataValidation:{range:{sheetId:step.sheetId,startRowIndex:1,startColumnIndex:step.index,endColumnIndex:step.index+1},rule:{condition:{type:'ONE_OF_LIST',values:step.options.map(option=>({userEnteredValue:option}))},showCustomUi:true,strict:true}}}]);
     }else if(step.action==='addSheet'){
-      await sheets.batchUpdate([{addSheet:{properties:{title:step.title,gridProperties:{frozenRowCount:1}}}}]);
+      const created=await sheets.batchUpdate([{addSheet:{properties:{title:step.title,gridProperties:{frozenRowCount:1}}}}]);
+      if(step.textColumns){
+        const {sheetId}=created.replies[0].addSheet.properties;
+        await sheets.batchUpdate([
+          ...step.textColumns.map(index=>({repeatCell:{range:{sheetId,startColumnIndex:index,endColumnIndex:index+1},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}})),
+          {setDataValidation:{range:{sheetId,startRowIndex:1,startColumnIndex:step.countColumn,endColumnIndex:step.countColumn+1},rule:{condition:{type:'NUMBER_GREATER_THAN_EQ',values:[{userEnteredValue:'0'}]},strict:true}}},
+        ]);
+      }
       await sheets.writeRange(step.title,'A1',step.rows);
     }
   }
@@ -50,6 +59,7 @@ export function describeSetup(plan){
   return plan.map((step,index)=>(index+1)+'. '+(
     step.action==='rename'?'Renombrar la pestaña «'+step.from+'» a «'+step.to+'».':
     step.action==='addColumn'?'Agregar la columna «'+step.header+'» en '+columnLetter(step.index)+'1 de «'+step.tab+'», con lista desplegable: '+step.options.join(' / ')+'. Las celdas quedan vacías para que tú las llenes.':
+    step.summary?'Crear la pestaña «'+step.title+'» '+step.summary:
     step.rows.length>1?'Crear la pestaña «'+step.title+'» con '+(step.rows.length-1)+' zonas y sus tarifas.':
     'Crear la pestaña «'+step.title+'» con sus encabezados ('+step.rows[0].length+' columnas).')).join('\n');
 }

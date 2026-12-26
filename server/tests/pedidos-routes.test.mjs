@@ -112,3 +112,11 @@ test('sin carpeta de Drive las cotizaciones responden 503 y la configuración in
   const ready=loadEnv({...base,DRIVE_FOLDER_ID:'carpeta_valida_123',GOOGLE_OAUTH_CLIENT_ID:'a',GOOGLE_OAUTH_CLIENT_SECRET:'b',GOOGLE_OAUTH_REFRESH_TOKEN:'c'});
   assert.equal(ready.quotes,true);assert.deepEqual(ready.drive,{folderId:'carpeta_valida_123',oauth:{clientId:'a',clientSecret:'b',refreshToken:'c'}});
 });
+test('GET /api/entregas informa los días disponibles y el rechazo por fecha nombra el campo',async()=>{
+  const {call}=await setup();
+  const free=await call('/api/entregas',undefined,{method:'GET'});
+  assert.equal(free.status,200);assert.match(free.data.today,/^\d{4}-\d{2}-\d{2}$/);assert.equal(typeof free.data.closed,'object');
+  const closed=Object.keys(free.data.closed).find(day=>free.data.closed[day]==='cerrado');
+  const response=await call('/api/pedidos',order({date:closed}));
+  assert.equal(response.status,400);assert.equal(response.data.code,'date');assert.equal(response.data.delivery.reason,'cerrado');assert.ok(response.data.delivery.next>closed);
+});

@@ -75,6 +75,6 @@ export function loadEnv(source=process.env,{readFile=path=>fs.readFileSync(path,
     port,ivaRate,allowedOrigins,sheetId,credentials,fixture,
     drive,quotesDailyLimit,quotes:fixture||Boolean(drive),
     appSecret,clip,publicApiUrl,tasksSecret,mail,checkout:Boolean(appSecret)&&(fixture||Boolean(clip)),
-    tabs:{catalogo:tab('SHEET_TAB_CATALOGO','Catalogo'),envio:tab('SHEET_TAB_ENVIO','Envio'),pedidos:tab('SHEET_TAB_PEDIDOS','Pedidos'),cotizaciones:tab('SHEET_TAB_COTIZACIONES','Cotizaciones')},
+    tabs:{catalogo:tab('SHEET_TAB_CATALOGO','Catalogo'),envio:tab('SHEET_TAB_ENVIO','Envio'),pedidos:tab('SHEET_TAB_PEDIDOS','Pedidos'),entregas:tab('SHEET_TAB_ENTREGAS','Entregas'),cotizaciones:tab('SHEET_TAB_COTIZACIONES','Cotizaciones')},
   };
 }

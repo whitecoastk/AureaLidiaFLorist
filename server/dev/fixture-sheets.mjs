@@ -2,9 +2,15 @@
 // El catálogo sale del respaldo de las 20 filas originales con la columna Disponible; las demás pestañas viven en memoria.
 import fs from 'node:fs';
 import path from 'node:path';
-import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS} from '../src/defaults.mjs';
+import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS,ENTREGAS_ROWS} from '../src/defaults.mjs';
 
-export function createFixtureSheets({root,tabs}){
+// Reglas de entrega para probar la tienda: un día cerrado y otro con un solo lugar, contados desde hoy.
+export function demoDeliveries(now=Date.now()){
+  const day=count=>new Date(now-6*3600000+count*86400000).toISOString().slice(0,10);
+  return [ENTREGAS_ROWS[0],['General',20,'',''],[day(10),0,'','Cerrado'],[day(12),1,'','Un solo lugar']];
+}
+
+export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]]}){
   const availability=index=>index<14?'Sí':index<17?'No':'Disponibilidad';
   function catalogTable(){
     const source=JSON.parse(fs.readFileSync(path.join(root,'catalog-source.json'),'utf8'));
@@ -12,6 +18,7 @@ export function createFixtureSheets({root,tabs}){
   }
   // Copias propias: escribir en una pestaña de ejemplo no debe alterar las constantes compartidas.
   const memory=new Map([[tabs.envio,[SHIPPING_HEADERS,...DEFAULT_ZONES].map(row=>[...row])]]);
+  if(tabs.entregas)memory.set(tabs.entregas,entregas.map(row=>[...row]));
   if(tabs.pedidos)memory.set(tabs.pedidos,[[...PEDIDOS_HEADERS]]);
   if(tabs.cotizaciones)memory.set(tabs.cotizaciones,[[...COTIZACIONES_HEADERS]]);
   const table=tab=>{if(!memory.has(tab))throw Error('Pestaña de ejemplo desconocida.');return memory.get(tab);};

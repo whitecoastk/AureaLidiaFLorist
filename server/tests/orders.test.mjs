@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {createOrders,orderKey,noticeProof,verifyHmac} from '../src/orders.mjs';
 import {createOrdersStore} from '../src/orders-store.mjs';
+import {createDeliveries} from '../src/deliveries.mjs';
 import {createCatalog} from '../src/catalog.mjs';
 import {ClipError} from '../src/clip.mjs';
 import {HttpError} from '../src/http.mjs';
@@ -27,7 +28,7 @@ function setup({mailFails=false,clip}={}){
   const fake=clip||createFakeClip();
   const catalog=createCatalog({sheets,tabs,previous,convert,now:()=>state.now});
   const mailer={send:async mail=>{if(mailFails)throw Error('SMTP caído');state.mails.push(mail);}};
-  const orders=createOrders({store,catalog,clip:fake,mailer,core,ivaRate:0.16,appSecret:secret,publicApiUrl:'https://api.example',sheetLink:async row=>'https://hoja.example/#fila='+row,now:()=>state.now,log:()=>{}});
+  const orders=createOrders({store,catalog,deliveries:createDeliveries({catalog,store,now:()=>state.now}),clip:fake,mailer,core,ivaRate:0.16,appSecret:secret,publicApiUrl:'https://api.example',sheetLink:async row=>'https://hoja.example/#fila='+row,now:()=>state.now,log:()=>{}});
   return {state,sheets,store,fake,orders};
 }
 const paid=fake=>fake.payments().filter(p=>p.status==='approved').length;
