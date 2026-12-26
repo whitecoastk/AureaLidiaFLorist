@@ -67,7 +67,7 @@
       if(status===200&&data&&Array.isArray(data.items)){render(data);if(focus)$('status').focus();return;}
       empty();
       if([400,403,404].includes(status)){session.clear();notice('Este enlace no es válido o el pedido ya no existe. Ábrelo de nuevo desde el correo de confirmación.');current=null;return;}
-      notice(status===429?'Consultaste este pedido varias veces seguidas. Espera un momento y vuelve a intentar.':'No pudimos consultar tu pedido. Revisa tu conexión y vuelve a intentar.',{retry:true});
+      notice(status===429?'Consultaste este pedido varias veces seguidas. Espera un momento y vuelve a intentar.':status===0?'No pudimos consultar tu pedido. Revisa tu conexión y vuelve a intentar.':'No pudimos consultar tu pedido en este momento. Intenta en unos minutos.',{retry:true});
     }
 
     $('refresh').addEventListener('click',()=>show({focus:true}));

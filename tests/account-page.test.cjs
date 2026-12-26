@@ -120,7 +120,23 @@ test('Google: el botón se carga solo sin sesión y su token va al servidor',asy
   const inside=page({accounts:{googleClientId:client},session:{[SESSION]:saved},responses:{'/api/cuenta':ok(account())}});await inside.ready();assert.equal(inside.document.head.children.length,0);
 });
 const checkout=(options={})=>open({html:checkoutHtml,scripts:['assets/account.js'],url:'https://aurealidiaflorist.com/pedido.html',config:{api:{baseUrl:'https://api.test'},accounts:{googleClientId:''}},...options});
-test('en el pedido, sin sesión no se consulta ni se muestra nada',async()=>{
+test('en el pedido, sin sesión se ofrece entrar como algo opcional, sin preguntar al servidor si un correo tiene cuenta',async()=>{
+  assert.match(checkoutHtml,/<a[^>]*href="\/cuenta\.html\?volver=pedido"[^>]*>Iniciar sesión<\/a>/);assert.match(checkoutHtml,/puedes comprar sin (?:cuenta|iniciar sesión)/i);
+  const p=checkout();await p.ready();p.ids.email.value='ana@example.com';await p.ids['checkout-form'].fire('input');await p.ids['checkout-form'].fire('submit');
+  assert.equal(p.ids['account-invite'].hidden,false);assert.equal(p.calls.length,0);
+  const inside=checkout({session:{[SESSION]:saved},responses:{'/api/cuenta':ok(account())}});await inside.ready();assert.equal(inside.ids['account-invite'].hidden,true);
+  const ended=checkout({session:{[SESSION]:saved},responses:{'/api/cuenta':{status:401,body:{}}}});await ended.ready();assert.equal(ended.ids['account-invite'].hidden,false);
+});
+test('quien entra desde su pedido vuelve a él; no se acepta ninguna otra dirección de regreso',async()=>{
+  const responses={'/api/cuenta/codigo':ok({request}),'/api/cuenta/entrar':ok({session,email:'ana@example.com'}),'/api/cuenta':ok(account())};
+  for(const [query,expected] of [['?volver=pedido',['/pedido.html']],['',[]],['?volver=https://malo.example',[]],['?volver=//malo.example',[]]]){
+    const p=page({url:'https://aurealidiaflorist.com/cuenta.html'+query,responses});await p.ready();
+    if(expected.length)assert.equal(p.ids['account-notice'].button('Seguir sin iniciar sesión').href,'/pedido.html');else assert.equal(p.ids['account-notice'].hidden,true);
+    p.ids['account-email'].value='ana@example.com';await p.ids['account-email-form'].fire('submit');p.ids['account-code'].value='123456';await p.ids['account-code-form'].fire('submit');
+    assert.deepEqual(p.visited,expected,query);assert.equal(p.session[SESSION],saved);
+  }
+});
+test('en el pedido, sin sesión no se consulta ni se muestra nada de la cuenta',async()=>{
   const p=checkout();await p.ready();
   assert.equal(p.calls.length,0);assert.equal(p.ids['account-saved'].hidden,true);assert.equal(p.ids['account-keep'].hidden,true);
 });

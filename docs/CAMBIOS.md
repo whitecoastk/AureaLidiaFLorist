@@ -1,12 +1,19 @@
 # Cambios y verificación — versión comercial local
 
+## Avisos claros en el pedido e inicio de sesión opcional (26 de diciembre de 2026)
+
+- Si el servidor no puede recibir pedidos, la página lo dice. Antes pedía «Revisa tu conexión» ante cualquier falla, también en la prueba de cuentas, donde los pedidos están apagados a propósito. La página del pedido tenía el mismo problema.
+- El correo vacío y el mal escrito tienen avisos distintos, y el aviso de un campo se quita al corregirlo; antes se quedaba hasta volver a presionar el botón.
+- Con las cuentas encendidas, el pedido ofrece «Iniciar sesión» a quien no ha entrado y, al entrar, lo regresa a su pedido. Es opcional. No se avisa «ese correo ya tiene cuenta»: cualquiera podría escribir el correo de otra persona y saber que es cliente.
+- El sitio se publicó el 26 de diciembre de 2026 con el correo de confirmación y `mi-pedido.html`, y las cuentas ocultas. Los cambios de esta sección son posteriores y siguen sin publicar.
+
 ## La demostración ya no se cierra al generar el sitio (26 de diciembre de 2026)
 
 - La vista local servía los archivos del proyecto. Generar el sitio, o intentar abrir una segunda vista, borraba `cuenta.html` y dejaba la vista abierta apuntando al servidor real. Ahora usa su propia copia en `artifacts/`, que Git ignora.
 - Si el puerto ya está en uso, la vista y el servidor lo dicen en una frase en lugar de mostrar un error técnico.
 - La prueba «Copia para Function Editor…» fallaba en Windows por los saltos de línea, con el mismo contenido. Ahora compara el contenido.
 - Nuevo `node server/dev/cuentas-reales.mjs "<ruta del .env>"`: prueba las cuentas en esta computadora con Gmail y Firestore reales, con pedidos y pagos apagados. Falta que el propietario la use por primera vez.
-- El propietario publicó el servidor con las cuentas encendidas, creó la base de datos y envió el correo de prueba. **El sitio sigue sin publicarse:** hasta entonces el enlace del correo de confirmación lleva a «Página no encontrada».
+- El propietario publicó el servidor con las cuentas encendidas, creó la base de datos y envió el correo de prueba. El sitio se publicó después, el mismo día.
 
 ## Cuentas de clientes opcionales, apagadas (25 de diciembre de 2026)
 

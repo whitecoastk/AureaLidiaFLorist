@@ -1,12 +1,12 @@
 # Cuentas de clientes: cómo encenderlas, cuidarlas y apagarlas
 
-Estado al 25 de diciembre de 2026: **terminadas, probadas en la demostración y apagadas**. Mientras sigan apagadas, el sitio no muestra ningún enlace a cuentas ni hace consultas para ellas, y el servidor no abre su base de datos. Nadie necesita una cuenta para comprar, ni antes ni después de encenderlas.
+Estado al 26 de diciembre de 2026: **terminadas, encendidas en el servidor y apagadas en el sitio**, así que los clientes todavía no las ven. Mientras sigan apagadas en el sitio, no hay ningún enlace a cuentas ni consultas para ellas. Nadie necesita una cuenta para comprar, ni antes ni después de encenderlas.
 
 ## Qué puede hacer el cliente
 
 - Entrar sin contraseña: con un código de 6 números que llega a su correo o, si lo configuras, con el botón de Google.
 - Ver los pedidos pagados en línea con ese mismo correo y volver a pedirlos. El carrito usa siempre los precios de hoy y avisa si algo ya no se vende.
-- Guardar hasta 10 direcciones y elegirlas al pagar.
+- Guardar hasta 10 direcciones y elegirlas al pagar. Quien no ha entrado ve en su pedido «¿Ya tienes cuenta?» con el botón «Iniciar sesión», que lo regresa a su pedido. Puede ignorarlo y comprar sin entrar, aunque su correo tenga cuenta: el pedido aparecerá en ella de todos modos.
 - Guardar hasta 20 fechas importantes y decir si quiere un recordatorio.
 - Cerrar sesión, también en todos sus dispositivos, y eliminar su cuenta.
 
@@ -36,7 +36,7 @@ Cuando ya hiciste el paso 1 (base de datos) y tu `.env` tiene el correo de la ti
 node server/dev/cuentas-reales.mjs "<ruta del .env>"
 ```
 
-Cuando diga «Vista local», abre http://127.0.0.1:4174/cuenta.html y entra con tu correo. Aquí todo es real: el código llega por correo y la cuenta se guarda en la base de datos de la tienda. Los pedidos y los pagos están apagados, así que la prueba no puede crear un pedido ni un cobro. El botón de Google no aparece. Solo funciona en esta computadora y puede estar abierta junto con la demostración. Al terminar, elimina la cuenta de prueba desde «Eliminar mi cuenta» y cierra con Ctrl+C.
+Cuando diga «Vista local», abre http://127.0.0.1:4174/cuenta.html y entra con tu correo. Aquí todo es real: el código llega por correo y la cuenta se guarda en la base de datos de la tienda. Los pedidos y los pagos están apagados, así que la prueba no puede crear un pedido ni un cobro: al final del formulario verás «Por ahora no podemos recibir tu pedido en línea». Para probar una compra completa, con tarjetas simuladas, usa la demostración de arriba (4173). El botón de Google no aparece. Solo funciona en esta computadora y puede estar abierta junto con la demostración. Al terminar, elimina la cuenta de prueba desde «Eliminar mi cuenta» y cierra con Ctrl+C.
 
 ## Lo que tienes que decidir antes
 
@@ -171,17 +171,18 @@ Las compras y los pedidos no cambian. **Apagarlas no borra lo guardado:** si las
 - El código vence en 10 minutos, permite 5 intentos y sirve una vez.
 - La sesión dura 12 horas y se cierra con la pestaña, o 30 días si la persona marca «Mantener mi sesión».
 - El navegador nunca habla con la base ni con la hoja: solo con el servidor, que entrega a cada quien lo suyo.
+- El pedido no avisa si un correo ya tiene cuenta. Ese aviso dejaría que cualquiera escribiera el correo de otra persona para saber si es cliente.
 - La cuenta no muestra teléfono, dirección ni dedicatoria de los pedidos, por si alguien escribió mal su correo al comprar.
 
 **Por qué Firestore y no Supabase.** El plan gratuito de Supabase pausa la base tras una semana sin uso y el de pago empieza en US$25 al mes. Firestore no se pausa, usa el proyecto y la llave que ya tienes y es gratis a esta escala. El código que guarda los datos está en un solo archivo, `server/src/documents.mjs`, por si un día conviene cambiar.
 
 ## Lo que falta comprobar con servicios reales
 
-Todo se probó con datos simulados. Antes de anunciarlas, confirma en este orden:
+El 26 de diciembre de 2026 el propietario creó la base de datos, entró con un código que llegó por correo y guardó una dirección, todo con servicios reales. Antes de anunciarlas, falta confirmar:
 
-1. que `cloud-run.mjs cuentas` termina sin errores (no se ha ejecutado nunca);
-2. que se guarda y se borra una cuenta en la base real;
-3. que el botón de Google aparece en la página publicada y deja entrar;
+1. que «Eliminar mi cuenta» funciona con la base real;
+2. que un pedido real se ve en «Ver pedido»;
+3. que el botón de Google aparece en la página publicada y deja entrar, si decides usarlo;
 4. que los códigos llegan a Gmail y a Outlook sin caer en spam.
 
 Fuentes: [límites gratuitos de Firestore](https://firebase.google.com/docs/firestore/quotas), [crear la base con gcloud](https://docs.cloud.google.com/sdk/gcloud/reference/firestore/databases/create), [configurar el botón de Google](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid), [límites de envío de Gmail](https://support.google.com/mail/answer/22839?hl=es), [precios de Supabase](https://supabase.com/pricing).

@@ -5,7 +5,7 @@
   const core=window.FloristCore,cart=window.FloristCart,config=window.FLORIST_CONFIG,analytics=window.FloristAnalytics;
   const ORDER_KEY='aurea-order-v1',ZONE_KEY='aurea-cart-zone',SDK='https://sdk.clip.mx/js/clip-sdk.js';
   const FIELDS=['name','phone','email','recipient','street','neighborhood','postalCode','date','time','dedication','notes','accepted'];
-  const MESSAGES={name:'Escribe tu nombre.',phone:'Escribe un teléfono de 10 dígitos.',email:'Escribe un correo electrónico válido.',recipient:'Escribe el nombre de quien recibe.',street:'Escribe la calle y el número.',neighborhood:'Escribe la colonia.',postalCode:'Escribe un código postal de cinco dígitos.',date:'Elige una fecha de entrega a partir de hoy y dentro de los próximos 90 días.',time:'Elige un horario preferido.',dedication:'La dedicatoria admite hasta 500 caracteres.',notes:'Las indicaciones admiten hasta 500 caracteres.',accepted:'Confirma que leíste las condiciones y el aviso de privacidad.',zone:'Vuelve al carrito y elige tu zona de entrega.'};
+  const MESSAGES={name:'Escribe tu nombre.',phone:'Escribe un teléfono de 10 dígitos.',email:'Revisa tu correo: debe tener la forma nombre@ejemplo.com.',recipient:'Escribe el nombre de quien recibe.',street:'Escribe la calle y el número.',neighborhood:'Escribe la colonia.',postalCode:'Escribe un código postal de cinco dígitos.',date:'Elige una fecha de entrega a partir de hoy y dentro de los próximos 90 días.',time:'Elige un horario preferido.',dedication:'La dedicatoria admite hasta 500 caracteres.',notes:'Las indicaciones admiten hasta 500 caracteres.',accepted:'Confirma que leíste las condiciones y el aviso de privacidad.',zone:'Vuelve al carrito y elige tu zona de entrega.'};
 
   document.addEventListener('DOMContentLoaded',async()=>{
     const content=document.getElementById('checkout-content');if(!content||!cart)return;
@@ -63,8 +63,11 @@
     }
 
     // ---- Paso 1: datos de entrega ----
+    const refused={}; // Valor que tenía cada campo cuando se mostró su aviso.
+    const current=id=>id==='accepted'?form.elements.accepted.checked:form.elements[id].value;
     function fieldError(id,text){
       const input=form.elements[id],error=$(id+'-error');
+      if(text)refused[id]=current(id);else delete refused[id];
       if(error)error.textContent=text||'';
       if(input)input.setAttribute('aria-invalid',String(Boolean(text)));
     }
@@ -77,7 +80,7 @@
       const errors={},digits=data.phone.replace(/[\s().+-]/g,''),today=core.localDate(),last=new Date(new Date(today+'T12:00:00Z').getTime()+90*86400000).toISOString().slice(0,10);
       if(data.name.length<2)errors.name=MESSAGES.name;
       if(!/^(?:521?)?\d{10}$/.test(digits))errors.phone=MESSAGES.phone;
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(data.email))errors.email=MESSAGES.email;
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(data.email))errors.email=data.email?MESSAGES.email:'Escribe tu correo electrónico.';
       if(data.recipient.length<2)errors.recipient=MESSAGES.recipient;
       if(data.street.length<5)errors.street=MESSAGES.street;
       if(data.neighborhood.length<2)errors.neighborhood=MESSAGES.neighborhood;
@@ -97,6 +100,9 @@
       if(first)form.elements[first].focus();
       return !first;
     }
+    // Al corregir un campo se quita su aviso. Los avisos nuevos esperan al botón, para no interrumpir mientras se escribe.
+    function recheck(){const errors=validate(readForm());for(const id of Object.keys(refused))if(!errors[id]&&current(id)!==refused[id])fieldError(id);}
+    form.addEventListener('input',recheck);form.addEventListener('change',recheck);
     // Al elegir la fecha se avisa de inmediato y, si es hoy, se quitan los horarios que ya empezaron.
     function checkDay(){
       const date=form.elements.date.value,time=form.elements.time;
@@ -133,7 +139,7 @@
       }
       if(response.status===409){stop('Tu carrito cambió: algún arreglo ya no está disponible o falta la zona de entrega.');return;}
       if(response.status===429){notice('Hiciste varios intentos seguidos. Espera unos minutos y vuelve a intentar.');return;}
-      notice('No pudimos guardar tu pedido. Revisa tu conexión e intenta de nuevo, o haz tu pedido por WhatsApp.',{href:whatsapp('Hola, quiero hacer un pedido y la página no me dejó continuar.'),text:'Escribir por WhatsApp ↗',external:true});
+      notice(response.status===0?'No pudimos guardar tu pedido. Revisa tu conexión e intenta de nuevo, o haz tu pedido por WhatsApp.':'Por ahora no podemos recibir tu pedido en línea. Intenta en unos minutos o haz tu pedido por WhatsApp.',{href:whatsapp('Hola, quiero hacer un pedido y la página no me dejó continuar.'),text:'Escribir por WhatsApp ↗',external:true});
     });
 
     // ---- Paso 2: pago ----

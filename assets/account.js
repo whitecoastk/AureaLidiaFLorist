@@ -28,6 +28,7 @@
   function accountPage(){
     const signin=$('account-signin'),panel=$('account-panel'),noticeBox=$('account-notice'),emailForm=$('account-email-form'),codeForm=$('account-code-form');
     let current=session.read(),data=null,pending=null,busy=false,googleReady=false;
+    const fromOrder=new URLSearchParams(location.search).get('volver')==='pedido'; // Solo ese valor: nunca una dirección escrita por otro sitio.
 
     function notice(text,actions=[]){noticeBox.replaceChildren(el('p',{text}),...(actions.length?[el('div',{class:'actions'},actions)]:[]));noticeBox.hidden=false;}
     const quiet=()=>{noticeBox.hidden=true;noticeBox.replaceChildren();};
@@ -48,6 +49,7 @@
     function showEmail(){pending=null;emailForm.hidden=false;codeForm.hidden=true;$('account-code').value='';for(const id of ['account-email-error','account-code-error'])$(id).textContent='';}
     async function enter(answer,remember){
       session.write({session:answer.data.session,email:answer.data.email},remember);current=session.read()||{session:answer.data.session,email:answer.data.email};
+      if(fromOrder&&session.read()){location.href='/pedido.html';return;}
       await show({focus:true});
     }
     const remember=()=>$('account-remember').checked;
@@ -198,14 +200,18 @@
     if(!api){$('account-loading').hidden=true;notice('Las cuentas no están disponibles en este momento. Puedes comprar sin cuenta.');return;}
     if(current)return show();
     $('account-loading').hidden=true;signin.hidden=false;loadGoogle();
+    if(fromOrder)notice('Entra para usar tus direcciones guardadas en tu pedido. Es opcional.',[el('a',{href:'/pedido.html',class:'btn secondary',text:'Seguir sin iniciar sesión'})]);
   }
 
   // ---- pedido.html ----
   // Solo ayuda a llenar el formulario. Si algo falla aquí, la compra sigue exactamente igual.
   async function checkoutHelp(){
-    const saved=session.read();if(!saved||!api)return;
+    // A todos se les ofrece igual: decir que un correo ya tiene cuenta revelaría a cualquiera quién es cliente.
+    const invite=()=>{$('account-invite').hidden=false;};
+    const saved=session.read();if(!api)return;
+    if(!saved){invite();return;}
     const answer=await call('',{session:saved.session});
-    if(answer.status===401){session.clear();return;}
+    if(answer.status===401){session.clear();invite();return;}
     if(answer.status!==200)return;
     const {addresses,contact,email}=answer.data,put=(id,value)=>{if(value&&!$(id).value)$(id).value=value;};
     put('name',contact?.name);put('email',email);

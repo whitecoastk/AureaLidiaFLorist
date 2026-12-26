@@ -17,6 +17,7 @@ class Element{
   addEventListener(type,listener){(this.listeners[type]||=[]).push(listener);}
   async fire(type,extra={}){for(const listener of this.listeners[type]||[])await listener({preventDefault(){},target:this,currentTarget:this,...extra});}
   focus(){Element.focused=this;}
+  querySelector(selector){return this.find(node=>node.tagName===selector.toUpperCase())||new Element(selector);}
   scrollIntoView(){}
   showModal(){this.open=true;}
   close(){this.open=false;}

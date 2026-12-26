@@ -54,6 +54,10 @@ test('si el servidor falla se conserva la llave y se puede reintentar',async()=>
   assert.equal(p.ids['my-order'].hidden,false);assert.equal(p.ids['my-order-notice'].hidden,true);
   const busy=page({responses:{'/api/pedidos/ver':{status:429}}});await busy.ready();assert.match(busy.ids['my-order-notice'].textContent,/varias veces/);
 });
+test('si el servidor falla no se culpa a la conexión; sin red sí',async()=>{
+  const down=page({responses:{'/api/pedidos/ver':{status:503}}});await down.ready();assert.doesNotMatch(down.ids['my-order-notice'].textContent,/conexión/);assert.ok(down.ids['my-order-notice'].button('Reintentar'));
+  const offline=page({responses:{}});await offline.ready();assert.match(offline.ids['my-order-notice'].textContent,/conexión/);
+});
 test('pegar otro enlace con la página abierta muestra el otro pedido',async()=>{
   const p=page();await p.ready();
   const other='AL-261117-WXYZ';p.location.hash='#'+other+'.'+'b2'.repeat(32);await p.emit('hashchange');

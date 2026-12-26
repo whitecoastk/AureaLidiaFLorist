@@ -280,6 +280,9 @@ h1,h2,h3{letter-spacing:-.035em}
 #account-signin:has(#account-code-form:not([hidden])) #account-google-box{display:none}
 .account-or{margin:20px 0 0;color:var(--muted)}
 .account-code{max-width:220px;font-size:1.5rem;letter-spacing:.2em;font-variant-numeric:tabular-nums}
+.account-invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin:0 0 28px;padding:0 0 24px;border-bottom:1px solid var(--line)}
+.account-invite[hidden]{display:none}
+.account-invite p{flex:1 1 260px;margin:0}
 .account-who-line{overflow-wrap:anywhere}
 .account-list{list-style:none;margin:16px 0;padding:0}
 .account-list>li{padding:18px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
