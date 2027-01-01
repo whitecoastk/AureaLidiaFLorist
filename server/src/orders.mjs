@@ -159,7 +159,7 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     const order={createdAt:created,updatedAt:created,status:'pendiente',products:priced.lines.map(line=>line.quantity+' × '+line.name).join('; '),
       subtotalCents:priced.subtotalCents,ivaCents:priced.ivaCents,shippingCents:priced.shippingCents,totalCents:priced.totalCents,
       name:input.name,phone:input.phone,email:input.email,recipient:input.recipient,zone:priced.zone,
-      address:input.street+', '+input.neighborhood+', C.P. '+input.postalCode,deliveryDate:input.date,time:core.timeLabels[input.time],dedication:input.dedication,notes:input.notes,paymentId:'',receipt:''};
+      address:input.street+', '+input.neighborhood+', C.P. '+input.postalCode,deliveryDate:input.date,time:core.timeLabels[input.time],dedication:input.dedication,notes:input.notes,paymentId:'',receipt:'',origin:'Página'};
     const day=stamp(created).slice(2,10).replaceAll('-','');
     for(let attempt=0;;attempt++){
       order.id='AL-'+day+'-'+Array.from({length:4},()=>ALPHABET[random(ALPHABET.length)]).join('');

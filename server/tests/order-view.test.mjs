@@ -37,3 +37,10 @@ test('productos y fecha toleran ediciones a mano en la hoja',()=>{
   assert.deepEqual(itemsOf('Ramo especial acordado'),[{quantity:null,name:'Ramo especial acordado'}]);assert.deepEqual(itemsOf(''),[]);
   assert.equal(longDate('20/11/2026'),'viernes 20 de noviembre de 2026');assert.equal(longDate('por acordar'),'por acordar');assert.equal(longDate(''),'Por confirmar');
 });
+
+test('un pedido apartado o sin anticipo se explica sin decir cuánto falta por pagar',()=>{
+  for(const [status,key,label] of [['apartado','apartado','Apartado'],['Apartada','apartado','Apartado'],['sin anticipo','sin_anticipo','Por apartar']]){
+    const view=publicOrder({...row(),status,paidCents:10000,payments:'2027-02-01 14:05:33 · $100 · efectivo · Propietario',origin:'WhatsApp'});
+    assert.equal(view.status,key);assert.equal(view.label,label);assert.doesNotMatch(JSON.stringify(view),/efectivo|Propietario|10000|WhatsApp/);
+  }
+});

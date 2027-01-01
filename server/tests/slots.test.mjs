@@ -53,7 +53,7 @@ test('slotOf entiende la etiqueta, la clave y lo que se escribe a mano; lo demá
 });
 test('bouquets suma cantidades y cuenta uno cuando no hay número; holds dice qué estados ocupan lugar',()=>{
   assert.equal(bouquets('2 × Ramo Mediano; 1 × Orquídea Triple'),3);assert.equal(bouquets('Arreglo que escribió el dueño'),1);assert.equal(bouquets(''),0);
-  for(const status of ['pagado','apartado','verificando','listo','en camino','entregado','algo raro',''])assert.equal(holds(status),true,status);
+  for(const status of ['pagado','apartado','verificando','listo','en camino','entregado','pendiente de entrega','algo raro',''])assert.equal(holds(status),true,status);
   for(const status of ['pendiente','vencido','cancelado','cancelada','rechazado','reembolsado','sin anticipo'])assert.equal(holds(status),false,status);
 });
 

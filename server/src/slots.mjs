@@ -4,8 +4,13 @@ import {parseDay} from './days.mjs';
 import {itemsOf} from './order-view.mjs';
 
 export const SLOTS=['09-13','13-17','17-20'];
+// Columna «Ramos 9–13», con cualquier guion o con «a». -1 si falta: ese horario no tiene límite.
+export const slotColumn=(labels,slot)=>labels.findIndex(label=>{
+  const match=label.match(/^ramos (\d{1,2})\s*(?:[-‐-―]|a)\s*(\d{1,2})$/);
+  return match&&match[1].padStart(2,'0')+'-'+match[2]===slot;
+});
 // Un pedido sin pagar ni abonar no aparta lugar. Cualquier otro estado, incluso uno que escriba el propietario, sí cuenta.
-const FREES=/^(?:pendiente|vencid|cancelad|rechazad|reembols|sin anticipo)/;
+const FREES=/^(?:pendiente(?: de pago)?$|vencid|cancelad|rechazad|reembols|sin anticipo)/;
 export const holds=status=>!FREES.test(zoneKey(status));
 // El propietario puede escribir el horario a mano («de 1 a 5»). Lo que no se entiende es flexible: sigue contando en el día.
 export function slotOf(value){

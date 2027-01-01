@@ -26,4 +26,8 @@ export const TEMPORADAS_ROWS=[
 // WhatsApp de la florería para los correos a clientes. Es el mismo de site.config.json; una prueba lo comprueba.
 export const WHATSAPP='525618689260';
 export const PEDIDOS_HEADERS=['Pedido','Fecha','Estado','Productos','Subtotal','IVA','Envío','Total MXN','Nombre','Teléfono','Correo','Destinatario','Zona','Dirección','Fecha de entrega','Horario','Dedicatoria','Notas','Pago Clip','Recibo','Actualizado'];
+// Para los pedidos anotados en el taller. Van al final y se buscan por su nombre: sin ellas la página vende igual.
+export const PEDIDOS_EXTRA=['Origen','Abonado MXN','Abonos','Tallos'];
+// Lo que dice la columna Zona cuando no hay envío.
+export const PICKUP='Recoge en tienda';
 export const COTIZACIONES_HEADERS=['Folio','Fecha','Nombre','Contacto','Mensaje','Foto','Estado'];

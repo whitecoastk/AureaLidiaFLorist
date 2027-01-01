@@ -4,8 +4,9 @@ import {zoneKey} from './shipping.mjs';
 import {parseDay} from './days.mjs';
 
 const SYSTEM=['pendiente','verificando','pagado','vencido'];
+// «sin anticipo» y «apartado» los escribe el taller.
 // Se compara el inicio del texto: «entregado a la vecina» cuenta, «no entregado» no.
-const TYPED=[[/^entregad[oa]\b/,'entregado'],[/^(?:en camino|en ruta|en reparto|enviad[oa])\b/,'en_camino'],[/^list[oa]\b/,'listo'],[/^(?:preparando|en preparacion)\b/,'preparando'],[/^cancelad[oa]\b/,'cancelado'],[/^(?:reembolsad[oa]|reembolso|devuelt[oa])\b/,'reembolsado']];
+const TYPED=[[/^sin anticipo\b/,'sin_anticipo'],[/^apartad[oa]\b/,'apartado'],[/^entregad[oa]\b/,'entregado'],[/^(?:en camino|en ruta|en reparto|enviad[oa])\b/,'en_camino'],[/^list[oa]\b/,'listo'],[/^(?:preparando|en preparacion)\b/,'preparando'],[/^cancelad[oa]\b/,'cancelado'],[/^(?:reembolsad[oa]|reembolso|devuelt[oa])\b/,'reembolsado']];
 export function publicStatus(value){
   const text=zoneKey(value);
   return SYSTEM.includes(text)?text:TYPED.find(([pattern])=>pattern.test(text))?.[1]||'en_proceso';
@@ -14,6 +15,8 @@ export function publicStatus(value){
 const STATUS={
   pendiente:['Pendiente de pago','Todavía no recibimos el pago de este pedido.'],
   verificando:['Estamos verificando tu pago','No intentes pagar de nuevo. En cuanto Clip confirme el resultado, lo verás aquí.'],
+  sin_anticipo:['Por apartar','Anotamos tu pedido. Queda apartado cuando recibamos tu anticipo.'],
+  apartado:['Apartado','Recibimos tu anticipo y tu pedido está apartado.'],
   pagado:['Pago confirmado','Recibimos tu pago. Te contactaremos para coordinar la entrega.'],
   preparando:['En preparación','Estamos preparando tus flores.'],
   listo:['Listo para entregar','Tus flores están listas para salir a entrega.'],

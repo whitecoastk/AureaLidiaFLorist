@@ -5,7 +5,7 @@ import {stamp} from './orders-store.mjs';
 import {TIME_SLOTS,HORIZON_DAYS} from './order-input.mjs';
 import {parseDay,addDays,blank} from './days.mjs';
 import {seasonOn} from './seasons.mjs';
-import {SLOTS,occupancy,capacity,overflow} from './slots.mjs';
+import {SLOTS,slotColumn,occupancy,capacity,overflow} from './slots.mjs';
 
 export {parseDay};
 
@@ -24,11 +24,6 @@ function parseMax(value,limit){
   const number=typeof value==='string'&&/^\d{1,4}$/.test(value.trim())?Number(value):value;
   return Number.isInteger(number)&&number>=0&&number<=limit?number:undefined;
 }
-// «Ramos 9–13», con cualquier guion o con «a». -1 si falta: ese horario no tiene límite.
-const slotColumn=(labels,slot)=>labels.findIndex(label=>{
-  const match=label.match(/^ramos (\d{1,2})\s*(?:[-‐-―]|a)\s*(\d{1,2})$/);
-  return match&&match[1].padStart(2,'0')+'-'+match[2]===slot;
-});
 
 // Cada fila es «General», un día de la semana o una fecha. La más específica manda y sus celdas vacías se heredan.
 export function parseDeliveries(rows){

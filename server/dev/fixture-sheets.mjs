@@ -2,7 +2,7 @@
 // El catálogo sale del respaldo de las 20 filas originales con la columna Disponible; las demás pestañas viven en memoria.
 import fs from 'node:fs';
 import path from 'node:path';
-import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS,ENTREGAS_ROWS,TEMPORADAS_ROWS} from '../src/defaults.mjs';
+import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,PEDIDOS_EXTRA,COTIZACIONES_HEADERS,ENTREGAS_ROWS,TEMPORADAS_ROWS} from '../src/defaults.mjs';
 
 const from=now=>count=>new Date(now-6*3600000+count*86400000).toISOString().slice(0,10);
 // Reglas de entrega para probar la tienda, contadas desde hoy: un día cerrado, otro con un solo lugar y otro con cupo por horario.
@@ -29,10 +29,20 @@ export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],tempo
   const memory=new Map([[tabs.envio,[SHIPPING_HEADERS,...DEFAULT_ZONES].map(row=>[...row])]]);
   if(tabs.entregas)memory.set(tabs.entregas,entregas.map(row=>[...row]));
   if(tabs.temporadas)memory.set(tabs.temporadas,temporadas.map(row=>[...row]));
-  if(tabs.pedidos)memory.set(tabs.pedidos,[[...PEDIDOS_HEADERS]]);
+  if(tabs.pedidos)memory.set(tabs.pedidos,[[...PEDIDOS_HEADERS,...PEDIDOS_EXTRA]]);
   if(tabs.cotizaciones)memory.set(tabs.cotizaciones,[[...COTIZACIONES_HEADERS]]);
   const table=tab=>{if(!memory.has(tab))throw Error('Pestaña de ejemplo desconocida.');return memory.get(tab);};
   const columnIndex=letters=>[...letters].reduce((total,letter)=>total*26+letter.charCodeAt(0)-64,0)-1;
+
+  async function writeRange(tab,cell,values){
+    const match=String(cell).match(/^([A-Z]+)(\d+)$/);if(!match)throw Error('Celda inválida.');
+    const rows=table(tab),startColumn=columnIndex(match[1]),startRow=Number(match[2])-1;
+    values.forEach((line,rowOffset)=>{
+      const target=rows[startRow+rowOffset]||(rows[startRow+rowOffset]=[]);
+      line.forEach((value,columnOffset)=>{target[startColumn+columnOffset]=value;});
+      for(let index=0;index<target.length;index++)if(target[index]===undefined)target[index]='';
+    });
+  }
 
   return {
     async readTable(tab){
@@ -41,15 +51,8 @@ export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],tempo
     },
     async readRows(tab){return table(tab).map(row=>[...row]);},
     async append(tab,row){const rows=table(tab);rows.push([...row]);return rows.length;},
-    async writeRange(tab,cell,values){
-      const match=String(cell).match(/^([A-Z]+)(\d+)$/);if(!match)throw Error('Celda inválida.');
-      const rows=table(tab),startColumn=columnIndex(match[1]),startRow=Number(match[2])-1;
-      values.forEach((line,rowOffset)=>{
-        const target=rows[startRow+rowOffset]||(rows[startRow+rowOffset]=[]);
-        line.forEach((value,columnOffset)=>{target[startColumn+columnOffset]=value;});
-        for(let index=0;index<target.length;index++)if(target[index]===undefined)target[index]='';
-      });
-    },
+    writeRange,
+    async writeRanges(tab,ranges){for(const {cell,values} of ranges)await writeRange(tab,cell,values);},
     async updateRow(tab,rowNumber,row){table(tab)[rowNumber-1]=[...row];},
     async meta(){return [tabs.catalogo,...memory.keys()].map((title,index)=>({title,sheetId:index,columns:26}));},
   };

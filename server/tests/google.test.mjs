@@ -65,6 +65,12 @@ test('append escribe texto literal y devuelve el número de fila',async()=>{
   const quoted=sheetsWith(()=>reply(200,{updates:{updatedRange:"'Hoja 1'!A12:C12"}}));
   assert.equal(await quoted.sheets.append('Hoja 1',['a']),12);
 });
+test('writeRanges escribe varias celdas como texto literal en una sola llamada',async()=>{
+  const {sheets,calls}=sheetsWith(()=>reply(200,{}));
+  await sheets.writeRanges("Día d'hoy",[{cell:'C7',values:[['=1+1']]},{cell:'V7',values:[[300,'x']]}]);
+  assert.equal(calls.length,1);assert.match(calls[0].url,/\/values:batchUpdate$/);assert.equal(calls[0].options.method,'POST');
+  assert.deepEqual(JSON.parse(calls[0].options.body),{valueInputOption:'RAW',data:[{range:"'Día d''hoy'!C7",values:[['=1+1']]},{range:"'Día d''hoy'!V7",values:[[300,'x']]}]});
+});
 test('updateRow escribe en la fila indicada con RAW',async()=>{
   const {sheets,calls}=sheetsWith(()=>reply(200,{}));
   await sheets.updateRow('Pedidos',7,['a','b']);

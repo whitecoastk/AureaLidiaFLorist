@@ -46,5 +46,8 @@ export function createSheets({auth,spreadsheetId,fetcher=fetch}){
   const batchUpdate=requests=>call(base+':batchUpdate',{method:'POST',body:{requests}});
   const writeRange=(tab,cell,values)=>call(base+'/values/'+range(tab,cell)+'?valueInputOption=RAW',{method:'PUT',body:{values}});
 
-  return {readRows,readTable,append,updateRow,meta,batchUpdate,writeRange};
+  // Varias celdas en una sola llamada: se escriben todas o ninguna.
+  const writeRanges=(tab,ranges)=>call(base+'/values:batchUpdate',{method:'POST',body:{valueInputOption:'RAW',data:ranges.map(({cell,values})=>({range:"'"+String(tab).replace(/'/g,"''")+"'!"+cell,values}))}});
+
+  return {readRows,readTable,append,updateRow,meta,batchUpdate,writeRange,writeRanges};
 }

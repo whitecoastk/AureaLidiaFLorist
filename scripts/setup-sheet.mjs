@@ -25,7 +25,13 @@ try{
   const meta=await sheets.meta();
   const existing=meta.find(sheet=>sheet.title===tabs.catalogo)||meta.find(sheet=>sheet.title===currentCatalog);
   const catalogHeaders=existing?(await sheets.readRows(existing.title))[0]||[]:[];
-  const plan=planSetup({meta,catalogHeaders,tabs,currentCatalog});
+  // Pestañas que ya están en uso: se mira hasta dónde llega lo escrito, para agregar columnas solo a la derecha.
+  const existing={};
+  for(const key of ['entregas','pedidos'])if(meta.some(sheet=>sheet.title===tabs[key])){
+    const rows=await sheets.readRows(tabs[key]);
+    existing[key]={headers:rows[0]||[],width:rows.reduce((width,row)=>Math.max(width,row.length),0)};
+  }
+  const plan=planSetup({meta,catalogHeaders,tabs,currentCatalog,existing});
   console.log('Cuenta de servicio: '+env.credentials.client_email);
   console.log('Pestañas actuales: '+meta.map(sheet=>sheet.title).join(' | ')+'\n');
   console.log(describeSetup(plan));

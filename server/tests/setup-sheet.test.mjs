@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {planSetup,applySetup,describeSetup,columnLetter} from '../src/sheet-setup.mjs';
 import {parseDeliveries} from '../src/deliveries.mjs';
 import {parseSeasons,seasonOn} from '../src/seasons.mjs';
-import {DEFAULT_ZONES,SHIPPING_HEADERS,PEDIDOS_HEADERS,COTIZACIONES_HEADERS} from '../src/defaults.mjs';
+import {DEFAULT_ZONES,SHIPPING_HEADERS,PEDIDOS_HEADERS,PEDIDOS_EXTRA,ENTREGAS_SLOTS,COTIZACIONES_HEADERS} from '../src/defaults.mjs';
 
 const tabs={catalogo:'Catalogo',envio:'Envio',pedidos:'Pedidos',cotizaciones:'Cotizaciones'};
 const today=[{title:'Hoja 1',sheetId:0,columns:26},{title:'PreciosBase',sheetId:19,columns:26},{title:'FechasEspeciales',sheetId:65,columns:26}];
@@ -15,7 +15,7 @@ test('la hoja actual necesita cinco cambios, en orden y sin tocar las otras pest
   assert.deepEqual(plan[0],{action:'rename',sheetId:0,from:'Hoja 1',to:'Catalogo'});
   assert.deepEqual(plan[1],{action:'addColumn',tab:'Catalogo',sheetId:0,index:8,header:'Disponible',options:['Sí','No','Disponibilidad'],grow:false});
   assert.equal(plan[2].title,'Envio');assert.deepEqual(plan[2].rows,[SHIPPING_HEADERS,...DEFAULT_ZONES]);assert.equal(plan[2].rows.length,17);
-  assert.deepEqual(plan[3],{action:'addSheet',title:'Pedidos',rows:[PEDIDOS_HEADERS]});
+  assert.deepEqual(plan[3],{action:'addSheet',title:'Pedidos',rows:[[...PEDIDOS_HEADERS,...PEDIDOS_EXTRA]]});
   assert.deepEqual(plan[4],{action:'addSheet',title:'Cotizaciones',rows:[COTIZACIONES_HEADERS]});
   assert.ok(!JSON.stringify(plan).includes('PreciosBase'));
 });
@@ -87,4 +87,31 @@ test('Temporadas se crea con las cuatro fechas sin multiplicador: ninguna se ven
   assert.deepEqual(limit.range,{sheetId:78,startRowIndex:1,startColumnIndex:3,endColumnIndex:4});
   assert.deepEqual(limit.rule,{condition:{type:'NUMBER_BETWEEN',values:[{userEnteredValue:'1'},{userEnteredValue:'5'}]},strict:true});
   assert.match(describeSetup(plan),/«Temporadas».*no se venden en línea/);
+});
+
+const sheetsReady=['Catalogo','Envio','Pedidos','Cotizaciones','Entregas'].map((title,sheetId)=>({title,sheetId,columns:title==='Pedidos'?22:26}));
+const prepared=existing=>planSetup({meta:sheetsReady,catalogHeaders:[...headers,'Disponible'],tabs:{...tabs,entregas:'Entregas'},currentCatalog:'Hoja 1',existing});
+test('a una hoja ya en uso se le agregan al final solo las columnas que faltan',async()=>{
+  const plan=prepared({entregas:{headers:['Fecha','Máximo de pedidos','Hora límite','Nota'],width:4},pedidos:{headers:PEDIDOS_HEADERS,width:22}});
+  assert.deepEqual(plan,[
+    {action:'addColumns',tab:'Entregas',sheetId:4,index:4,headers:ENTREGAS_SLOTS,grow:0,min:0},
+    {action:'addColumns',tab:'Pedidos',sheetId:2,index:22,headers:PEDIDOS_EXTRA,grow:4},
+  ],'a la derecha de cualquier celda con contenido, aunque no tenga encabezado');
+  const calls=[],sheets={batchUpdate:async requests=>{calls.push(...requests);return {};},writeRange:async(tab,cell,values)=>{calls.push([tab,cell,values]);return {};}};
+  await applySetup(plan,sheets);
+  assert.deepEqual(calls.filter(Array.isArray),[['Entregas','E1',[ENTREGAS_SLOTS]],['Pedidos','W1',[PEDIDOS_EXTRA]]]);
+  assert.deepEqual(calls.find(call=>call.appendDimension).appendDimension,{sheetId:2,dimension:'COLUMNS',length:4});
+  const limits=calls.filter(call=>call.setDataValidation);assert.equal(limits.length,1);
+  assert.deepEqual(limits[0].setDataValidation.range,{sheetId:4,startRowIndex:1,startColumnIndex:4,endColumnIndex:7});
+  assert.match(describeSetup(plan),/«Entregas».*«Ramos 9–13», «Ramos 13–17» y «Ramos 17–20»/);assert.match(describeSetup(plan),/«Pedidos».*«Origen»/);
+});
+test('repetir la preparación no cambia nada, y una columna que ya está no se repite',()=>{
+  assert.deepEqual(prepared({entregas:{headers:['Fecha','Máximo de pedidos','Hora límite','Nota','ramos 9 - 13','Ramos 13-17','Ramos 17–20'],width:7},pedidos:{headers:[...PEDIDOS_HEADERS,...PEDIDOS_EXTRA],width:25}}),[]);
+  assert.deepEqual(prepared({entregas:{headers:['Fecha','Máximo de pedidos','Hora límite','Ramos 13–17'],width:4},pedidos:{headers:[...PEDIDOS_HEADERS,'Abonos','Origen'],width:23}}).map(step=>step.headers),[['Ramos 9–13','Ramos 17–20'],['Abonado MXN','Tallos']]);
+});
+test('una hoja de Entregas nueva ya trae los horarios, con la misma regla de números',async()=>{
+  const plan=planSetup({meta:sheetsReady.slice(0,4),catalogHeaders:[...headers,'Disponible'],tabs:{...tabs,entregas:'Entregas'},currentCatalog:'Hoja 1'});
+  const calls=[],sheets={batchUpdate:async requests=>{calls.push(...requests);return requests[0].addSheet?{replies:[{addSheet:{properties:{sheetId:77}}}]}:{};},writeRange:async()=>({})};
+  await applySetup(plan,sheets);
+  assert.deepEqual(calls.filter(call=>call.setDataValidation).map(call=>[call.setDataValidation.range.startColumnIndex,call.setDataValidation.range.endColumnIndex]),[[1,2],[4,7]]);
 });

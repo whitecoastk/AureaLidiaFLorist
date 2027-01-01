@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createOrdersStore,stamp,parseStamp} from '../src/orders-store.mjs';
 import {createFixtureSheets} from '../dev/fixture-sheets.mjs';
-import {PEDIDOS_HEADERS} from '../src/defaults.mjs';
+import {PEDIDOS_HEADERS,PEDIDOS_EXTRA} from '../src/defaults.mjs';
 import {HttpError} from '../src/http.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
@@ -17,11 +17,11 @@ test('stamp escribe hora de Ciudad de México y parseStamp la recupera',()=>{
   assert.equal(stamp(ms),'2026-11-16 14:05:33');assert.equal(parseStamp('2026-11-16 14:05:33'),ms);
   assert.equal(parseStamp('ayer'),null);assert.equal(parseStamp(''),null);assert.equal(parseStamp(45000),null);
 });
-test('create escribe una fila con las 21 columnas en orden y find la recupera',async()=>{
+test('create escribe una fila con las columnas en orden y find la recupera',async()=>{
   const {sheets,store}=setup();
   await store.create(order());
   const rows=await sheets.readRows('Pedidos');
-  assert.deepEqual(rows[0],PEDIDOS_HEADERS);assert.equal(rows[1].length,21);
+  assert.deepEqual(rows[0],[...PEDIDOS_HEADERS,...PEDIDOS_EXTRA]);assert.equal(PEDIDOS_HEADERS.length,21);assert.equal(rows[1].length,25);
   assert.deepEqual(rows[1].slice(0,8),['AL-261116-ABCD','2026-11-16 14:05:33','pendiente','2 × Ramo Mediano',1198,191.68,200,1589.68]);
   assert.equal(rows[1][16],'=HYPERLINK("http://malo.example","clic")');
   const found=await store.find('AL-261116-ABCD');
@@ -67,4 +67,44 @@ test('list devuelve todos los pedidos e ignora filas vacías o sin número',asyn
   await sheets.append('Pedidos',['nota suelta del propietario']);
   const all=await store.list();
   assert.deepEqual(all.map(o=>o.id+':'+o.status),['AL-261116-AAAA:pendiente','AL-261116-BBBB:verificando']);
+});
+
+const noted={origin:'WhatsApp',paidCents:20000,payments:'2027-02-01 14:05:33 · $200 · efectivo · Propietario',stems:'24 rosa roja'};
+test('las columnas nuevas se guardan y se leen por su encabezado, aunque el propietario tenga una suya en medio',async()=>{
+  const {sheets,store}=setup();
+  await sheets.writeRange('Pedidos','V1',[['Mis notas','Origen','Tallos','Abonado MXN','Abonos']]);
+  await store.create(order('AL-270201-ABCD',noted));
+  const {orders,missing}=await store.table();
+  assert.deepEqual(missing,[]);for(const [key,value] of Object.entries(noted))assert.equal(orders[0][key],value,key);
+  assert.deepEqual((await sheets.readRows('Pedidos'))[1].slice(21).map(value=>value??''),['','WhatsApp','24 rosa roja',200,noted.payments]);
+});
+test('sin las columnas nuevas se vende igual y se dice cuáles faltan',async()=>{
+  const {sheets,store}=setup();await sheets.writeRange('Pedidos','V1',[['','Abonado MXN','','']]);
+  await store.create(order('AL-270201-ABCD',{origin:'Página'}));
+  const {orders,missing}=await store.table();
+  assert.deepEqual(missing,['Origen','Abonos','Tallos']);assert.deepEqual([orders[0].origin,orders[0].paidCents,orders[0].payments],['',0,'']);
+  assert.equal((await sheets.readRows('Pedidos'))[1][7],1589.68);
+});
+test('update escribe solo lo que cambió, en una sola llamada, y respeta lo que el propietario tocó',async()=>{
+  const {sheets,store}=setup();await store.create(order('AL-270201-ABCD',noted));
+  await sheets.writeRange('Pedidos','K2',[['a-mano@example.com']]);
+  const calls=[],write=sheets.writeRanges;sheets.writeRanges=async(tab,ranges)=>{calls.push(ranges.map(({cell,values})=>cell+':'+values[0].length));return write(tab,ranges);};
+  const next=await store.update('AL-270201-ABCD',{status:'pagado',paidCents:158968,payments:'x',totalCents:158968,time:'17:00–20:00',updatedAt:Date.UTC(2027,1,2,18,0,0)});
+  assert.deepEqual(calls,[['C2:1','P2:1','U2:1','W2:2']]);
+  const found=await store.find('AL-270201-ABCD');
+  for(const key of ['status','paidCents','payments','time','email','updatedAt'])assert.equal(next[key],found[key],key);
+  assert.equal(found.email,'a-mano@example.com');assert.equal(found.time,'17:00–20:00');assert.equal(found.paidCents,158968);
+});
+test('update no admite campos que identifican el pago ni pedidos que ya no están',async()=>{
+  const {store}=setup();await store.create(order());
+  for(const field of ['id','email','paymentId','receipt','createdAt','origin'])await assert.rejects(store.update('AL-261116-ABCD',{[field]:'x'}),/no admitido/,field);
+  await assert.rejects(store.update('AL-261116-ZZZZ',{status:'listo'}),error=>error.status===404);
+});
+test('un importe escrito a mano con signo y coma se entiende; una palabra no cuenta como dinero',async()=>{
+  const {sheets,store}=setup();await store.create(order());
+  for(const [typed,expected] of [['$1,200',120000],[' 300.50 ',30050],[300,30000],['pagó algo',0],['',0]]){await sheets.writeRange('Pedidos','W2',[[typed]]);assert.equal((await store.find('AL-261116-ABCD')).paidCents,expected,String(typed));}
+});
+test('si falta una columna, update se niega en lugar de perder el dato',async()=>{
+  const {sheets,store}=setup();await store.create(order());await sheets.writeRange('Pedidos','W1',[['']]);
+  await assert.rejects(store.update('AL-261116-ABCD',{paidCents:100}),/Abonado MXN/);
 });
