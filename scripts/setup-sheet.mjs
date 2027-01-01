@@ -19,7 +19,7 @@ const env=loadEnv({...process.env,SHEET_ID:process.env.SHEET_ID||site.sheet?.id,
 const sheets=createSheets({auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/spreadsheets']}),spreadsheetId:env.sheetId});
 
 // Las pestañas definitivas llevan los nombres por defecto; SHEET_TAB_CATALOGO puede apuntar todavía a la pestaña actual.
-const tabs={catalogo:'Catalogo',envio:env.tabs.envio,entregas:env.tabs.entregas,pedidos:env.tabs.pedidos,cotizaciones:env.tabs.cotizaciones};
+const tabs={catalogo:'Catalogo',envio:env.tabs.envio,entregas:env.tabs.entregas,temporadas:env.tabs.temporadas,pedidos:env.tabs.pedidos,cotizaciones:env.tabs.cotizaciones};
 const currentCatalog=site.sheet?.name||'Hoja 1';
 try{
   const meta=await sheets.meta();

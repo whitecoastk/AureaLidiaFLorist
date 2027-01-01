@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {planSetup,applySetup,describeSetup,columnLetter} from '../src/sheet-setup.mjs';
 import {parseDeliveries} from '../src/deliveries.mjs';
+import {parseSeasons,seasonOn} from '../src/seasons.mjs';
 import {DEFAULT_ZONES,SHIPPING_HEADERS,PEDIDOS_HEADERS,COTIZACIONES_HEADERS} from '../src/defaults.mjs';
 
 const tabs={catalogo:'Catalogo',envio:'Envio',pedidos:'Pedidos',cotizaciones:'Cotizaciones'};
@@ -69,4 +70,21 @@ test('Entregas se crea con celdas de texto, para que la fecha y la hora queden c
   assert.ok(calls.findIndex(call=>call.repeatCell)<calls.findIndex(call=>call.write),'el formato va antes que los datos');
   assert.match(describeSetup(plan),/«Entregas»/);assert.doesNotMatch(describeSetup(plan),/zonas/);
   assert.deepEqual(planSetup({meta:[...ready,{title:'Entregas',sheetId:9,columns:26}],catalogHeaders:[...headers,'Disponible'],tabs:all,currentCatalog:'Hoja 1'}),[]);
+});
+test('Temporadas se crea con las cuatro fechas sin multiplicador: ninguna se vende en línea hasta que tenga precio',async()=>{
+  const all={...tabs,entregas:'Entregas',temporadas:'Temporadas'},ready=['Catalogo','Envio','Pedidos','Cotizaciones','Entregas'].map((title,sheetId)=>({title,sheetId,columns:26}));
+  const plan=planSetup({meta:ready,catalogHeaders:[...headers,'Disponible'],tabs:all,currentCatalog:'Hoja 1'});
+  assert.deepEqual(plan.map(step=>step.action+':'+step.title),['addSheet:Temporadas']);
+  const seasons=parseSeasons(plan[0].rows),state=day=>seasonOn(seasons,day)?.multiplier;
+  assert.deepEqual(seasons.problems,[]);
+  for(const day of ['2027-02-08','2027-02-14','2027-02-16','2027-03-21','2027-05-10','2027-05-12','2027-09-21'])assert.equal(state(day),null,day);
+  for(const day of ['2027-02-07','2027-02-17','2027-03-20','2027-03-22','2027-05-09','2027-05-13','2027-09-20','2027-09-22'])assert.equal(state(day),undefined,day);
+  const calls=[];
+  const sheets={batchUpdate:async requests=>{calls.push(...requests);return requests[0].addSheet?{replies:[{addSheet:{properties:{sheetId:78}}}]}:{};},writeRange:async(tab,cell,values)=>{calls.push({write:[tab,cell,values.length]});return {};}};
+  await applySetup(plan,sheets);
+  assert.deepEqual(calls.filter(call=>call.repeatCell).map(call=>call.repeatCell.range),[{sheetId:78,startColumnIndex:1,endColumnIndex:2},{sheetId:78,startColumnIndex:2,endColumnIndex:3}]);
+  const limit=calls.find(call=>call.setDataValidation).setDataValidation;
+  assert.deepEqual(limit.range,{sheetId:78,startRowIndex:1,startColumnIndex:3,endColumnIndex:4});
+  assert.deepEqual(limit.rule,{condition:{type:'NUMBER_BETWEEN',values:[{userEnteredValue:'1'},{userEnteredValue:'5'}]},strict:true});
+  assert.match(describeSetup(plan),/«Temporadas».*no se venden en línea/);
 });

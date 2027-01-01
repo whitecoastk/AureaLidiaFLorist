@@ -2,7 +2,7 @@
 import {zoneKey} from './shipping.mjs';
 import {parseDay,addDays,blank} from './days.mjs';
 
-const MIN=1,MAX=5;
+export const MIN=1,MAX=5;
 export const NO_SEASONS={entries:[],problems:[]};
 
 // undefined si no se entiende. Acepta 1.9 y 1,9.

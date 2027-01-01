@@ -8,7 +8,7 @@ Estado al 28 de noviembre de 2026: **servidor publicado en Cloud Run con la llav
 | --- | --- | --- |
 | Sitio | GitHub Pages, generado con `node scripts/build.cjs` | Catálogo, carrito (`carrito.html`), pedido y pago (`pedido.html`), estado del pedido (`mi-pedido.html`), cotización con foto (`cotizar.html`) |
 | Servidor | `server/`, pensado para Google Cloud Run | Lee la hoja, calcula totales, cobra con Clip, guarda pedidos y cotizaciones, avisa por correo a ti y al cliente |
-| Hoja de Google | Tu archivo de siempre | `Catalogo`, `Envio` y `Entregas` las editas tú; `Pedidos` y `Cotizaciones` las escribe el servidor |
+| Hoja de Google | Tu archivo de siempre | `Catalogo`, `Envio`, `Entregas` y `Temporadas` las editas tú; `Pedidos` y `Cotizaciones` las escribe el servidor |
 
 Mientras `api.baseUrl` esté vacío en `site.config.json`, el sitio se comporta como antes: catálogo de respaldo y WhatsApp.
 
@@ -33,7 +33,7 @@ Todas se explican en `.env.example`. En tu computadora van en `.env` (nunca se s
 | `SHEET_ID` | Sí | No | Identificador de la hoja |
 | `ALLOWED_ORIGINS` | Sí en producción | No | `https://aurealidiaflorist.com`. La primera dirección de la lista es la que lleva el enlace del pedido en el correo al cliente |
 | `IVA_RATE` | No (0) | No | IVA que se suma al precio de la hoja. En 0, el precio de la hoja ya lo incluye |
-| `SHEET_TAB_CATALOGO`, `SHEET_TAB_ENVIO`, `SHEET_TAB_PEDIDOS`, `SHEET_TAB_ENTREGAS`, `SHEET_TAB_COTIZACIONES` | No | No | Nombres de pestañas si los cambias |
+| `SHEET_TAB_CATALOGO`, `SHEET_TAB_ENVIO`, `SHEET_TAB_PEDIDOS`, `SHEET_TAB_ENTREGAS`, `SHEET_TAB_TEMPORADAS`, `SHEET_TAB_COTIZACIONES` | No | No | Nombres de pestañas si los cambias |
 | `CLIP_API_KEY` | Para cobrar | Trátala como secreto | Llave de Clip (también la usa el formulario de tarjeta) |
 | `CLIP_API_SECRET` | Recomendada | Sí | Clave secreta de Clip, para consultar pagos |
 | `APP_SECRET` | Para cobrar | Sí | Firma de llaves de pedido y avisos (32+ caracteres) |
@@ -68,9 +68,31 @@ Los números son un ejemplo.
 
 La pestaña se crea una sola vez con `node scripts/setup-sheet.mjs --apply "<ruta del .env>"`. Sin `--apply` solo muestra lo que haría. Mientras no exista, o si está vacía, no hay topes.
 
+## Precios de temporada
+
+El precio de los arreglos puede depender **del día de entrega**, no del día en que se compra. Se controla en la pestaña `Temporadas`. Los cambios se aplican en un minuto, aproximadamente.
+
+| Temporada | Desde | Hasta | Multiplicador |
+| --- | --- | --- | --- |
+| San Valentín | 08/02/2027 | 16/02/2027 | 1.9 |
+| Primavera | 21/03/2027 | 21/03/2027 | |
+| Día de las Madres | 10/05/2027 | 12/05/2027 | |
+
+- **Multiplicador:** de 1 a 5. Con `1.9`, un arreglo de $599 cuesta $1,138 (se redondea al peso). El envío no cambia.
+- **Vacío: esas fechas no se venden en línea.** La página lleva al cliente a WhatsApp para que tú le des el precio. En cuanto escribes el número, se abren.
+- **Desde y Hasta** cuentan los dos días. Para un solo día, repite la fecha. Llevan año: cada temporada nueva es una fila nueva.
+- **Si dos filas se enciman**, gana la de menos días: puedes poner toda la semana en 1.5 y solo el 14 en 1.9.
+- **Lo ya comprado no cambia.** Un pedido hecho conserva el precio que vio el cliente, aunque después cambies el número.
+- **Si te piden mover una entrega a una fecha de temporada**, cobra la diferencia; está en las condiciones del sitio. La página no lo hace sola.
+- **Si escribes algo que no se entiende** te llega un correo, uno al día como máximo. Un multiplicador mal escrito cierra solo sus fechas. Con una fecha mal escrita sigue la tabla anterior, y si el servidor se reinicia antes de que la corrijas, el carrito manda a WhatsApp.
+- **No cambies el nombre de la pestaña ni la borres:** sin ella, todas las fechas se venden al precio normal.
+- **No pongas fechas nuevas en `FechasEspeciales`.** Esa tabla sube el precio según el día de la compra y el aumento se aplicaría dos veces. `Temporadas` la reemplaza.
+
+La crea el mismo comando que `Entregas`, con las cuatro fechas del año y sin multiplicador.
+
 ## Precios con IVA incluido
 
-El precio que muestra `Catalogo` es el que paga el cliente por el arreglo. **Casi todos se calculan con una fórmula: cámbialos en `PreciosBase`.** Si escribes encima en `Catalogo`, se borra la fórmula y ese arreglo deja de subir en las fechas de `FechasEspeciales`. La página, el pago y el correo dicen «Arreglos (IVA incluido)». Los pedidos hechos cuando el IVA se sumaba aparte conservan su desglose, también en el enlace del cliente.
+El precio que muestra `Catalogo` es el que paga el cliente por el arreglo. **Casi todos se calculan con una fórmula: cámbialos en `PreciosBase`.** Si escribes encima en `Catalogo`, se borra la fórmula y ese arreglo deja de seguir a `PreciosBase`. La página, el pago y el correo dicen «Arreglos (IVA incluido)». Los pedidos hechos cuando el IVA se sumaba aparte conservan su desglose, también en el enlace del cliente.
 
 ## Correo al cliente y enlace del pedido
 
@@ -158,7 +180,7 @@ Después de cambiar algo en el `.env`, corre otra vez `preparar` y `publicar`.
 | Un pedido está `verificando` | Hubo un intento de cobro y aún no se confirma | Suele resolverse solo. Si lleva más de una hora, recibirás un correo: busca el número de pedido en el panel de Clip |
 | Nota «No se pudo enviar la confirmación al cliente» | El pago está bien, pero su correo no salió (dirección mal escrita o Gmail no respondió) | Escríbele por WhatsApp con su número de pedido. El servidor no lo intenta otra vez |
 | Nota «Confirmación enviada al cliente» | Gmail aceptó el correo | Nada. No la borres: evita que se envíe dos veces |
-| El carrito manda a WhatsApp y no deja pagar | El servidor no entiende `Entregas`, o Clip no está configurado | Revisa la última celda que cambiaste en `Entregas` |
+| El carrito manda a WhatsApp y no deja pagar | El servidor no entiende `Entregas` o `Temporadas`, o Clip no está configurado | Revisa la última celda que cambiaste en esas pestañas |
 | Nota «Segundo pago recibido» | Llegaron dos pagos para un pedido | Revisa en Clip y reembolsa uno |
 | El sitio muestra «No pudimos consultar el catálogo vigente» | El servidor no responde o la hoja tiene un dato inválido | Revisa la última celda que editaste; el sitio no vende hasta que se corrija |
 | Estado `nueva (sin correo de aviso)` en una cotización | Se guardó pero falló el correo | Revisa `SMTP_USER`/`SMTP_PASS` |

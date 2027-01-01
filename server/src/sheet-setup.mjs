@@ -1,6 +1,7 @@
 // Preparación de la hoja: calcula qué falta y lo aplica. Nunca borra ni sobrescribe celdas con contenido.
 import {zoneKey} from './shipping.mjs';
-import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS,ENTREGAS_ROWS} from './defaults.mjs';
+import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS,ENTREGAS_ROWS,TEMPORADAS_ROWS} from './defaults.mjs';
+import {MIN,MAX} from './seasons.mjs';
 
 export const AVAILABILITY_OPTIONS=['Sí','No','Disponibilidad'];
 
@@ -26,7 +27,8 @@ export function planSetup({meta,catalogHeaders,tabs,currentCatalog}){
   }
   if(!find(tabs.envio))plan.push({action:'addSheet',title:tabs.envio,rows:[SHIPPING_HEADERS,...DEFAULT_ZONES]});
   // Fecha y hora van como texto: quedan tal como se escriben, sin depender del idioma de la hoja.
-  if(tabs.entregas&&!find(tabs.entregas))plan.push({action:'addSheet',title:tabs.entregas,rows:ENTREGAS_ROWS,textColumns:[0,2],countColumn:1,summary:'para el máximo de pedidos por día, los días cerrados y la hora límite. Los números quedan vacíos: no limita nada hasta que los escribas.'});
+  if(tabs.entregas&&!find(tabs.entregas))plan.push({action:'addSheet',title:tabs.entregas,rows:ENTREGAS_ROWS,textColumns:[0,2],number:{column:1,min:0},summary:'para el máximo de pedidos por día, los días cerrados y la hora límite. Los números quedan vacíos: no limita nada hasta que los escribas.'});
+  if(tabs.temporadas&&!find(tabs.temporadas))plan.push({action:'addSheet',title:tabs.temporadas,rows:TEMPORADAS_ROWS,textColumns:[1,2],number:{column:3,min:MIN,max:MAX},summary:'para los precios según el día de entrega: San Valentín, 21 de marzo, Día de las Madres y 21 de septiembre. El multiplicador queda vacío: esas fechas no se venden en línea hasta que lo escribas.'});
   if(!find(tabs.pedidos))plan.push({action:'addSheet',title:tabs.pedidos,rows:[PEDIDOS_HEADERS]});
   if(!find(tabs.cotizaciones))plan.push({action:'addSheet',title:tabs.cotizaciones,rows:[COTIZACIONES_HEADERS]});
   return plan;
@@ -43,10 +45,11 @@ export async function applySetup(plan,sheets){
     }else if(step.action==='addSheet'){
       const created=await sheets.batchUpdate([{addSheet:{properties:{title:step.title,gridProperties:{frozenRowCount:1}}}}]);
       if(step.textColumns){
-        const {sheetId}=created.replies[0].addSheet.properties;
+        const {sheetId}=created.replies[0].addSheet.properties,{column,min,max}=step.number;
+        const condition=max===undefined?{type:'NUMBER_GREATER_THAN_EQ',values:[min]}:{type:'NUMBER_BETWEEN',values:[min,max]};
         await sheets.batchUpdate([
           ...step.textColumns.map(index=>({repeatCell:{range:{sheetId,startColumnIndex:index,endColumnIndex:index+1},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}})),
-          {setDataValidation:{range:{sheetId,startRowIndex:1,startColumnIndex:step.countColumn,endColumnIndex:step.countColumn+1},rule:{condition:{type:'NUMBER_GREATER_THAN_EQ',values:[{userEnteredValue:'0'}]},strict:true}}},
+          {setDataValidation:{range:{sheetId,startRowIndex:1,startColumnIndex:column,endColumnIndex:column+1},rule:{condition:{...condition,values:condition.values.map(value=>({userEnteredValue:String(value)}))},strict:true}}},
         ]);
       }
       await sheets.writeRange(step.title,'A1',step.rows);
