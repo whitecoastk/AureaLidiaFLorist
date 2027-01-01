@@ -18,7 +18,6 @@ exclude:
   - "README.md"
   - "admin"
   - "artifacts"
-  - "assets/account.js"
   - "assets/catalog.js"
   - "assets/gestion-core.js"
   - "assets/gestion-sdk.js"

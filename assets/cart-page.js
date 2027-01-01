@@ -11,7 +11,7 @@
     const float=document.querySelector('.contact-float');if(float)float.hidden=true;
     const money=cents=>core.money(cents/100);
     let api='';try{api=core.apiBaseUrl(config.api?.baseUrl);}catch{}
-    let controller=null,online=false,ownChange=false,canPay=false;
+    let controller=null,online=false,ownChange=false,canPay=false,needsZone=false;
     const catalog=new Map();
 
     const el=(tag,props={},children=[])=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(props)){if(key==='text')node.textContent=value;else if(key==='class')node.className=value;else node.setAttribute(key,value);}node.append(...children);return node;};
@@ -63,8 +63,12 @@
       els.whatsapp.href=whatsapp(cart.message(result,core.money));
       // Con pago en línea disponible y carrito pagable, el paso principal es continuar; WhatsApp queda como alternativa.
       const ready=canPay&&result.payable===true;
-      $('cart-checkout').hidden=!ready;els.whatsapp.classList.toggle('secondary',ready);
-      $('cart-note').textContent=ready?'Importes en pesos mexicanos, calculados con el catálogo vigente. Pagarás con tarjeta en el siguiente paso.':'Importes en pesos mexicanos, calculados con el catálogo vigente. En esta página todavía no se realiza ningún cobro.';
+      // Si solo falta la zona, el pago con tarjeta sigue a la vista: el botón lleva a elegirla. Antes parecía que solo había WhatsApp.
+      needsZone=canPay&&!ready&&!result.zoneKnown&&!result.stale&&!result.removed.length&&els.zone.value!==OTHER;
+      const offer=ready||needsZone;
+      $('cart-checkout').hidden=!offer;els.whatsapp.classList.toggle('secondary',offer);
+      $('cart-checkout').textContent=needsZone?'Elige tu zona para pagar con tarjeta':'Continuar con mi pedido';
+      $('cart-note').textContent='Importes en pesos mexicanos, calculados con el catálogo vigente. '+(ready?'Pagarás con tarjeta en el siguiente paso.':needsZone?'Elige tu zona de entrega para pagar con tarjeta.':'En esta página todavía no se realiza ningún cobro.');
     }
 
     async function quote(focus){
@@ -106,7 +110,12 @@
       change(cart.setQuantity(cart.items(),id,action==='remove'?0:item.quantity+(action==='inc'?1:-1)));
       if(online)quote({id,action});else offline();
     });
+    $('cart-checkout').addEventListener('click',event=>{
+      if(!needsZone)return;
+      event.preventDefault();els.zone.setAttribute('aria-invalid','true');els.zone.scrollIntoView({block:'center'});els.zone.focus();
+    });
     els.zone.addEventListener('change',()=>{
+      els.zone.removeAttribute('aria-invalid');
       try{sessionStorage.setItem(ZONE_KEY,els.zone.value);}catch{}
       els.zoneHelp.hidden=els.zone.value!==OTHER;
       quote();

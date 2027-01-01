@@ -1,6 +1,6 @@
 # Cuentas de clientes: cómo encenderlas, cuidarlas y apagarlas
 
-Estado al 26 de diciembre de 2026: **terminadas, encendidas en el servidor y apagadas en el sitio**, así que los clientes todavía no las ven. Mientras sigan apagadas en el sitio, no hay ningún enlace a cuentas ni consultas para ellas. Nadie necesita una cuenta para comprar, ni antes ni después de encenderlas.
+Estado al 31 de diciembre de 2026: **encendidas en el servidor y en el sitio**, solo con código por correo; el botón de Google no está configurado. Para quitarlas, sigue «Apagarlas». Nadie necesita una cuenta para comprar, ni antes ni después de encenderlas.
 
 ## Qué puede hacer el cliente
 
@@ -178,10 +178,10 @@ Las compras y los pedidos no cambian. **Apagarlas no borra lo guardado:** si las
 
 ## Lo que falta comprobar con servicios reales
 
-El 26 de diciembre de 2026 el propietario creó la base de datos, entró con un código que llegó por correo y guardó una dirección, todo con servicios reales. Antes de anunciarlas, falta confirmar:
+El 26 de diciembre de 2026 el propietario creó la base de datos, entró con un código que llegó por correo y guardó una dirección, todo con servicios reales. El 31 de diciembre comprobó que un pedido real se ve en `mi-pedido.html`. Falta confirmar:
 
-1. que «Eliminar mi cuenta» funciona con la base real;
-2. que un pedido real se ve en «Ver pedido»;
+1. que se puede entrar desde la página publicada;
+2. que «Eliminar mi cuenta» funciona con la base real;
 3. que el botón de Google aparece en la página publicada y deja entrar, si decides usarlo;
 4. que los códigos llegan a Gmail y a Outlook sin caer en spam.
 

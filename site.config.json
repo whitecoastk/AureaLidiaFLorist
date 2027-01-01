@@ -27,5 +27,5 @@
   },
   "api": {"baseUrl": "https://aurea-lidia-tienda-yzcvrnb7la-uc.a.run.app"},
   "pricing": {"ivaRate": 0},
-  "accounts": {"enabled": false, "googleClientId": ""}
+  "accounts": {"enabled": true, "googleClientId": ""}
 }

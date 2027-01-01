@@ -19,6 +19,12 @@ class Element{
   focus(){Element.focused=this;}
   querySelector(selector){return this.find(node=>node.tagName===selector.toUpperCase())||new Element(selector);}
   scrollIntoView(){}
+  closest(){return this.parent||new Element('div');}
+  get classList(){
+    const read=()=>new Set((this.attributes.class||'').split(/\s+/).filter(Boolean)),write=set=>{this.attributes.class=[...set].join(' ');};
+    return {contains:name=>read().has(name),add:name=>write(read().add(name)),remove:name=>{const set=read();set.delete(name);write(set);},toggle(name,on=!read().has(name)){this[on?'add':'remove'](name);return on;}};
+  }
+  get options(){return this.all().filter(node=>node.tagName==='OPTION');}
   showModal(){this.open=true;}
   close(){this.open=false;}
   get href(){return this.attributes.href||'';} set href(value){this.attributes.href=value;}
@@ -47,7 +53,7 @@ function open({html,scripts,url,responses={},session={},local={},config,catalog=
     return {ok:answer.status<400,status:answer.status,json:async()=>answer.body??{}};
   };
   const window={FloristCore:require('../../assets/core.js'),FLORIST_CONFIG:config||{whatsapp:'525618689260',api:{baseUrl:'https://api.test'},pricing:{ivaRate:0.16}},addEventListener:(type,listener)=>{(listeners['window:'+type]||=[]).push(listener);},matchMedia:()=>({matches:true}),...catalog};
-  const context={window,document,location:place,history:{replaceState(_,__,next){location.href=new URL(next,location.href).href;}},sessionStorage:memory(session),localStorage:memory(local),fetch,URL,URLSearchParams,AbortSignal,JSON,Intl,Date,setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto,matchMedia:()=>({matches:true}),console};
+  const context={window,document,location:place,history:{replaceState(_,__,next){location.href=new URL(next,location.href).href;}},sessionStorage:memory(session),localStorage:memory(local),fetch,URL,URLSearchParams,AbortController,AbortSignal,JSON,Intl,Date,setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto,matchMedia:()=>({matches:true}),console,CSS:{escape:String}};
   vm.createContext(context);
   for(const script of scripts)vm.runInContext(fs.readFileSync(path.join(root,script),'utf8'),context,{filename:script});
   const atLoad=location.href;
