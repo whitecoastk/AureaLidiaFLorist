@@ -81,6 +81,15 @@ test('las temporadas se escriben como se dicen',()=>{
   assert.match(core.deliveryText('temporada','2027-03-22'),/^Para esa fecha todavía no vendemos en línea\. Escríbenos por WhatsApp y te damos el precio\..*lunes 22 de marzo\.$/);
   assert.match(core.deliveryText('temporada',null),/precio\.$/);
 });
+test('el catálogo anuncia cada temporada según tenga precio, no lo tenga o esté en curso',()=>{
+  const valentine={name:'San Valentín',from:'2027-02-08',to:'2027-02-16',priced:true},spring={name:'Primavera',from:'2027-03-21',to:'2027-03-21',priced:false};
+  assert.match(core.seasonNotice(valentine,'2026-12-31'),/^Las entregas del 8 al 16 de febrero tienen precio de San Valentín\./);
+  assert.match(core.seasonNotice(valentine,'2027-02-10'),/^Estás viendo los precios de San Valentín, para entregas del 8 al 16 de febrero\. Para otro día/);
+  assert.match(core.seasonNotice(spring,'2026-12-31'),/^Para entregas del 21 de marzo \(Primavera\) escríbenos por WhatsApp/);
+});
+test('las condiciones explican el precio por fecha y el cambio de una entrega a temporada',()=>{
+  const terms=read('terminos.html');assert.match(terms,/depende del día de entrega/);assert.match(terms,/se paga la diferencia/);
+});
 test('la página de pedido explica por qué un día no se puede elegir y propone el siguiente libre',()=>{
   const view={today:'2027-02-08',last:'2027-05-09',todayTimes:['17-20','flexible'],closed:{'2027-02-14':'lleno','2027-02-15':'cerrado','2027-05-09':'cerrado'}};
   const problem=(date,time='13-17')=>core.deliveryProblem(view,{date,time});

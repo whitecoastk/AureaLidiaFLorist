@@ -101,7 +101,15 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
     const date = day => new Intl.DateTimeFormat('es-MX', {timeZone:'UTC', day:'numeric', month:'long'}).format(new Date(day+'T12:00:00Z'));
     return from===to ? 'el '+date(from) : 'del '+(from.slice(0,7)===to.slice(0,7) ? Number(from.slice(8)) : date(from))+' al '+date(to);
   }
-  const seasonText = ({name, from, to}) => 'Precio '+(/^d[ií]a /i.test(name) ? 'del ' : 'de ')+name+', '+seasonRange(from, to)+'.';
+  const seasonName = name => (/^d[ií]a /i.test(name) ? 'del ' : 'de ')+name;
+  const seasonText = ({name, from, to}) => 'Precio '+seasonName(name)+', '+seasonRange(from, to)+'.';
+  const seasonDeliveries = ({from, to}) => 'Entregas '+seasonRange(from, to).replace(/^el /,'del ');
+  function seasonNotice(season, today) {
+    const which = seasonDeliveries(season).toLowerCase();
+    if (!season.priced) return 'Para '+which+' ('+season.name+') escríbenos por WhatsApp: todavía no las vendemos en línea.';
+    if (season.from<=today && today<=season.to) return 'Estás viendo los precios '+seasonName(season.name)+', para '+which+'. Para otro día, elige la fecha en tu carrito y verás su precio.';
+    return 'Las '+which+' tienen precio '+seasonName(season.name)+'. Lo ves en la página de cada arreglo y en tu carrito al elegir el día.';
+  }
   function deliveryText(reason, next) {
     if (reason==='temporada') return 'Para esa fecha todavía no vendemos en línea. Escríbenos por WhatsApp y te damos el precio.'+(next ? ' El siguiente día que puedes comprar aquí es el '+dayName(next)+'.' : '');
     if (reason==='horario') return 'Ese horario ya empezó. Elige otro o cambia la fecha.';
@@ -177,7 +185,7 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
       return draft.productId===productId&&typeof draft.text==='string'&&draft.text.length<=500&&Number.isFinite(draft.at)&&draft.at<=now&&now-draft.at<=600000?draft.text:'';
     }catch{return '';}
   }
-  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, addDays, isDay, dayName, deliveryView, deliveryText, deliveryProblem, seasonRange, seasonText, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, amountLabels, canBuy, apiBaseUrl};
+  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, addDays, isDay, dayName, deliveryView, deliveryText, deliveryProblem, seasonRange, seasonText, seasonName, seasonDeliveries, seasonNotice, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, amountLabels, canBuy, apiBaseUrl};
 });
 
 (function(root,factory){

@@ -63,6 +63,15 @@ test('solo los arreglos que el servidor marca comprables muestran Agregar al car
   assert.doesNotMatch(view.card({...p,availability:'unavailable',buyable:false},config),/data-add-to-cart|solicitud\.html/);
   const hostile=view.card({...buyable,name:'"><img src=x onerror=1>'},config);assert.ok(!hostile.includes('<img src=x'));
 });
+test('la ficha dice cuánto costará en cada temporada y la tarjeta avisa si ya es precio de temporada',()=>{
+  const config={staticIds:[]},base=products.find(p=>p.status==='published'),p={...base,priceType:'fixed',price:599,availability:'available',buyable:true,season:null,seasonal:[{name:'San Valentín',from:'2027-02-08',to:'2027-02-16',price:1138},{name:'<b>x</b>',from:'2027-03-21',to:'2027-03-21',price:899}]};
+  const detail=view.product(p,config);
+  assert.match(detail,/Entregas del 8 al 16 de febrero \(San Valentín\): <strong>\$1,138 MXN<\/strong>/);assert.match(detail,/Entregas del 21 de marzo \(&lt;b&gt;x/);
+  assert.doesNotMatch(view.card(p,config),/San Valentín/);assert.match(view.card({...p,season:'San Valentín'},config),/Precio de San Valentín · IVA incluido/);
+  // Lo que se confirma por WhatsApp no promete un precio de temporada, y una respuesta rara no rompe la ficha.
+  assert.doesNotMatch(view.product({...p,buyable:false},config),/Entregas del 8/);
+  for(const seasonal of [undefined,null,'x',[null,{name:'X',from:'8 feb',to:'',price:1}]])assert.doesNotMatch(view.product({...p,seasonal},config),/Entregas del/);
+});
 test('carrito.html está generado, sin indexar y con controles etiquetados',()=>{
   const html=read('carrito.html'),manifest=JSON.parse(read('deploy-manifest.json'));
   assert.match(html,/<meta name="robots" content="noindex, follow">/);assert.equal((html.match(/<h1\b/g)||[]).length,1);

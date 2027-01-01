@@ -44,7 +44,7 @@ function open({html,scripts,url,responses={},session={},local={},config,catalog=
   const place={get hash(){return location.hash;},get pathname(){return location.pathname;},get search(){return location.search;},get origin(){return location.origin;},get href(){return location.href;},set href(value){visited.push(value);},assign(value){visited.push(value);},reload(){visited.push('recarga');}};
   const document={readyState:'loading',getElementById:id=>ids[id]||null,createElement:tag=>new Element(tag),createTextNode:text=>String(text),querySelector:()=>null,querySelectorAll:()=>[],addEventListener:(type,listener)=>{(listeners[type]||=[]).push(listener);},head:new Element('head'),body:new Element('body'),documentElement:{dataset},dispatchEvent(){}};
   const fetch=async(target,options={})=>{
-    const {pathname}=new URL(target),body=options.body?JSON.parse(options.body):null;
+    const {pathname}=new URL(target,location),body=options.body?JSON.parse(options.body):null;
     calls.push({path:pathname,url:String(target),body,options});
     let answer=responses[pathname];if(typeof answer==='function')answer=await answer(body);
     if(!answer)throw Error('sin red');

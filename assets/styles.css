@@ -225,6 +225,10 @@ h1,h2,h3{letter-spacing:-.035em}
 .cart-line-controls .inline-link{min-height:44px}
 .cart-summary{position:sticky;top:112px;padding:28px;border:1px solid var(--line);border-radius:22px;background:var(--crema)}
 .cart-totals{margin:20px 0}
+.season-notices{margin:0 0 22px}
+.season-notices p{margin:0}
+.season-notices p+p{margin-top:8px}
+.season-price strong{color:var(--ink)}
 .day-note{margin:0 0 22px;font-size:14px;line-height:1.5}
 .cart-totals>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0}
 .cart-totals dt{color:var(--muted)}

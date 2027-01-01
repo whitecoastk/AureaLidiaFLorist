@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const core=window.FloristCore,view=window.FloristCatalogView,config=window.FLORIST_CONFIG;
-  let pending,zones=[],checkout=false,api='';
+  let pending,zones=[],seasons=[],checkout=false,api='';
   try{api=core.apiBaseUrl(config.api?.baseUrl);}catch{}
   // Zonas de entrega con tarifa; solo existen cuando responde el servidor de la tienda.
   window.FloristZones=()=>window.FloristProducts().then(()=>zones,()=>[]);
@@ -11,7 +11,7 @@
     const r=await fetch('/data/catalog.json',{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('No fue posible leer el catálogo.');
     const backup=core.validateProducts(await r.json());
     const fallback=()=>{
-      zones=[];checkout=false;document.documentElement.dataset.catalogSource='backup';document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));
+      zones=[];seasons=[];checkout=false;document.documentElement.dataset.catalogSource='backup';document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));
       return backup.map(p=>({...p,buyable:false,availability:p.availability==='unavailable'?'unavailable':'confirm'}));
     };
     if(api){
@@ -22,6 +22,7 @@
         const data=await response.json(),products=core.validateProducts(data.products);
         if(!products.length)throw Error('Catálogo vacío.');
         zones=(Array.isArray(data.zones)?data.zones:[]).filter(z=>z&&typeof z.name==='string'&&z.name.trim()&&z.name.length<=100&&Number.isInteger(z.feeCents)&&z.feeCents>=0).map(z=>({name:z.name,feeCents:z.feeCents}));
+        seasons=(Array.isArray(data.seasons)?data.seasons:[]).filter(s=>s&&typeof s.name==='string'&&core.isDay(s.from)&&core.isDay(s.to));
         const stale=data.stale===true;checkout=data.checkout===true&&!stale;
         document.documentElement.dataset.catalogSource=stale?'api-stale':'api';
         if(stale)document.dispatchEvent(new CustomEvent('florist:catalog-fallback'));
@@ -53,6 +54,10 @@
     if(existing){existing.querySelectorAll('#product-request').forEach(a=>{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.textContent='Consultando disponibilidad…';});}
     try{
       const products=await window.FloristProducts(),published=products.filter(p=>p.status==='published');
+      const notices=document.getElementById('season-notices');
+      if(notices&&checkout&&seasons.length){
+        notices.replaceChildren(...seasons.map(season=>{const line=document.createElement('p');line.textContent=core.seasonNotice(season,core.localDate());return line;}));notices.hidden=false;
+      }
       if(grid)grid.innerHTML=published.map(p=>view.card(p,config,'h2')).join('');
       if(home){const featured=published.filter(p=>p.featured);home.innerHTML=(featured.length?featured:published).slice(0,6).map(p=>view.card(p,config)).join('');}
       if(existing||generic){
