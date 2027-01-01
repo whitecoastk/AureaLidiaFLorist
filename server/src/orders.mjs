@@ -6,7 +6,7 @@ import net from 'node:net';
 import {HttpError} from './http.mjs';
 import {ClipError} from './clip.mjs';
 import {quote} from './pricing.mjs';
-import {stamp} from './orders-store.mjs';
+import {stamp,newOrderId} from './orders-store.mjs';
 import {parseDay} from './days.mjs';
 import {createLocks,dayLock} from './locks.mjs';
 import {slotOf,bouquets} from './slots.mjs';
@@ -14,7 +14,6 @@ import {publicOrder,publicStatus} from './order-view.mjs';
 import {customerMail} from './customer-mail.mjs';
 
 const EXPIRY_MS=60*60000,SWEEP_EVERY_MS=5*60000;
-const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ORDER_ID=/^AL-\d{6}-[A-HJ-NP-Z2-9]{4}$/,PAYMENT_ID=/^[A-Za-z0-9-]{8,64}$/,TOKEN=/^[A-Za-z0-9_-]{6,200}$/;
 const REVIEW_NOTE='[sistema] Revisar en el panel de Clip: hubo un intento de cobro sin respuesta.';
 const unconfirmedNote=paymentId=>'[sistema] Revisar en el panel de Clip: el pago '+paymentId+' sigue sin confirmarse.';
@@ -160,9 +159,8 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
       subtotalCents:priced.subtotalCents,ivaCents:priced.ivaCents,shippingCents:priced.shippingCents,totalCents:priced.totalCents,
       name:input.name,phone:input.phone,email:input.email,recipient:input.recipient,zone:priced.zone,
       address:input.street+', '+input.neighborhood+', C.P. '+input.postalCode,deliveryDate:input.date,time:core.timeLabels[input.time],dedication:input.dedication,notes:input.notes,paymentId:'',receipt:'',origin:'Página'};
-    const day=stamp(created).slice(2,10).replaceAll('-','');
     for(let attempt=0;;attempt++){
-      order.id='AL-'+day+'-'+Array.from({length:4},()=>ALPHABET[random(ALPHABET.length)]).join('');
+      order.id=newOrderId(created,random);
       try{await store.create(order);break;}
       catch(error){if(attempt>=3||!/ya existe/.test(error.message))throw error;}
     }

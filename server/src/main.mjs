@@ -27,6 +27,10 @@ import {createDailyAlert} from './alerts.mjs';
 import {createFirestore,createMemoryDocuments} from './documents.mjs';
 import {createGoogleSignin} from './google-signin.mjs';
 import {cuentaRoutes} from './routes/cuenta.mjs';
+import {createLocks} from './locks.mjs';
+import {createWorkshop} from './workshop.mjs';
+import {createWorkshopAccess} from './workshop-access.mjs';
+import {tallerRoutes} from './routes/taller.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const require=createRequire(import.meta.url);
@@ -39,8 +43,8 @@ export async function buildRoutes(env){
   const previous=JSON.parse(fs.readFileSync(path.join(root,'data/products.json'),'utf8'));
   let sheets;
   if(env.fixture){
-    const {createFixtureSheets,demoDeliveries,demoSeasons}=await import('../dev/fixture-sheets.mjs');
-    sheets=createFixtureSheets({root,tabs:env.tabs,entregas:demoDeliveries(),temporadas:demoSeasons(),prices:new Map(previous.map(product=>[product.id,product.price]))});
+    const {createFixtureSheets,demoDeliveries,demoSeasons,demoOrders}=await import('../dev/fixture-sheets.mjs');
+    sheets=createFixtureSheets({root,tabs:env.tabs,entregas:demoDeliveries(),temporadas:demoSeasons(),pedidos:env.taller?demoOrders():[],prices:new Map(previous.map(product=>[product.id,product.price]))});
   }
   else sheets=createSheets({auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/spreadsheets']}),spreadsheetId:env.sheetId});
   // El catálogo se crea antes que el correo y la base de datos que usa el aviso.
@@ -89,15 +93,23 @@ export async function buildRoutes(env){
     routes.push(...dev.fakeClipRoutes(fakeClip));
   }else clip=createClip(env.clip);
 
-  const store=createOrdersStore({sheets,tab:env.tabs.pedidos}),deliveries=createDeliveries({catalog,store});
-  const orders=createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate:env.ivaRate,appSecret:env.appSecret,publicApiUrl:env.publicApiUrl,siteUrl:env.siteUrl,sheetLink:rowLink(env.tabs.pedidos),log});
+  const store=createOrdersStore({sheets,tab:env.tabs.pedidos}),deliveries=createDeliveries({catalog,store}),withLock=createLocks();
+  const orders=createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate:env.ivaRate,appSecret:env.appSecret,publicApiUrl:env.publicApiUrl,siteUrl:env.siteUrl,sheetLink:rowLink(env.tabs.pedidos),withLock,log});
   routes.push(...pedidosRoutes({orders,deliveries,core,clipKey:env.fixture?'demo':env.clip.apiKey,tasksSecret:env.tasksSecret}));
 
-  // Cuentas de clientes, opcionales. Apagadas, ni sus rutas ni su base de datos existen.
-  if(env.accounts){
-    const {googleClientId,projectId}=env.accounts;
-    const docs=env.fixture?createMemoryDocuments():createFirestore({projectId,auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/datastore']})});
+  // Cuentas de clientes y taller, opcionales. Apagados, ni sus rutas ni su base de datos existen.
+  let docs=null;
+  if(env.accounts||env.taller){
+    const {projectId}=env.accounts||env.taller;
+    docs=env.fixture?createMemoryDocuments():createFirestore({projectId,auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/datastore']})});
     alert=createDailyAlert({mailer,docs,log}); // Con base de datos, el aviso no se repite aunque el servidor se reinicie.
+  }
+  if(env.taller){
+    const access=createWorkshopAccess({docs,mailer,owner:env.taller.owner,appSecret:env.appSecret,log,...(env.fixture?{settleMs:0}:{})});
+    routes.push(...tallerRoutes({access,workshop:createWorkshop({store,catalog,deliveries,core,docs,withLock,ivaRate:env.ivaRate})}));
+  }
+  if(env.accounts){
+    const {googleClientId}=env.accounts;
     let google=null;
     if(googleClientId)google=env.fixture&&googleClientId==='demo'?(await import('../dev/fake-google.mjs')).createFakeGoogle():createGoogleSignin({clientId:googleClientId});
     routes.push(...cuentaRoutes({accounts:createAccounts({docs,mailer,google,orders,catalog,core,appSecret:env.appSecret,log}),google:Boolean(google)}));

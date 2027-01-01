@@ -17,8 +17,23 @@ export function demoSeasons(now=Date.now()){
   return [TEMPORADAS_ROWS[0],['San Valentín',day(39),day(47),1.9],['Primavera',day(80),day(80),'']];
 }
 
+// Pedidos inventados para ver el taller con trabajo: el día con cupo por horario (dentro de 5 días) y hoy.
+export function demoOrders(now=Date.now()){
+  const day=from(now),stampOf=days=>day(days)+' 10:15:00',code=day(0).slice(2).replaceAll('-','');
+  const order=(id,{status,products,total,shipping=0,name,phone='',recipient='',zone,address='',date,time,dedication='',notes='',origin='WhatsApp',paid='',payments='',stems='',email='',payment='',receipt=''})=>
+    ['AL-'+code+'-'+id,stampOf(-1),status,products,total-shipping,'',shipping,total,name,phone,email,recipient,zone,address,day(date),time,dedication,notes,payment,receipt,stampOf(-1),origin,paid,payments,stems];
+  const paid=(cents,method)=>stampOf(-1)+' · $'+cents+' · '+method+' · Propietario';
+  return [
+    order('DEMA',{status:'apartado',products:'2 × Ramo Mediano',total:1398,shipping:200,name:'Lucía Ejemplo',phone:'+525500000001',recipient:'Julia Ejemplo',zone:'Coyoacán',address:'Calle de Ejemplo 12, Del Carmen',date:5,time:'9:00–13:00',dedication:'Con todo mi cariño',paid:500,payments:paid(500,'transferencia')}),
+    order('DEMB',{status:'pagado',products:'1 × Ramo Mediano',total:599,name:'Marta Ejemplo',phone:'+525500000002',email:'marta@example.com',recipient:'Rosa Ejemplo',zone:'Cuauhtémoc',address:'Avenida Inventada 45, Centro, C.P. 06000',date:5,time:'13:00–17:00',origin:'Página',payment:'pago-demo',receipt:'DEMO1'}),
+    order('DEMC',{status:'listo',products:'1 × Ramo de 50 rosas rojas',total:1800,name:'Óscar Ejemplo',phone:'+525500000003',zone:'Recoge en tienda',date:5,time:'13:00–17:00',origin:'Mostrador',paid:1800,payments:paid(1800,'efectivo'),stems:'50 rosa roja; 5 follaje'}),
+    order('DEMD',{status:'sin anticipo',products:'1 × Ramo Mediano',total:799,shipping:200,name:'Irene Ejemplo',zone:'Iztapalapa',date:5,time:'13:00–17:00',notes:'Pregunta el viernes si confirma'}),
+    order('DEME',{status:'apartado',products:'1 × Ramo Mediano',total:599,name:'Teo Ejemplo',zone:'Benito Juárez',date:0,time:'Horario flexible',paid:200,payments:paid(200,'efectivo')}),
+  ];
+}
+
 // prices: precios vigentes por id. Sin ellos quedan los de las filas originales, anteriores al IVA incluido.
-export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],temporadas=[TEMPORADAS_ROWS[0]],prices=new Map()}){
+export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],temporadas=[TEMPORADAS_ROWS[0]],pedidos=[],prices=new Map()}){
   const availability=index=>index<14?'Sí':index<17?'No':'Disponibilidad';
   function catalogTable(){
     const source=JSON.parse(fs.readFileSync(path.join(root,'catalog-source.json'),'utf8'));
@@ -29,7 +44,7 @@ export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],tempo
   const memory=new Map([[tabs.envio,[SHIPPING_HEADERS,...DEFAULT_ZONES].map(row=>[...row])]]);
   if(tabs.entregas)memory.set(tabs.entregas,entregas.map(row=>[...row]));
   if(tabs.temporadas)memory.set(tabs.temporadas,temporadas.map(row=>[...row]));
-  if(tabs.pedidos)memory.set(tabs.pedidos,[[...PEDIDOS_HEADERS,...PEDIDOS_EXTRA]]);
+  if(tabs.pedidos)memory.set(tabs.pedidos,[[...PEDIDOS_HEADERS,...PEDIDOS_EXTRA],...pedidos.map(row=>[...row])]);
   if(tabs.cotizaciones)memory.set(tabs.cotizaciones,[[...COTIZACIONES_HEADERS]]);
   const table=tab=>{if(!memory.has(tab))throw Error('Pestaña de ejemplo desconocida.');return memory.get(tab);};
   const columnIndex=letters=>[...letters].reduce((total,letter)=>total*26+letter.charCodeAt(0)-64,0)-1;

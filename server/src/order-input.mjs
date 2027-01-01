@@ -15,14 +15,14 @@ export function single(value,field,min,max){
   if(text.length<min||text.length>max)fail(field);
   return text;
 }
-function multi(value,field,max){
+export function multi(value,field,max){
   if(value===undefined||value===null)return '';
   if(typeof value!=='string'||CONTROL.test(value))fail(field);
   const text=value.replace(/\r\n?/g,'\n').replace(/\t/g,' ').trim();
   if(text.length>max)fail(field);
   return text;
 }
-function phone(value){
+export function phone(value){
   if(typeof value!=='string')fail('phone');
   let digits=value.replace(/[\s().+-]/g,'');
   if(!/^\d{10,13}$/.test(digits))fail('phone');

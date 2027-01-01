@@ -1,5 +1,6 @@
 // Pedidos en la pestaña de la hoja. Cada operación relee la pestaña y localiza el pedido por su número:
 // el propietario puede ordenar o borrar filas, así que nunca se confía en un número de fila guardado.
+import crypto from 'node:crypto';
 import {HttpError} from './http.mjs';
 import {PEDIDOS_HEADERS,PEDIDOS_EXTRA} from './defaults.mjs';
 import {columnLetter} from './sheet-setup.mjs';
@@ -13,6 +14,10 @@ export function parseStamp(text){
   const [,y,m,d,h,min,s]=match.map(Number);
   return Date.UTC(y,m-1,d,h,min,s)+OFFSET;
 }
+
+// Número de pedido: fecha y cuatro letras sin las que se confunden al dictarlas.
+const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const newOrderId=(ms,random=crypto.randomInt)=>'AL-'+stamp(ms).slice(2,10).replaceAll('-','')+'-'+Array.from({length:4},()=>ALPHABET[random(ALPHABET.length)]).join('');
 
 const COLUMN=Object.fromEntries(['id','createdAt','status','products','subtotal','iva','shipping','total','name','phone','email','recipient','zone','address','deliveryDate','time','dedication','notes','paymentId','receipt','updatedAt'].map((key,index)=>[key,index]));
 const PATCHABLE=['status','notes','paymentId','receipt','updatedAt'];
