@@ -102,3 +102,13 @@ test('la página de pedido explica por qué un día no se puede elegir y propone
   // Si el servidor no informó los días, la página no bloquea nada: el servidor valida al enviar.
   assert.equal(core.deliveryProblem(null,{date:'2027-02-14',time:'13-17'}),null);
 });
+test('un horario lleno se explica en su campo y dice cuáles quedan; sin esa información todo sigue igual',()=>{
+  const view={today:'2027-02-08',last:'2027-05-09',todayTimes:['17-20','flexible'],closed:{},times:{'2027-02-14':['09-13','17-20']}};
+  const problem=(date,time)=>core.deliveryProblem(view,{date,time});
+  assert.deepEqual(problem('2027-02-14','09-13'),{field:'time',text:'Ese horario ya no tiene lugar para tu pedido. Todavía puedes elegir 13:00–17:00 u horario flexible.'});
+  assert.equal(problem('2027-02-14','13-17'),null);assert.equal(problem('2027-02-14',''),null);assert.equal(problem('2027-02-13','09-13'),null);
+  assert.equal(core.deliveryText('horario_lleno',null,['flexible']),'Ese horario ya no tiene lugar para tu pedido. Todavía puedes elegir horario flexible.');
+  assert.equal(core.deliveryText('horario_lleno',null,['09-13','13-17','flexible']),'Ese horario ya no tiene lugar para tu pedido. Todavía puedes elegir 9:00–13:00, 13:00–17:00 u horario flexible.');
+  assert.equal(core.deliveryText('horario_lleno'),'Ese horario ya no tiene lugar para tu pedido. Elige otro o cambia la fecha.');
+  const {times,...old}=view;assert.equal(core.deliveryProblem(old,{date:'2027-02-14',time:'09-13'}),null);
+});

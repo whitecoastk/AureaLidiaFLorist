@@ -110,9 +110,16 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
     if (season.from<=today && today<=season.to) return 'Estás viendo los precios '+seasonName(season.name)+', para '+which+'. Para otro día, elige la fecha en tu carrito y verás su precio.';
     return 'Las '+which+' tienen precio '+seasonName(season.name)+'. Lo ves en la página de cada arreglo y en tu carrito al elegir el día.';
   }
-  function deliveryText(reason, next) {
+  const timeLabels = {'09-13':'9:00–13:00','13-17':'13:00–17:00','17-20':'17:00–20:00',flexible:'Horario flexible'};
+  // times: horarios de ese día donde el pedido sí cabe.
+  function deliveryText(reason, next, times) {
     if (reason==='temporada') return 'Para esa fecha todavía no vendemos en línea. Escríbenos por WhatsApp y te damos el precio.'+(next ? ' El siguiente día que puedes comprar aquí es el '+dayName(next)+'.' : '');
     if (reason==='horario') return 'Ese horario ya empezó. Elige otro o cambia la fecha.';
+    if (reason==='horario_lleno') {
+      const free = (Array.isArray(times) ? times : []).filter(time=>timeLabels[time]).map(time=>time==='flexible' ? 'horario flexible' : timeLabels[time]);
+      const list = free.length>1 ? free.slice(0,-1).join(', ')+(/^ho/.test(free.at(-1)) ? ' u ' : ' o ')+free.at(-1) : free[0];
+      return 'Ese horario ya no tiene lugar para tu pedido. '+(list ? 'Todavía puedes elegir '+list+'.' : 'Elige otro o cambia la fecha.');
+    }
     const why = {cerrado:'Ese día no hacemos entregas.',lleno:'Ese día ya no recibe más pedidos.',hora:'Ya no recibimos pedidos para hoy.'}[reason] || 'Ese día no está disponible.';
     return why+(next ? ' El siguiente día disponible es el '+dayName(next)+'.' : ' Escríbenos por WhatsApp para buscar otra fecha.');
   }
@@ -123,7 +130,10 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
       do next = addDays(next, 1); while (next<=view.last && view.closed[next]);
       return {field:'date', text:deliveryText(view.closed[date], next<=view.last ? next : null)};
     }
-    return date===view.today && time && !view.todayTimes.includes(time) ? {field:'time', text:deliveryText('horario')} : null;
+    if (!time) return null;
+    if (date===view.today && !view.todayTimes.includes(time)) return {field:'time', text:deliveryText('horario')};
+    const full = view.times?.[date] || [];
+    return full.includes(time) ? {field:'time', text:deliveryText('horario_lleno', null, Object.keys(timeLabels).filter(slot=>!full.includes(slot) && (date!==view.today || view.todayTimes.includes(slot))))} : null;
   }
   function validateOrder(o, today = localDate(), minimumBudget = 250) {
     const errors = {};
@@ -143,7 +153,6 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
     if (!o.accepted) errors.accepted='Confirma que la solicitud está sujeta a disponibilidad, precio y entrega.';
     return errors;
   }
-  const timeLabels = {'09-13':'9:00–13:00','13-17':'13:00–17:00','17-20':'17:00–20:00',flexible:'Horario flexible'};
   function orderMessage(o, p, attribution = {}) {
     return [p&&p.availability!=='available'?'Hola, quisiera preguntar por disponibilidad de este arreglo de Áurea Lidia.':'Hola, quisiera solicitar un arreglo de Áurea Lidia.', '', 'SOLICITUD '+o.requestId,
       'Arreglo: '+(p ? p.name+' (ref. '+p.id+')' : 'Ramo personalizado'),

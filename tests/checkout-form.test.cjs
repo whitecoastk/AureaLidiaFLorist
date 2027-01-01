@@ -4,9 +4,9 @@ const inDays=count=>core.localDate(new Date(Date.now()+count*86400000));
 const quote={payable:true,lines:[{name:'Ramo Mediano',quantity:1,lineCents:104284}],subtotalCents:89900,ivaCents:14384,shippingCents:0,totalCents:104284,zone:'Cuauhtémoc'};
 const good={name:'Ana López',phone:'5512345678',email:'ana@example.com',recipient:'María Pérez',street:'Av. Universidad 1200',neighborhood:'Del Valle',postalCode:'06000',date:core.localDate(new Date(Date.now()+3*86400000)),time:'13-17'};
 // Página de pedido en el paso 1, con carrito y zona elegidos. order: lo que responde POST /api/pedidos.
-async function page(order,values={},priced=quote,{session={},days}={}){
+async function page(order,values={},priced=quote,{session={},days,pay}={}){
   const p=open({html:'pedido.html',scripts:['assets/checkout.js'],url:'https://aurealidiaflorist.com/pedido.html',session:{'aurea-cart-zone':'Cuauhtémoc',...session},dataset:{catalogSource:'api'},
-    responses:{'/api/carrito':typeof priced==='function'?priced:{status:200,body:priced},'/api/entregas':days&&{status:200,body:days},'/api/pedidos':order},catalog:{FloristCart:{items:()=>[{id:'1',quantity:1}],update(){}},FloristProducts:async()=>[],FloristCheckout:async()=>true}});
+    responses:{'/api/carrito':typeof priced==='function'?priced:{status:200,body:priced},'/api/entregas':days&&{status:200,body:days},'/api/pedidos':order,'/api/pedidos/pago':pay},catalog:{FloristCart:{items:()=>[{id:'1',quantity:1}],update(){}},FloristProducts:async()=>[],FloristCheckout:async()=>true}});
   await p.ready();assert.equal(p.ids['checkout-form'].hidden,false,'el formulario está a la vista');
   for(const [id,value] of Object.entries({...good,...values}))p.ids[id].value=value;p.ids.accepted.checked=true;
   const type=(id,value)=>{p.ids[id].value=value;return p.ids['checkout-form'].fire('input');};
@@ -91,4 +91,40 @@ test('una fecha de temporada sin precio lleva a WhatsApp y no se envía',async()
 test('si el servidor responde que el total cambió por la temporada, se dice cuál',async()=>{
   const p=await page({status:409,body:{code:'total_changed',quote:priceFor(inDays(21))}},{},seasonal,{days});
   await p.submit();assert.match(p.notice(),/San Valentín/);assert.match(p.notice(),/\$1,138/);assert.equal(p.ids['checkout-total'].textContent,'$1,138 MXN');
+});
+
+// Cupo por horario: el día 7 ya no tiene lugar por la mañana.
+const slots={...days,times:{[inDays(7)]:['09-13']}};
+async function slotPage(order,values,extra={}){
+  const {Element}=require('./fixtures/mini-dom.cjs'),p=await page(order,values,quote,{days:structuredClone(slots),...extra}),time=p.ids.time;
+  time.append(...[['','Elige un horario'],...Object.entries(core.timeLabels)].map(([value,text])=>{const option=new Element('option',{value});option.textContent=text;return option;}));
+  return Object.assign(p,{options:()=>time.options.filter(option=>option.value).map(option=>option.textContent+(option.disabled?' [no]':''))});
+}
+const LIBRES=['9:00–13:00','13:00–17:00','17:00–20:00','Horario flexible'];
+test('un horario sin lugar se ve deshabilitado ese día, y vuelve al cambiar de fecha',async()=>{
+  const p=await slotPage(null,{time:'09-13'});
+  await p.pick(inDays(7));assert.deepEqual(p.options(),['9:00–13:00 · sin lugar [no]',...LIBRES.slice(1)]);
+  assert.equal(p.ids.time.value,'','la elección que ya no cabe se quita');assert.match(p.error('time'),/ya no tiene lugar.*13:00–17:00/);assert.equal(p.error('date'),'');
+  await p.pick(inDays(8));assert.deepEqual(p.options(),LIBRES);assert.equal(p.error('time'),'','el aviso era de la otra fecha');
+  p.ids.time.value='13-17';await p.pick(inDays(7));assert.equal(p.ids.time.value,'13-17');assert.equal(p.error('time'),'');
+});
+test('si el horario se llenó mientras se escribía, el servidor lo dice y la página recuerda los que quedan',async()=>{
+  const p=await slotPage({status:400,body:{code:'time',delivery:{reason:'horario_lleno',next:null,times:['17-20','flexible']}}},{date:inDays(9)});
+  await p.submit();assert.match(p.error('time'),/Todavía puedes elegir 17:00–20:00 u horario flexible/);assert.equal(p.error('date'),'');
+  assert.deepEqual(p.options(),['9:00–13:00 · sin lugar [no]','13:00–17:00 · sin lugar [no]','17:00–20:00','Horario flexible']);assert.equal(p.ids.time.value,'');
+  p.ids.time.value='17-20';await p.ids['checkout-form'].fire('change');assert.equal(p.error('time'),'');
+});
+test('si el servidor no informó los días, el horario lleno se explica igual',async()=>{
+  const p=await page({status:400,body:{code:'time',delivery:{reason:'horario_lleno',next:null,times:['flexible']}}},{});
+  await p.submit();assert.match(p.error('time'),/Todavía puedes elegir horario flexible/);
+});
+test('si el lugar se acaba al pagar, no se cobra, se dice, y se elige otro horario con el mismo carrito',async()=>{
+  const paid=delivery=>({status:409,body:{code:'date_unavailable',delivery}}),created={status:201,body:{order:'AL-270101-ABCD',key:'a'.repeat(64),totalCents:59900,clipKey:'demo',lines:quote.lines,subtotalCents:59900,ivaCents:0,shippingCents:0,zone:'Cuauhtémoc'}};
+  const attempt=async delivery=>{
+    const p=await slotPage(created,{date:inDays(9)},{pay:paid(delivery)});await p.submit();assert.equal(p.ids['checkout-payment'].hidden,false);
+    p.ids['clip-card'].all().find(node=>node.tagName==='SELECT').value='tok_aprobada';await p.ids['payment-form'].fire('submit');assert.equal(p.ids['checkout-form'].hidden,false);return p;
+  };
+  const slot=await attempt({reason:'horario_lleno',next:null,times:['17-20','flexible']});
+  assert.match(slot.notice(),/horario.*No se hizo ningún cobro: elige otro horario/);assert.match(slot.error('time'),/17:00–20:00/);assert.equal(slot.error('date'),'');assert.equal(slot.ids.date.value,inDays(9));
+  const day=await attempt({reason:'lleno',next:inDays(10)});assert.match(day.notice(),/fecha.*No se hizo ningún cobro: elige otra fecha/);assert.match(day.error('date'),/ya no recibe más pedidos/);assert.equal(day.error('time'),'');
 });

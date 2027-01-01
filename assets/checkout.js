@@ -104,13 +104,17 @@
     // Al corregir un campo se quita su aviso. Los avisos nuevos esperan al botón, para no interrumpir mientras se escribe.
     function recheck(){const errors=validate(readForm());for(const id of Object.keys(refused))if(!errors[id]&&current(id)!==refused[id])fieldError(id);}
     form.addEventListener('input',recheck);form.addEventListener('change',recheck);
-    // Al elegir la fecha se avisa de inmediato y, si es hoy, se quitan los horarios que ya empezaron.
+    // Al elegir la fecha se avisa de inmediato y se quitan los horarios que ya empezaron o que ya no tienen lugar.
     function checkDay(){
-      const date=form.elements.date.value,time=form.elements.time;
-      for(const option of time.options)option.disabled=Boolean(days&&option.value&&date===days.today&&!days.todayTimes.includes(option.value));
+      const date=form.elements.date.value,time=form.elements.time,full=days?.times?.[date]||[];
+      const problem=date?core.deliveryProblem(days,{date,time:''}):null,taken=problem?null:core.deliveryProblem(days,{date,time:time.value});
+      for(const option of time.options){
+        const label=option.dataset.label||=option.textContent,noRoom=Boolean(option.value)&&full.includes(option.value);
+        option.disabled=noRoom||Boolean(days&&option.value&&date===days.today&&!days.todayTimes.includes(option.value));
+        option.textContent=label+(noRoom?' · sin lugar':'');
+      }
       if(time.selectedOptions[0]?.disabled)time.value='';
-      const problem=date?core.deliveryProblem(days,{date,time:''}):null;
-      fieldError('date',problem?.text);
+      fieldError('date',problem?.text);fieldError('time',taken?.text);
     }
     const validDay=value=>core.isDay(value)&&value>=form.elements.date.min&&value<=form.elements.date.max;
     // Nota junto a la fecha: está a la vista al elegirla, a diferencia del resumen en un teléfono.
@@ -141,8 +145,12 @@
     form.elements.date.addEventListener('change',()=>{checkDay();return requote();});
     // El servidor rechazó la fecha: se recuerda para no volver a ofrecerla y se explica en el campo.
     function refuseDay(field,delivery){
-      if(days&&field==='date'&&form.elements.date.value)days.closed[form.elements.date.value]=delivery.reason;
-      showErrors({[field]:core.deliveryText(delivery.reason,delivery.next)});
+      const date=form.elements.date.value;
+      if(days&&field==='date'&&date)days.closed[date]=delivery.reason;
+      if(days&&delivery.reason==='horario_lleno'&&date&&Array.isArray(delivery.times)){
+        (days.times||={})[date]=Object.keys(core.timeLabels).filter(time=>!delivery.times.includes(time));checkDay();
+      }
+      showErrors({[field]:core.deliveryText(delivery.reason,delivery.next,delivery.times)});
       if(delivery.reason==='temporada'&&form.elements.date.value)askPrice(form.elements.date.value);
     }
     form.addEventListener('submit',async event=>{
@@ -221,10 +229,11 @@
       else if(response.status===503)$('payment-error').textContent='El pago en línea no está disponible en este momento. Tu pedido queda guardado; intenta en unos minutos o escríbenos por WhatsApp.';
       else if(response.status===429)$('payment-error').textContent='Hiciste varios intentos seguidos. Espera unos minutos y vuelve a intentar.';
       else if(response.status===409&&response.data.code==='date_unavailable'&&response.data.delivery){
-        // El día se llenó entre el pedido y el pago. No hubo cobro: se elige otra fecha con el mismo carrito.
+        // El día o el horario se llenó entre el pedido y el pago. No hubo cobro: se elige otro con el mismo carrito.
+        const {delivery}=response.data,slot=/^horario/.test(delivery.reason),other=slot?'otro horario':'otra fecha';
         store.clear();order=null;
-        if(!quote){stop('No se hizo ningún cobro. '+core.deliveryText(response.data.delivery.reason,response.data.delivery.next),{href:'/pedido.html',text:'Elegir otra fecha'});return;}
-        summary(quote);step(1);notice('Tu fecha de entrega se llenó mientras pagabas. No se hizo ningún cobro: elige otra fecha y continúa.');refuseDay('date',response.data.delivery);
+        if(!quote){stop('No se hizo ningún cobro. '+core.deliveryText(delivery.reason,delivery.next,delivery.times),{href:'/pedido.html',text:'Elegir '+other});return;}
+        summary(quote);step(1);notice('Tu '+(slot?'horario':'fecha')+' de entrega se llenó mientras pagabas. No se hizo ningún cobro: elige '+other+' y continúa.');refuseDay(slot?'time':'date',delivery);
       }
       else if(response.status===404||response.status===403){store.clear();stop('No encontramos este pedido. Empieza de nuevo desde tu carrito.');}
       else $('payment-error').textContent='No pudimos procesar el pago. Intenta de nuevo.';
