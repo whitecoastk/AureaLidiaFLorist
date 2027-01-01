@@ -97,6 +97,8 @@ En **Accesos** creas un enlace para cada persona: su nombre, si va a armar o a r
 | Saldo por cobrar de cada entrega | No | Sí | Sí |
 | Totales, anticipos y sumas | No | No | Sí |
 
+El ensayo con celulares, paso a paso, está en [ENSAYO.md](ENSAYO.md).
+
 Solo ven entregas desde hoy hasta su último día. **Las notas del pedido las ven los dos:** no escribas ahí nada que no deban leer.
 
 - **Armar:** los ramos del día por horario. «Listo» los pasa abajo y los descuenta de la flor. Escribe el número de pedido en la tarjeta de cada ramo: así quien reparte sabe cuál llevar.

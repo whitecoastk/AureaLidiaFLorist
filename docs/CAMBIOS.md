@@ -1,5 +1,15 @@
 # Cambios y verificación — versión comercial local
 
+## Ensayo del 14 de febrero en la computadora (preparado el 1 de enero de 2027, sin publicar)
+
+- `server/dev/ensayo.mjs` simula el día completo con varias personas a la vez, contra el mismo servidor, y revisa las cuentas al cerrar. Una versión corta corre con las demás pruebas.
+- **Falla encontrada y corregida:** en la hora pico el servidor pedía hasta 130 lecturas por minuto a la hoja, y Google permite 60. Con el tope aplicado se rechazaban compras, no respondían botones del taller y a un cliente que ya había pagado no se le confirmaba en pantalla. Ahora los cambios seguidos comparten la lectura durante 2 segundos y el mismo día usa 23 por minuto. Se sigue leyendo antes de escribir en una fila.
+- Si Google pide esperar, el servidor espera y repite. Una escritura solo se repite cuando Google la rechazó sin hacerla, para no duplicar pedidos.
+- Cada cambio de un pedido de la página se escribe en una sola llamada, no en dos.
+- Corregido: **Flor** recordaba la fecha del día anterior en un teléfono que se quedó abierto.
+- `scripts/ensayo.mjs` pone y quita 12 pedidos de prueba en la hoja real para el ensayo con celulares. Guía: `docs/ENSAYO.md`.
+- Falta: el ensayo con celulares y personas, en la primera semana de febrero.
+
 ## Armar, repartir, flor por comprar y accesos (1 de enero de 2027)
 
 - El taller suma cuatro partes: **Armar**, **Repartir**, **Flor** y **Accesos**. El propietario ve todas. Quien ayuda entra con un enlace propio, con fecha límite, y solo ve la suya.
