@@ -38,11 +38,13 @@ const require=createRequire(import.meta.url);
 export const errorLine=error=>JSON.stringify({error:String(error?.message||'error').replace(/[^\s@<>"']+@[^\s@<>"']+/g,'[correo]')});
 const log=error=>console.error(errorLine(error));
 
-export async function buildRoutes(env){
+// sheets: otra hoja de ejemplo, para el ensayo.
+export async function buildRoutes(env,{sheets:given}={}){
   const core=require('../../assets/core.js'),{convert}=require('../../assets/sheet.js');
   const previous=JSON.parse(fs.readFileSync(path.join(root,'data/products.json'),'utf8'));
   let sheets;
-  if(env.fixture){
+  if(env.fixture&&given)sheets=given;
+  else if(env.fixture){
     const {createFixtureSheets,demoDeliveries,demoSeasons,demoOrders}=await import('../dev/fixture-sheets.mjs');
     sheets=createFixtureSheets({root,tabs:env.tabs,entregas:demoDeliveries(),temporadas:demoSeasons(),pedidos:env.taller?demoOrders():[],prices:new Map(previous.map(product=>[product.id,product.price]))});
   }
@@ -93,7 +95,7 @@ export async function buildRoutes(env){
     routes.push(...dev.fakeClipRoutes(fakeClip));
   }else clip=createClip(env.clip);
 
-  const store=createOrdersStore({sheets,tab:env.tabs.pedidos}),deliveries=createDeliveries({catalog,store}),withLock=createLocks();
+  const store=createOrdersStore({sheets,tab:env.tabs.pedidos,reuseMs:2000}),deliveries=createDeliveries({catalog,store}),withLock=createLocks();
   const orders=createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate:env.ivaRate,appSecret:env.appSecret,publicApiUrl:env.publicApiUrl,siteUrl:env.siteUrl,sheetLink:rowLink(env.tabs.pedidos),withLock,log});
   routes.push(...pedidosRoutes({orders,deliveries,core,clipKey:env.fixture?'demo':env.clip.apiKey,tasksSecret:env.tasksSecret}));
 
@@ -144,10 +146,10 @@ export function nodeHandler(app){
   };
 }
 
-export async function start(){
+export async function start({sheets}={}){
   try{process.loadEnvFile(path.join(root,'.env'));}catch{}
   const env=loadEnv();
-  const {routes}=await buildRoutes(env);
+  const {routes}=await buildRoutes(env,{sheets});
   const app=createApp({routes,allowedOrigins:env.allowedOrigins,log});
   const server=http.createServer(nodeHandler(app));
   server.requestTimeout=30000;server.headersTimeout=15000;

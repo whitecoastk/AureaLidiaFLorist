@@ -1,11 +1,23 @@
 // Cliente mínimo de la API de Google Sheets. Todo lo que se escribe entra como texto literal (RAW), nunca como fórmula.
 const API='https://sheets.googleapis.com/v4/spreadsheets/';
 
-export function createSheets({auth,spreadsheetId,fetcher=fetch}){
+// Google rechaza con 429 lo que pasa de su tope por minuto (60 lecturas y 60 escrituras): se espera cada vez más y se repite.
+// Una escritura solo se repite con 429, que no llegó a hacerse: con cualquier otra falla pudo quedar escrita.
+const BUSY={GET:{statuses:[429,500,502,503,504],waits:[1000,2000,4000]},other:{statuses:[429],waits:[1000,2000,4000,8000]}};
+export async function patiently(task,{method='GET',wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),random=Math.random}={}){
+  const {statuses,waits}=BUSY[method]||BUSY.other;
+  for(let attempt=0;;attempt++){
+    try{return await task();}
+    catch(error){if(attempt>=waits.length||!statuses.includes(error.status))throw error;await wait(waits[attempt]*(.75+random()/2));}
+  }
+}
+
+export function createSheets({auth,spreadsheetId,fetcher=fetch,wait,random}){
   const base=API+encodeURIComponent(spreadsheetId);
   const range=(tab,cell)=>encodeURIComponent("'"+String(tab).replace(/'/g,"''")+"'"+(cell?'!'+cell:''));
 
-  async function call(url,{method='GET',body}={}){
+  const call=(url,options={})=>patiently(()=>once(url,options),{method:options.method,wait,random});
+  async function once(url,{method='GET',body}={}){
     const response=await fetcher(url,{method,headers:{Authorization:'Bearer '+await auth.token(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(10000)});
     // El cuerpo del error de Google puede incluir datos de la hoja: no se propaga.
     if(!response.ok)throw Object.assign(Error('Google Sheets respondió '+response.status),{status:response.status});

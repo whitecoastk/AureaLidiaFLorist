@@ -46,9 +46,40 @@ function fromRow(values,row,extra){
     updatedAt:parseStamp(get('updatedAt')),origin:text(get('origin')).trim(),paidCents:cents(get('paid')),payments:text(get('payments')),stems:text(get('stems')),row};
 }
 
-export function createOrdersStore({sheets,tab}){
+// reuseMs: durante ese tiempo los cambios seguidos comparten la misma lectura, porque Google limita las lecturas por minuto.
+// Lo que este servidor escribe se anota también en la copia. Con un solo servidor, lo único que puede faltarle por un momento
+// es lo que el propietario escriba a mano; pasado ese tiempo se vuelve a leer, siempre antes de escribir en una fila.
+export function createOrdersStore({sheets,tab,reuseMs=0,now=Date.now}){
+  let copy=null,latest=null;const flights=new Set();
+  async function values(){
+    const asked=now();
+    if(copy&&asked-copy.at<reuseMs)return copy.rows;
+    if(latest&&asked-latest.at<reuseMs)return latest.rows;
+    const flight=latest={at:asked,written:[],trusted:true};flights.add(flight);
+    flight.rows=sheets.readRows(tab).then(rows=>{
+      // Lo que se escribió mientras esta lectura iba en camino.
+      for(const change of flight.written)change(rows);
+      if(flight.trusted&&(!copy||copy.at<=flight.at))copy={at:flight.at,rows};
+      return rows;
+    }).finally(()=>{flights.delete(flight);if(latest===flight)latest=null;});
+    return flight.rows;
+  }
+  // task escribe en la hoja; change hace lo mismo en las copias. Si la escritura falla no se sabe qué quedó: se olvida todo.
+  async function write(task,change){
+    try{
+      const answer=await task(),apply=rows=>change(rows,answer);
+      if(copy)apply(copy.rows);
+      for(const flight of flights)flight.written.push(apply);
+      return answer;
+    }catch(error){copy=latest=null;for(const flight of flights)flight.trusted=false;throw error;}
+  }
+  const writeCells=(order,runs)=>write(()=>sheets.writeRanges(tab,runs.map(({index,values})=>({cell:columnLetter(index)+order.row,values:[values]}))),rows=>{
+    const row=rows.find(row=>row[COLUMN.id]===order.id);
+    if(row)for(const {index,values} of runs)values.forEach((value,offset)=>{row[index+offset]=value;});
+  });
+
   async function read(){
-    const [header=[],...rest]=await sheets.readRows(tab);
+    const [header=[],...rest]=await values();
     // Si alguien movió o renombró columnas, escribir sería peligroso: se detiene.
     if(!PEDIDOS_HEADERS.every((label,index)=>text(header[index]).trim()===label))throw Error('Los encabezados de la pestaña de pedidos cambiaron.');
     const extra={},missing=[];
@@ -66,7 +97,9 @@ export function createOrdersStore({sheets,tab}){
   async function create(order){
     const {orders,extra}=await read();
     if(orders.some(({id})=>id===order.id))throw Error('El pedido '+order.id+' ya existe.');
-    await sheets.append(tab,toRow(order,extra));
+    // Google inserta la fila: si quedó en medio, las de abajo se recorren.
+    const row=toRow(order,extra);
+    await write(()=>sheets.append(tab,row),(rows,number)=>{if(rows.some(other=>other[COLUMN.id]===order.id))return;while(rows.length<number-1)rows.push([]);rows.splice(number-1,0,row.map(value=>value??''));});
   }
 
   async function patch(id,changes){
@@ -74,8 +107,7 @@ export function createOrdersStore({sheets,tab}){
     const current=await find(id);
     if(!current)throw new HttpError(404,'No encontramos ese pedido.');
     const next={...current,...changes};
-    if('status' in changes)await sheets.writeRange(tab,columnLetter(COLUMN.status)+current.row,[[next.status]]);
-    await sheets.writeRange(tab,columnLetter(COLUMN.notes)+current.row,[[next.notes,next.paymentId,next.receipt,stamp(next.updatedAt??current.updatedAt??current.createdAt)]]);
+    await writeCells(current,[...('status' in changes?[{index:COLUMN.status,values:[next.status]}]:[]),{index:COLUMN.notes,values:[next.notes,next.paymentId,next.receipt,stamp(next.updatedAt??current.updatedAt??current.createdAt)]}]);
     return next;
   }
 
@@ -94,7 +126,7 @@ export function createOrdersStore({sheets,tab}){
     cells.sort((a,b)=>a.index-b.index);
     const runs=[];
     for(const {index,value} of cells){const last=runs.at(-1);if(last&&last.index+last.values.length===index)last.values.push(value);else runs.push({index,values:[value]});}
-    if(runs.length)await sheets.writeRanges(tab,runs.map(({index,values})=>({cell:columnLetter(index)+current.row,values:[values]})));
+    if(runs.length)await writeCells(current,runs);
     return {...current,...changes};
   }
 

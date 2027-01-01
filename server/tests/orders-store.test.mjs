@@ -108,3 +108,56 @@ test('si falta una columna, update se niega en lugar de perder el dato',async()=
   const {sheets,store}=setup();await store.create(order());await sheets.writeRange('Pedidos','W1',[['']]);
   await assert.rejects(store.update('AL-261116-ABCD',{paidCents:100}),/Abonado MXN/);
 });
+
+// ---- Lectura compartida: Google limita las lecturas por minuto ----
+async function shared(){
+  const sheets=createFixtureSheets({root,tabs}),state={now:1000000,reads:0,writes:0,gate:null},readRows=sheets.readRows;
+  sheets.readRows=async tab=>{state.reads++;const rows=await readRows(tab);if(state.gate)await state.gate;return rows;};
+  for(const name of ['append','writeRange','writeRanges']){const write=sheets[name];sheets[name]=async(...args)=>{state.writes++;if(state.fail)throw Object.assign(Error('Google Sheets respondió 500'),{status:500});return write(...args);};}
+  const store=createOrdersStore({sheets,tab:'Pedidos',reuseMs:2000,now:()=>state.now}),truth=createOrdersStore({sheets:{...sheets,readRows},tab:'Pedidos'});
+  await store.create(order('AL-270214-AAAA',noted));await store.create(order('AL-270214-BBBB'));state.now+=2000;state.reads=state.writes=0;
+  return {sheets,state,store,truth};
+}
+test('los cambios seguidos comparten la lectura durante dos segundos, y después se vuelve a leer',async()=>{
+  const {state,store}=await shared();
+  await store.find('AL-270214-AAAA');await store.update('AL-270214-AAAA',{status:'listo',updatedAt:state.now});await store.list();await store.patch('AL-270214-BBBB',{status:'pagado',paymentId:'p-1',receipt:'R1'});
+  assert.deepEqual([state.reads,state.writes],[1,2],'cada cambio se escribe en una sola llamada');
+  state.now+=1999;await store.list();assert.equal(state.reads,1);state.now+=1;await store.list();assert.equal(state.reads,2);
+  state.now+=2000;await Promise.all([store.list(),store.table(),store.find('AL-270214-AAAA')]);assert.equal(state.reads,3,'las simultáneas también');
+});
+test('lo que el servidor acaba de escribir se ve al momento, igual que si se releyera la hoja',async()=>{
+  const {sheets,state,store,truth}=await shared();await store.list();
+  await store.create(order('AL-270214-CCCC',{...noted,totalCents:158950,ivaCents:0,status:'apartado'}));
+  await store.update('AL-270214-AAAA',{status:'en camino',paidCents:158968,payments:'uno; dos',time:'17:00–20:00',deliveryDate:'2027-02-15',updatedAt:Date.UTC(2027,1,14,18,0,0)});
+  await store.patch('AL-270214-BBBB',{status:'verificando',paymentId:'',notes:'una | dos',updatedAt:Date.UTC(2027,1,14,18,0,5)});
+  assert.equal(state.reads,1);assert.deepEqual(await store.table(),await truth.table());assert.equal(state.reads,1);
+  // El propietario agregó renglones a mano al final: el pedido nuevo cae más abajo de lo que se conocía.
+  await sheets.append('Pedidos',['nota a mano']);await sheets.append('Pedidos',['otra']);await store.create(order('AL-270214-DDDD'));
+  assert.deepEqual((await store.find('AL-270214-DDDD')),await truth.find('AL-270214-DDDD'));
+});
+test('una lectura que iba a medias no esconde lo que se escribió mientras tanto',async()=>{
+  const {state,store,truth}=await shared();await store.list();state.now+=1500;
+  let open;state.gate=new Promise(resolve=>{open=resolve;});
+  state.now+=500;const slow=store.list();await new Promise(setImmediate);
+  state.gate=null;state.now+=2000;await store.update('AL-270214-AAAA',{status:'listo'});await store.create(order('AL-270214-DDDD'));open();
+  assert.deepEqual(await slow,await truth.list(),'quien esperaba ve lo nuevo');assert.deepEqual(await store.list(),await truth.list());
+});
+test('si una escritura falla no se confía en lo que había: se vuelve a leer',async()=>{
+  const {state,store}=await shared();await store.list();state.fail=true;await assert.rejects(store.update('AL-270214-AAAA',{status:'listo'}));state.fail=false;
+  assert.equal((await store.find('AL-270214-AAAA')).status,'pendiente');assert.equal(state.reads,2);
+});
+test('sin actividad reciente se lee justo antes de escribir, aunque el propietario haya ordenado las filas',async()=>{
+  const {sheets,state,store,truth}=await shared();await store.list();
+  const rows=await sheets.readRows('Pedidos');await sheets.writeRange('Pedidos','A2',[rows[2],rows[1]]);state.now+=2000;
+  await store.update('AL-270214-AAAA',{status:'entregado'});
+  assert.deepEqual((await truth.list()).map(({id,status})=>[id,status]),[['AL-270214-BBBB','pendiente'],['AL-270214-AAAA','entregado']]);
+});
+
+test('si la hoja tiene un renglón vacío en medio, Google mete ahí el pedido nuevo: los de abajo se recorren y nadie escribe en la fila de otro',async()=>{
+  const rows=[[...PEDIDOS_HEADERS,...PEDIDOS_EXTRA]],sheets={readRows:async()=>rows.map(row=>[...row]),append:async(tab,row)=>{const gap=rows.findIndex(row=>!row.length),at=gap<0?rows.length:gap;rows.splice(at,0,row.map(value=>value??''));return at+1;},
+    writeRanges:async(tab,ranges)=>{for(const {cell,values} of ranges){const [,letters,number]=cell.match(/^([A-Z]+)(\d+)$/);rows[number-1][[...letters].reduce((total,letter)=>total*26+letter.charCodeAt(0)-64,0)-1]=values[0][0];}}};
+  const store=createOrdersStore({sheets,tab:'Pedidos',reuseMs:2000,now:()=>5000});
+  await store.create(order('AL-270214-AAAA'));await store.create(order('AL-270214-BBBB'));rows.splice(2,0,[]);
+  const again=createOrdersStore({sheets,tab:'Pedidos',reuseMs:2000,now:()=>5000});await again.list();await again.create(order('AL-270214-CCCC'));await again.update('AL-270214-BBBB',{status:'listo'});
+  assert.deepEqual(rows.filter(row=>row.length).slice(1).map(row=>[row[0],row[2]]),[['AL-270214-AAAA','pendiente'],['AL-270214-CCCC','pendiente'],['AL-270214-BBBB','listo']]);
+});

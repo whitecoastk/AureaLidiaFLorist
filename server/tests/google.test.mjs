@@ -86,3 +86,18 @@ test('meta lista pestañas y los errores de Google no filtran el cuerpo',async()
   const bad=sheetsWith(()=>reply(403,{error:{message:'The caller does not have permission DETALLE'}}));
   await assert.rejects(bad.sheets.readRows('Catalogo'),e=>e.message==='Google Sheets respondió 403'&&e.status===403);
 });
+
+// Responde con cada estado de la lista, en orden; el último se repite.
+const inTurn=(...statuses)=>{const waits=[],calls=[];let turn=0;return {waits,calls,sheets:createSheets({auth:fakeAuth,spreadsheetId:'HOJA123456',wait:async ms=>{waits.push(ms);},random:()=>.5,fetcher:async(url,options={})=>{calls.push(options.method);const status=statuses[Math.min(turn++,statuses.length-1)];return reply(status,status===200?{values:[['id']],updates:{updatedRange:'Pedidos!A7:B7'}}:{error:{message:'DETALLE'}});}})};};
+test('si Google pide esperar por exceso de lecturas, se espera cada vez más y se repite',async()=>{
+  const busy=inTurn(429,503,200);assert.deepEqual(await busy.sheets.readRows('Pedidos'),[['id']]);assert.deepEqual(busy.waits,[1000,2000]);
+  const never=inTurn(429);await assert.rejects(never.sheets.readRows('Pedidos'),error=>error.status===429);assert.deepEqual(never.waits,[1000,2000,4000]);
+  for(const status of [400,401,403,404]){const wrong=inTurn(status);await assert.rejects(wrong.sheets.readRows('Pedidos'),error=>error.status===status);assert.equal(wrong.calls.length,1,String(status));}
+});
+test('una escritura solo se repite si Google la rechazó sin hacerla: repetir otra podría duplicar un pedido',async()=>{
+  const busy=inTurn(429,429,200);assert.equal(await busy.sheets.append('Pedidos',['x']),7);assert.deepEqual(busy.waits,[1000,2000]);
+  for(const status of [500,502,503,504])for(const write of [sheets=>sheets.append('Pedidos',['x']),sheets=>sheets.writeRanges('Pedidos',[{cell:'A2',values:[['x']]}]),sheets=>sheets.writeRange('Pedidos','A2',[['x']])]){
+    const unsure=inTurn(status);await assert.rejects(write(unsure.sheets),error=>error.status===status);assert.equal(unsure.calls.length,1,String(status));
+  }
+  const never=inTurn(429);await assert.rejects(never.sheets.append('Pedidos',['x']),error=>error.status===429);assert.deepEqual(never.waits,[1000,2000,4000,8000]);
+});

@@ -8,6 +8,12 @@
       "port": 8787
     },
     {
+      "name": "tienda-api-ensayo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server/dev/demo.mjs", "--ensayo"],
+      "port": 8787
+    },
+    {
       "name": "tienda-sitio",
       "runtimeExecutable": "node",
       "runtimeArgs": ["scripts/preview-store.cjs"],
