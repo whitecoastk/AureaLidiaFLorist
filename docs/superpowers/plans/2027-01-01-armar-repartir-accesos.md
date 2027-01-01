@@ -52,8 +52,8 @@
 - `helpers(who) → {helpers:[{id,name,role,until}]}`; `invite(who,{name,role,until}) → {helper,key}`; `revoke(who,{id}) → {ok:true}`.
 - Rutas `accesos {session}`, `acceso {session,name,role,until}`, `quitar {session,id}`. Función sin permiso: `403`, código `role`.
 
-- [ ] Pruebas que fallan: el acceso vence al terminar su último día en Ciudad de México; quitarlo corta la siguiente solicitud; en la base solo queda la huella; cada función recibe 403 en todas las rutas que no son suyas; «salir en todos mis aparatos» no quita a los ayudantes y «salir» de un ayudante no invalida su enlace; nombre, función y fecha inválidos; tope de 20 accesos.
-- [ ] Implementar, verde, commit.
+- [x] Pruebas que fallan: el acceso vence al terminar su último día en Ciudad de México; quitarlo corta la siguiente solicitud; en la base solo queda la huella; cada función recibe 403 en todas las rutas que no son suyas; «salir en todos mis aparatos» no quita a los ayudantes y «salir» de un ayudante no invalida su enlace; nombre, función y fecha inválidos; tope de 20 accesos.
+- [x] Implementar, verde, commit.
 
 ### Task 2: Recetas y flor por comprar
 
@@ -64,8 +64,8 @@
 - `flowerList(orders, recipes) → {bouquets:[{name,quantity}], stems:[{flower,count}], unknown:[{name,quantity,wrong}]}`.
 - `catalog.get()` agrega `recipes`. `planSetup` agrega la acción `addRecipes` con las siete recetas del diseño.
 
-- [ ] Pruebas que fallan: «24 Rosa roja» y «3 rosas rojas» suman; receta ilegible o ausente va a `unknown`; los tallos de un ramo escrito a mano se cuentan una vez; `GET /api/catalogo` no contiene recetas; una columna `Tallos` rara no detiene el catálogo; la preparación solo escribe en una columna vacía y repetirla no cambia nada.
-- [ ] Implementar, verde, commit.
+- [x] Pruebas que fallan: «24 Rosa roja» y «3 rosas rojas» suman; receta ilegible o ausente va a `unknown`; los tallos de un ramo escrito a mano se cuentan una vez; `GET /api/catalogo` no contiene recetas; una columna `Tallos` rara no detiene el catálogo; la preparación solo escribe en una columna vacía y repetirla no cambia nada.
+- [x] Implementar, verde, commit.
 
 ### Task 3: Listas de armar, repartir y flor en el servidor
 
@@ -77,25 +77,25 @@
 - `flor {session,from,to}` → `{from,to,today,first,last,loose,checking,total,…flowerList}`; hasta 31 días.
 - `avance {session,order,from,to,payment?}` → `{order,stage,balanceCents?,repeated?}`. `409 moved {stage}`; `409 balance {balanceCents}` si falta decir si se cobró. `payment`: `{cents,method}` o `null`.
 
-- [ ] Pruebas que fallan: las claves exactas de cada vista; ningún monto, teléfono ni dirección en armar, ni dedicatoria en repartir, buscando los valores en la respuesta completa; zonas en el orden de `Envio` y luego código postal; los cinco puntos de «Review Focus» que tocan aquí; fechas fuera del acceso; deshacer no borra el cobro; el abono lleva el nombre de quien cobró.
-- [ ] Implementar, verde, commit.
+- [x] Pruebas que fallan: las claves exactas de cada vista; ningún monto, teléfono ni dirección en armar, ni dedicatoria en repartir, buscando los valores en la respuesta completa; zonas en el orden de `Envio` y luego código postal; los cinco puntos de «Review Focus» que tocan aquí; fechas fuera del acceso; deshacer no borra el cobro; el abono lleva el nombre de quien cobró.
+- [x] Implementar, verde, commit.
 
 ### Task 4: Pantallas de armar, repartir y flor
 
 **Files:** Create `assets/taller-listas.js`. Modify `assets/taller.js`, `assets/taller.css`, `scripts/taller-page.cjs`, `scripts/build.cjs`. Test `tests/taller-listas.test.cjs`, `tests/taller.test.cjs`.
 
-- [ ] Pruebas que fallan: pestañas según la función; listo, deshacer y pedido que ya cambió; cobro al entregar con las tres formas de pago o «no me pagó»; enlace a mapas y a llamar; flor de varios días y «Sin receta»; sin señal conserva la pantalla; la actualización automática no mueve nada si no hay cambios.
-- [ ] Implementar, verde, commit.
+- [x] Pruebas que fallan: pestañas según la función; listo, deshacer y pedido que ya cambió; cobro al entregar con las tres formas de pago o «no me pagó»; enlace a mapas y a llamar; flor de varios días y «Sin receta»; sin señal conserva la pantalla; la actualización automática no mueve nada si no hay cambios.
+- [x] Implementar, verde, commit.
 
 ### Task 5: Accesos en la página y entrada con enlace
 
 **Files:** Modify `assets/taller.js`, `assets/taller-listas.js`, `scripts/taller-page.cjs`. Test `tests/taller-listas.test.cjs`.
 
-- [ ] Pruebas que fallan: el enlace entra, se borra de la barra y abre la lista que toca; vencido explica a quién pedir otro; sobre una sesión del propietario pregunta; crear muestra el enlace una vez, se copia o comparte; quitar pide confirmación.
-- [ ] Implementar, verde, commit.
+- [x] Pruebas que fallan: el enlace entra, se borra de la barra y abre la lista que toca; vencido explica a quién pedir otro; sobre una sesión del propietario pregunta; crear muestra el enlace una vez, se copia o comparte; quitar pide confirmación.
+- [x] Implementar, verde, commit.
 
 ### Task 6: Revisión de seguridad, demostración y guías
 
-- [ ] Ampliar `taller-entradas.test.mjs` a las rutas y funciones nuevas; revisar accesos, datos que salen y límites; corregir con prueba.
-- [ ] Demostración a 375 px con las tres funciones a la vez, sin señal y con acceso quitado.
-- [ ] `docs/TIENDA.md`, `docs/CAMBIOS.md`, aviso de privacidad; baterías completas; commit. Pedir permiso para publicar y detenerse.
+- [x] Ampliar `taller-entradas.test.mjs` a las rutas y funciones nuevas; revisar accesos, datos que salen y límites; corregir con prueba.
+- [x] Demostración a 375 px con las tres funciones a la vez, sin señal y con acceso quitado.
+- [x] `docs/TIENDA.md`, `docs/CAMBIOS.md`, aviso de privacidad; baterías completas; commit. Pedir permiso para publicar y detenerse.
