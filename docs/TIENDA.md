@@ -70,9 +70,9 @@ La pestaña se crea una sola vez con `node scripts/setup-sheet.mjs --apply "<rut
 
 ## Precios con IVA incluido
 
-El precio que escribes en `Catalogo` es el que paga el cliente por el arreglo. La página, el pago y el correo dicen «Arreglos (IVA incluido)». Los pedidos hechos cuando el IVA se sumaba aparte conservan su desglose, también en el enlace del cliente.
+El precio que muestra `Catalogo` es el que paga el cliente por el arreglo. **Casi todos se calculan con una fórmula: cámbialos en `PreciosBase`.** Si escribes encima en `Catalogo`, se borra la fórmula y ese arreglo deja de subir en las fechas de `FechasEspeciales`. La página, el pago y el correo dicen «Arreglos (IVA incluido)». Los pedidos hechos cuando el IVA se sumaba aparte conservan su desglose, también en el enlace del cliente.
 
-**Al estrenarlo** (una sola vez), a una hora sin ventas: publica la página, después el servidor y, en cuanto termine, escribe los precios nuevos en la hoja. Entre los dos últimos pasos la tienda cobra de menos. Si la publicación del servidor falla, no cambies los precios.
+**Al estrenarlo** (una sola vez), a una hora sin ventas: publica la página, después el servidor y, en cuanto termine, escribe los precios nuevos en `PreciosBase` (y en `Catalogo` solo los que ahí sean un número sin fórmula). Entre los dos últimos pasos la tienda cobra de menos. Si la publicación del servidor falla, no cambies los precios.
 
 ## Correo al cliente y enlace del pedido
 
