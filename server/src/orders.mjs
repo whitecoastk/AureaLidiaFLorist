@@ -7,7 +7,9 @@ import {HttpError} from './http.mjs';
 import {ClipError} from './clip.mjs';
 import {quote} from './pricing.mjs';
 import {stamp} from './orders-store.mjs';
-import {parseDay} from './deliveries.mjs';
+import {parseDay} from './days.mjs';
+import {createLocks,dayLock} from './locks.mjs';
+import {slotOf,bouquets} from './slots.mjs';
 import {publicOrder,publicStatus} from './order-view.mjs';
 import {customerMail} from './customer-mail.mjs';
 
@@ -46,19 +48,11 @@ function rejection(code){
   return 'Tu banco rechazó el pago. Intenta con otra tarjeta o comunícate con tu banco.';
 }
 
-export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,appSecret,publicApiUrl='',siteUrl='',sheetLink=async()=>'',now=Date.now,random=crypto.randomInt,log=()=>{}}){
-  const locks=new Map();
+export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,appSecret,publicApiUrl='',siteUrl='',sheetLink=async()=>'',withLock=createLocks(),now=Date.now,random=crypto.randomInt,log=()=>{}}){
   let lastSweep=-Infinity;
   const money=cents=>core.money(cents/100)+' MXN';
 
-  // Una operación a la vez por pedido: evita dos cobros por doble clic o por aviso y consulta simultáneos.
-  function withLock(id,task){
-    const run=(locks.get(id)||Promise.resolve()).then(task,task);
-    const tail=run.catch(()=>{});
-    locks.set(id,tail);
-    tail.then(()=>{if(locks.get(id)===tail)locks.delete(id);});
-    return run;
-  }
+  // withLock: una operación a la vez por pedido evita dos cobros por doble clic o por aviso y consulta simultáneos.
   // mailed: el cliente ya tiene la confirmación en su correo.
   const result=(order,status,extra={})=>({status,order:order.id,totalCents:order.totalCents,...(status==='pagado'&&order.notes.includes(CONFIRMED_NOTE)?{mailed:true}:{}),...extra});
   const patch=(order,changes)=>store.patch(order.id,{...changes,updatedAt:now()});
@@ -156,7 +150,7 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
     let data;
     try{data=await catalog.get();}catch{throw new HttpError(503,'Catálogo no disponible.');}
     // La fecha va primero: una temporada sin precio no tiene total que comparar.
-    const refusal=await deliveries.refusal({date:input.date,time:input.time});
+    const refusal=await deliveries.refusal({date:input.date,time:input.time,bouquets:input.items.reduce((total,{quantity})=>total+quantity,0)});
     if(refusal)throw Object.assign(new HttpError(400,refusal.message,refusal.field),{body:{delivery:refusal.delivery}});
     const priced=quote({items:input.items,zone:input.zone,date:input.date},{products:data.products,zones:data.zones,seasons:data.seasons,today:stamp(now()).slice(0,10),ivaRate,core});
     if(!priced.payable||data.stale)throw Object.assign(new HttpError(409,'Tu carrito cambió.','cart_changed'),{body:{quote:{...priced,payable:false,stale:data.stale}}});
@@ -185,10 +179,10 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
       if(order.status!=='pendiente')return result(order,publicStatus(order.status));
       if(expired(order))return result(await patch(order,{status:'vencido'}),'vencido');
       // Se marca antes de cobrar: aparta el lugar de ese día y, si la respuesta de Clip se pierde, el pedido no admite un segundo cobro.
-      // Un candado por día evita que dos pagos simultáneos tomen el último lugar.
+      // Un candado por día, el mismo que usa el taller, evita que dos pedidos simultáneos tomen el último lugar.
       const day=parseDay(order.deliveryDate);
-      order=await withLock('entrega '+day,async()=>{
-        const refusal=await deliveries.refusal({date:day,paying:true});
+      order=await withLock(dayLock(day),async()=>{
+        const refusal=await deliveries.refusal({date:day,time:slotOf(order.time),bouquets:bouquets(order.products),paying:true});
         if(!refusal)return patch(order,{status:'verificando',paymentId:''});
         await patch(order,{status:'cancelado'});
         throw Object.assign(new HttpError(409,refusal.message,'date_unavailable'),{body:{delivery:refusal.delivery}});

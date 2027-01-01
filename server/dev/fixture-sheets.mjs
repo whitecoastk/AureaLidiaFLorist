@@ -5,10 +5,10 @@ import path from 'node:path';
 import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS,ENTREGAS_ROWS,TEMPORADAS_ROWS} from '../src/defaults.mjs';
 
 const from=now=>count=>new Date(now-6*3600000+count*86400000).toISOString().slice(0,10);
-// Reglas de entrega para probar la tienda: un día cerrado y otro con un solo lugar, contados desde hoy.
+// Reglas de entrega para probar la tienda, contadas desde hoy: un día cerrado, otro con un solo lugar y otro con cupo por horario.
 export function demoDeliveries(now=Date.now()){
   const day=from(now);
-  return [ENTREGAS_ROWS[0],['General',20,'',''],[day(10),0,'','Cerrado'],[day(12),1,'','Un solo lugar']];
+  return [ENTREGAS_ROWS[0],['General',20,'',''],[day(10),0,'','Cerrado'],[day(12),1,'','Un solo lugar'],[day(5),'','','Cupo por horario',2,6,0]];
 }
 
 // Una temporada con precio y otra sin él. El 31 de diciembre de 2026 caen en San Valentín y el 21 de marzo.

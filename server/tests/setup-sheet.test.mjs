@@ -58,7 +58,7 @@ test('Entregas se crea con celdas de texto, para que la fecha y la hora queden c
   const all={...tabs,entregas:'Entregas'},ready=['Catalogo','Envio','Pedidos','Cotizaciones'].map((title,sheetId)=>({title,sheetId,columns:26}));
   const plan=planSetup({meta:ready,catalogHeaders:[...headers,'Disponible'],tabs:all,currentCatalog:'Hoja 1'});
   assert.deepEqual(plan.map(step=>step.action+':'+step.title),['addSheet:Entregas']);
-  assert.deepEqual(parseDeliveries(plan[0].rows).rule('2027-02-14'),{max:null,cutoff:null});
+  assert.deepEqual(parseDeliveries(plan[0].rows).rule('2027-02-14'),{max:null,cutoff:null,slots:{'09-13':null,'13-17':null,'17-20':null}});
   const calls=[];
   const sheets={batchUpdate:async requests=>{calls.push(...requests);return requests[0].addSheet?{replies:[{addSheet:{properties:{sheetId:77}}}]}:{};},writeRange:async(tab,cell,values)=>{calls.push({write:[tab,cell,values.length]});return {};}};
   await applySetup(plan,sheets);

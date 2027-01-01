@@ -21,10 +21,10 @@ export function createCatalog({sheets,tabs,previous,convert,ttlMs=60000,retryMs=
       zones=parseShipping(shippingRows.value);
     }catch(error){log(error);}
     // null: no se sabe qué días hay lugar, así que no se cobra en línea. Google responde 400 si la pestaña no existe: sin límites.
-    let deliveries=good?.deliveries??null;
+    let deliveries=good?.deliveries??null,deliveriesError='';
     try{
       if(deliveryRows.status==='rejected'&&deliveryRows.reason?.status!==400)throw deliveryRows.reason;
-      deliveries=parseDeliveries(deliveryRows.value);
+      try{deliveries=parseDeliveries(deliveryRows.value);}catch(error){deliveriesError=error.message;throw error;}
     }catch(error){log(error);}
     // null: no se sabe qué fechas cambian de precio, así que tampoco se cobra en línea.
     let seasons=good?.seasons??null,trouble=[];
@@ -36,7 +36,7 @@ export function createCatalog({sheets,tabs,previous,convert,ttlMs=60000,retryMs=
       const today=stamp(now()).slice(0,10);
       trouble=seasons.problems.filter(({to})=>to>=today).map(({text})=>text);
     }catch(error){trouble=[error.message];}
-    good={products,zones,deliveries,seasons};
+    good={products,zones,deliveries,deliveriesError,seasons};
     if(trouble.length)await warn(trouble);
   }
 

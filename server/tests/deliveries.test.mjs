@@ -14,6 +14,7 @@ const require=createRequire(import.meta.url);
 const core=require('../../assets/core.js'),{convert}=require('../../assets/sheet.js'),previous=require('../../data/products.json');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const tabs={catalogo:'Catalogo',envio:'Envio',pedidos:'Pedidos',entregas:'Entregas'};
+const NONE={'09-13':null,'13-17':null,'17-20':null};// Sin las columnas de ramos no hay cupo por horario.
 const HEADER=['Fecha','Máximo de pedidos','Hora límite','Nota'];
 // Lunes 8 de febrero de 2027. Ciudad de México es UTC−6: las 10:00 locales son las 16:00 UTC.
 const at=(hour,minute=0)=>Date.UTC(2027,1,8,hour+6,minute);
@@ -38,13 +39,13 @@ test('parseDay entiende la fecha como se escribe en México y rechaza las imposi
 });
 test('una fila de fecha manda sobre la del día de la semana y esta sobre General; lo vacío se hereda',()=>{
   const {rule}=parseDeliveries([HEADER,['General',20,'14:00'],['Domingo',0,''],['14/02/2027',40,''],['15/02/2027','','11:30']]);
-  assert.deepEqual(rule('2027-02-10'),{max:20,cutoff:840});
-  assert.deepEqual(rule('2027-02-21'),{max:0,cutoff:840});
-  assert.deepEqual(rule('2027-02-14'),{max:40,cutoff:840});
-  assert.deepEqual(rule('2027-02-15'),{max:20,cutoff:690});
+  assert.deepEqual(rule('2027-02-10'),{max:20,cutoff:840,slots:NONE});
+  assert.deepEqual(rule('2027-02-21'),{max:0,cutoff:840,slots:NONE});
+  assert.deepEqual(rule('2027-02-14'),{max:40,cutoff:840,slots:NONE});
+  assert.deepEqual(rule('2027-02-15'),{max:20,cutoff:690,slots:NONE});
 });
 test('sin filas, o con General vacío, no hay límites',()=>{
-  for(const rows of [[],[HEADER],[HEADER,['General','','']]])assert.deepEqual(parseDeliveries(rows).rule('2027-02-14'),{max:null,cutoff:null});
+  for(const rows of [[],[HEADER],[HEADER,['General','','']]])assert.deepEqual(parseDeliveries(rows).rule('2027-02-14'),{max:null,cutoff:null,slots:NONE});
 });
 test('la hora límite se acepta en los formatos que entrega Google Sheets',()=>{
   const cutoff=value=>parseDeliveries([HEADER,['General','',value]]).rule('2027-02-14').cutoff;
@@ -130,11 +131,19 @@ test('quien hizo su pedido antes de la hora límite puede terminar de pagarlo un
   assert.equal((await orders.pay({order,key,token:'tok_aprobada'})).status,'pagado');
 });
 
+test('pagar después de la hora límite no salta el tope del día',async()=>{
+  const {state,orders,buy,clip}=await setup({rows:[['08/02/2027',1,'11:00']],now:at(10,55)});
+  const late=await orders.create(input({date:'2027-02-08',time:'13-17'}));await buy({date:'2027-02-08',time:'13-17'});
+  state.now=at(11,5);
+  await assert.rejects(orders.pay({order:late.order,key:late.key,token:'tok_aprobada'}),error=>error.code==='date_unavailable'&&error.body.delivery.reason==='lleno');
+  assert.equal(clip.payments().length,1);
+});
+
 test('overview resume los próximos 90 días sin revelar cuántos pedidos hay',async()=>{
   const {buy,deliveries,state}=await setup({rows:[['14/02/2027',1],['Domingo',0],['General',5]],now:at(12,30)});
   await buy();
   const view=await deliveries.overview();
-  assert.deepEqual(Object.keys(view).sort(),['closed','last','today','todayTimes']);
+  assert.deepEqual(Object.keys(view).sort(),['closed','last','times','today','todayTimes']);assert.deepEqual(view.times,{});
   assert.equal(view.today,'2027-02-08');assert.equal(view.last,'2027-05-09');assert.deepEqual(view.todayTimes,['13-17','17-20','flexible']);
   assert.equal(view.closed['2027-02-14'],'lleno');assert.equal(view.closed['2027-02-21'],'cerrado');assert.equal(view.closed['2027-02-13'],undefined);
   state.now=at(18);

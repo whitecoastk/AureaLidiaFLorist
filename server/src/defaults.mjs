@@ -6,9 +6,10 @@ export const DEFAULT_ZONES=[
   ['Coyoacán',200],['Iztapalapa',200],['Cuajimalpa de Morelos',200],
   ['Álvaro Obregón',300],['La Magdalena Contreras',300],['Milpa Alta',300],['Tláhuac',300],['Tlalpan',300],['Venustiano Carranza',300],['Xochimilco',300],
 ];
-// Sin números: hasta que el propietario los escriba no hay límites.
+// Sin números: hasta que el propietario los escriba no hay límites. Los ramos van al final para que una hoja ya creada quede igual que una nueva.
+export const ENTREGAS_SLOTS=['Ramos 9–13','Ramos 13–17','Ramos 17–20'];
 export const ENTREGAS_ROWS=[
-  ['Fecha','Máximo de pedidos','Hora límite','Nota'],
+  ['Fecha','Máximo de pedidos','Hora límite','Nota',...ENTREGAS_SLOTS],
   ['General','','','Vale para todos los días'],
   ['14/02/2027','','','San Valentín'],
   ['10/05/2027','','','Día de las Madres'],

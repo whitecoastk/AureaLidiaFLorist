@@ -1,7 +1,7 @@
 // Cómo ve el cliente su pedido. La columna Estado también la edita el propietario a mano, así que su texto
 // nunca se muestra tal cual: se traduce a un estado conocido o, si no se reconoce, a «en proceso».
 import {zoneKey} from './shipping.mjs';
-import {parseDay} from './deliveries.mjs';
+import {parseDay} from './days.mjs';
 
 const SYSTEM=['pendiente','verificando','pagado','vencido'];
 // Se compara el inicio del texto: «entregado a la vecina» cuenta, «no entregado» no.
