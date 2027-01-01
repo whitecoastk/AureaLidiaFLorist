@@ -105,3 +105,10 @@ test('si las reglas de entrega no se pudieron leer, el catálogo se muestra pero
   const response=await catalogRoute({catalog,ivaRate:0.16,core,checkout:true})(),data=await response.json();
   assert.equal(response.status,200);assert.equal(data.checkout,false);assert.equal(data.stale,false);assert.equal(data.products.find(p=>p.id==='1').buyable,true);
 });
+test('las recetas las usa el taller y nunca salen en el catálogo público, aunque estén mal escritas',async()=>{
+  const withStems=async text=>({cols:[...header,'Tallos'].map(label=>({label})),rows:[{c:[...row(1,'Ramo Mediano',599),text].map(v=>v===''?null:{v})}]});
+  const sheets={readRows:async()=>shipping,readTable:()=>withStems('24 rosa secreta')},first=createCatalog({sheets,tabs,previous,convert,log:()=>{}});
+  assert.deepEqual((await first.get()).recipes.get('ramo mediano').stems,[{count:24,flower:'rosa secreta'}]);
+  const body=await (await catalogRoute({catalog:first,ivaRate:0,core})()).text();assert.match(body,/Ramo Mediano/);assert.doesNotMatch(body,/secreta|tallos|recipe|stems/i);
+  sheets.readTable=()=>withStems('=#REF!');const second=createCatalog({sheets,tabs,previous,convert,log:()=>{}}),data=await second.get();assert.equal(data.stale,false);assert.equal(data.recipes.get('ramo mediano').wrong,true);
+});

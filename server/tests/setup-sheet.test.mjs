@@ -115,3 +115,12 @@ test('una hoja de Entregas nueva ya trae los horarios, con la misma regla de nú
   await applySetup(plan,sheets);
   assert.deepEqual(calls.filter(call=>call.setDataValidation).map(call=>[call.setDataValidation.range.startColumnIndex,call.setDataValidation.range.endColumnIndex]),[[1,2],[4,7]]);
 });
+test('Catalogo recibe la columna Tallos con las recetas conocidas, cada una en la fila de su arreglo',async()=>{
+  const names=['Ramo Mediano','  bouquet de rosas rojas ','','Tulipanes que alegran el corazon'],plan=prepared({catalogo:{headers:[...headers,'Disponible'],width:11,names}});
+  assert.deepEqual(plan,[{action:'addRecipes',tab:'Catalogo',sheetId:0,index:11,header:'Tallos',cells:['','24 rosa roja','','10 tulipán'],filled:[names[1],names[3]],grow:false}],'a la derecha de todo lo escrito');
+  const calls=[],sheets={batchUpdate:async requests=>{calls.push(...requests);return {};},writeRange:async(...args)=>{calls.push(args);return {};}};
+  await applySetup(plan,sheets);assert.deepEqual(calls,[['Catalogo','L1',[['Tallos'],[''],['24 rosa roja'],[''],['10 tulipán']]]]);assert.match(describeSetup(plan),/«Tallos» con la receta de 2 arreglos.*Los otros 2 quedan vacíos/);
+  assert.deepEqual(prepared({catalogo:{headers:[...headers,'Disponible',' tallos '],width:10,names}}),[],'repetirlo no cambia nada');
+  const fresh=planSetup({meta:[{title:'Hoja 1',sheetId:0,columns:9}],catalogHeaders:headers,tabs,currentCatalog:'Hoja 1',existing:{catalogo:{headers,width:8,names}}});
+  assert.deepEqual(fresh.slice(1,3).map(({action,tab,index,grow})=>[action,tab,index,grow]),[['addColumn','Catalogo',8,false],['addRecipes','Catalogo',9,true]],'no se encima con Disponible');
+});

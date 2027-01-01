@@ -20,7 +20,7 @@ test('el código llega solo al correo del propietario y abre una sesión de 30 d
   const {request}=await access.requestCode({email:'  Duena@Example.com '});
   assert.equal(mails.length,1);assert.equal(mails[0].to,OWNER);assert.match(mails[0].subject,/taller/i);
   const {session}=await access.enter({request,code:code()});
-  assert.deepEqual(await access.authenticate(session),{role:'propietario',name:'Propietario'});
+  assert.deepEqual(await access.authenticate(session),{role:'propietario',name:'Propietario',until:null});
   state.now+=30*DAY-1000;await access.authenticate(session);
   state.now+=2000;await assert.rejects(access.authenticate(session),ended);
 });
@@ -74,4 +74,36 @@ test('en la base solo queda la huella de la sesión; cerrar en todos los aparato
 });
 test('una sesión inventada o con otra forma no entra',async()=>{
   const {access}=setup();for(const session of ['x'.repeat(43),'',null,{},'../sesiones/x'])await assert.rejects(access.authenticate(session),ended);
+});
+
+// ---- Ayudantes ----
+const owner={role:'propietario',name:'Propietario',until:null},denied=code=>error=>error.status===400&&error.code===code;
+test('un acceso de ayudante dice quién es y vence al terminar su último día en Ciudad de México',async()=>{
+  const {state,access,docs}=setup(),{helper,key}=await access.invite(owner,{name:' Ana  López ',role:'armar',until:'2027-02-15'});
+  assert.match(key,/^a\.[A-Za-z0-9_-]{43}$/);assert.deepEqual({name:helper.name,role:helper.role,until:helper.until},{name:'Ana López',role:'armar',until:'2027-02-15'});
+  assert.deepEqual(await access.authenticate(key),{role:'armar',name:'Ana López',until:'2027-02-15'});
+  assert.equal(JSON.stringify([helper,await docs.get('accesos',helper.id)]).includes(key.slice(2)),false,'en la base y en la lista solo está la huella');
+  state.now=Date.UTC(2027,1,16,5,59,59);await access.authenticate(key);state.now+=1000;await assert.rejects(access.authenticate(key),ended);assert.deepEqual((await access.helpers(owner)).helpers,[]);
+});
+test('quitar un acceso lo apaga en la siguiente solicitud; los demás siguen',async()=>{
+  const {access}=setup(),ana=await access.invite(owner,{name:'Ana',role:'armar',until:'2027-02-15'}),beto=await access.invite(owner,{name:'Beto',role:'repartir',until:'2027-01-10'});
+  assert.deepEqual((await access.helpers(owner)).helpers.map(({name,role,until})=>[name,role,until]),[['Ana','armar','2027-02-15'],['Beto','repartir','2027-01-10']]);
+  assert.deepEqual(await access.revoke(owner,{id:ana.helper.id}),{ok:true});await assert.rejects(access.authenticate(ana.key),ended);assert.equal((await access.authenticate(beto.key)).name,'Beto');
+  await access.revoke(owner,{id:ana.helper.id});for(const id of ['x',null,{},'../taller'])await assert.rejects(access.revoke(owner,{id}),error=>error.status===400);
+});
+test('salir en todos los aparatos del propietario no quita ayudantes, y salir de un ayudante no gasta su enlace',async()=>{
+  const {access,enter}=setup(),{key}=await access.invite(owner,{name:'Ana',role:'armar',until:'2027-02-15'}),session=await enter();
+  await access.leave({session:key,everywhere:true});await access.authenticate(key);await access.authenticate(session);
+  await access.leave({session,everywhere:true});await assert.rejects(access.authenticate(session),ended);await access.authenticate(key);
+});
+test('si cambia el correo del negocio, los accesos que dio el anterior dejan de servir',async()=>{
+  const first=setup(),{key}=await first.access.invite(owner,{name:'Ana',role:'armar',until:'2027-02-15'}),second=setup({owner:'nueva@example.com',docs:first.docs});
+  await assert.rejects(second.access.authenticate(key),ended);assert.deepEqual((await second.access.helpers(owner)).helpers,[]);
+});
+test('nombre, función y último día se revisan, y hay un tope de accesos',async()=>{
+  const {access}=setup(),good={name:'Ana',role:'armar',until:'2027-01-10'};
+  for(const name of ['','A',null,7,'x'.repeat(41),'Propietario','propietário'])await assert.rejects(access.invite(owner,{...good,name}),denied('name'),String(name));
+  for(const role of ['propietario','',null,'__proto__',['armar']])await assert.rejects(access.invite(owner,{...good,role}),denied('role'),String(role));
+  for(const until of ['2027-01-09','2027-02-31','15/02/2027','2028-01-01',null,20270210])await assert.rejects(access.invite(owner,{...good,until}),denied('until'),String(until));
+  for(let index=0;index<20;index++)await access.invite(owner,good);await assert.rejects(access.invite(owner,good),error=>error.status===409&&error.code==='many');
 });

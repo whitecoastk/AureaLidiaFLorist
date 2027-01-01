@@ -5,6 +5,7 @@ import {single,multi,phone,TIME_SLOTS} from './order-input.mjs';
 import {zoneKey} from './shipping.mjs';
 import {parseDay,addDays} from './days.mjs';
 import {METHODS} from './payments.mjs';
+import {parseRecipe} from './recipes.mjs';
 import {PICKUP} from './defaults.mjs';
 
 const MAX_CENTS=100000000,MAX_ITEMS=20,MAX_EACH=99,YEAR=366;
@@ -25,9 +26,9 @@ export function parseItems(value){
 }
 // Mismo formato que las recetas del catálogo: «24 rosa roja; 5 follaje».
 function parseStems(value){
-  const wrong='Escribe los tallos como «24 rosa roja; 5 follaje».',parts=one(value,'stems',0,300,wrong).split(/\s*;\s*/).filter(Boolean);
-  if(!parts.every(part=>/^\d{1,4} \S/.test(part)))fail('stems',wrong);
-  return parts.join('; ');
+  const wrong='Escribe los tallos como «24 rosa roja; 5 follaje».',text=one(value,'stems',0,300,wrong),stems=text?parseRecipe(text):[];
+  if(!stems)fail('stems',wrong);
+  return stems.map(({count,flower})=>count+' '+flower).join('; ');
 }
 // Zona y envío van juntos. La tarifa sale de la hoja; una zona que no está ahí lleva su propio costo.
 export function parseDelivery(input,{zones,base}){

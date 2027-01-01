@@ -11,6 +11,7 @@ import {itemsOf,publicStatus,longDate} from './order-view.mjs';
 import {NO_SEASONS,seasonOn,seasonCents,publicSeason} from './seasons.mjs';
 import {entry,addEntry,parsePayments,moneyStatus,isPage,stage,paidOf,balanceOf} from './payments.mjs';
 import {parseFields,parseItems,parseDelivery,parsePayment,plain} from './workshop-input.mjs';
+import {createWorkshopLists,missingOf} from './workshop-lists.mjs';
 import {PICKUP} from './defaults.mjs';
 
 const REMEMBER=2*86400000,REREAD_MS=10000;
@@ -22,10 +23,6 @@ const FULL='Ya no hay lugar: confirma si quieres guardarlo de todos modos.';
 const refuse=(status,message,code,body)=>{throw Object.assign(new HttpError(status,message,code),body?{body}:{});};
 const capital=text=>text.charAt(0).toUpperCase()+text.slice(1);
 
-export function missingOf(order){
-  if(isPage(order)||order.zone===PICKUP)return [];
-  return [['address','dirección'],['phone','teléfono'],['zone','zona']].filter(([key])=>!order[key].trim()).map(([,label])=>label);
-}
 // Todo lo del pedido, tal como lo ve el propietario.
 export function ownerView(order){
   const step=stage(order),page=isPage(order);
@@ -182,5 +179,5 @@ export function createWorkshop({store,catalog,deliveries,core,docs,withLock,ivaR
     return {totalCents:known?productsCents+delivery.shippingCents:null,productsCents:season?.multiplier===null?null:productsCents,shippingCents:delivery.shippingCents,unpriced,season:publicSeason(season)};
   }
 
-  return {day,total,save,edit,pay,mark};
+  return {day,total,save,edit,pay,mark,...createWorkshopLists({recent,load,apply,withLock,catalog,core,today,now})};
 }

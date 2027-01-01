@@ -1,14 +1,19 @@
 // Entrada al taller: un código de un solo uso al correo del propietario. Con cualquier otro correo la respuesta es idéntica
 // y no se envía nada, para que nadie pueda averiguar cuál es.
+// Quien ayuda entra con un enlace que crea el propietario: dice su nombre, su función y hasta qué día sirve.
 import crypto from 'node:crypto';
 import {HttpError} from './http.mjs';
-import {EMAIL} from './order-input.mjs';
+import {EMAIL,single} from './order-input.mjs';
 import {codeMail} from './customer-mail.mjs';
 import {createLocks} from './locks.mjs';
+import {parseDay,addDays} from './days.mjs';
+import {stamp,parseStamp} from './orders-store.mjs';
+import {zoneKey} from './shipping.mjs';
 
 const MINUTE=60000,DAY=24*60*MINUTE,CODE_LIFE=10*MINUTE,ATTEMPTS=5,SESSION_LIFE=30*DAY;
 const RECENT=4,PER_DAY=12; // Códigos en 15 minutos y en un día.
-const TOKEN=/^[A-Za-z0-9_-]{43}$/;
+const TOKEN=/^[A-Za-z0-9_-]{43}$/,KEY=/^a\.[A-Za-z0-9_-]{43}$/; // El prefijo dice dónde buscar cada llave.
+const ROLES=['armar','repartir'],MAX_HELPERS=20,MAX_AHEAD=92;
 const sha=text=>crypto.createHash('sha256').update(text).digest('hex');
 const secret=()=>crypto.randomBytes(32).toString('base64url');
 
@@ -56,20 +61,48 @@ export function createWorkshopAccess({docs,mailer,owner,appSecret,now=Date.now,l
     return {session};
   }
   async function sweep(){
-    for(const kind of ['codigos','taller','guardados'])await docs.remove((await docs.expired(kind,now())).map(id=>[kind,id]));
+    for(const kind of ['codigos','taller','accesos','guardados'])await docs.remove((await docs.expired(kind,now())).map(id=>[kind,id]));
   }
 
   async function authenticate(session){
     const refuse=()=>{throw new HttpError(401,'Tu sesión terminó.','session');};
-    if(typeof session!=='string'||!TOKEN.test(session))refuse();
-    const doc=await docs.get('taller',sha(session));
+    const kind=typeof session!=='string'?null:TOKEN.test(session)?'taller':KEY.test(session)?'accesos':null;
+    if(!kind)refuse();
+    const doc=await docs.get(kind,sha(session));
     if(!doc||doc.owner!==ownerId||doc.expiresAt<=now())refuse();
-    return {role:doc.data.role,name:doc.data.name};
+    return {role:doc.data.role,name:doc.data.name,until:doc.data.until??null};
   }
   async function leave({session,everywhere=false}){
     try{await authenticate(session);}catch(error){if(error.status===401)return {ok:true};throw error;}
+    // El enlace de un ayudante sigue sirviendo hasta que venza o el propietario lo quite.
+    if(KEY.test(session))return {ok:true};
     await docs.remove(everywhere===true?(await docs.owned('taller',ownerId)).map(id=>['taller',id]):[['taller',sha(session)]]);
     return {ok:true};
   }
-  return {requestCode,enter,authenticate,leave};
+
+  // ---- Ayudantes: solo el propietario llega aquí, lo comprueban las rutas ----
+  async function helpers(){
+    const list=await Promise.all((await docs.owned('accesos',ownerId)).map(async id=>({id,doc:await docs.get('accesos',id)})));
+    return {helpers:list.filter(({doc})=>doc&&doc.expiresAt>now()).map(({id,doc:{data}})=>({id,name:data.name,role:data.role,until:data.until,at:data.at})).sort((a,b)=>a.at-b.at).map(({at,...helper})=>helper)};
+  }
+  async function invite(who,{name:given,role,until}){
+    const refuse=(field,message)=>{throw new HttpError(400,message,field);},today=stamp(now()).slice(0,10);
+    let name='';try{name=single(given,'name',2,40);}catch{}
+    if(!name||zoneKey(name)==='propietario')refuse('name','Escribe el nombre de quien te ayuda, de 2 a 40 letras.');
+    if(!ROLES.includes(role))refuse('role','Elige si va a armar o a repartir.');
+    if(typeof until!=='string'||parseDay(until)!==until||until<today||until>addDays(today,MAX_AHEAD))refuse('until','Elige el último día, de hoy a tres meses.');
+    return withLock('accesos',async()=>{
+      if((await helpers()).helpers.length>=MAX_HELPERS)throw new HttpError(409,'Ya hay '+MAX_HELPERS+' accesos. Quita los que no uses.','many');
+      // La llave se entrega una sola vez; aquí queda su huella. Vence cuando empieza el día siguiente.
+      const key='a.'+secret(),id=sha(key);
+      await docs.set('accesos',id,{name,role,until,at:now()},{owner:ownerId,expiresAt:parseStamp(addDays(until,1)+' 00:00:00')});
+      return {helper:{id,name,role,until},key};
+    });
+  }
+  async function revoke(who,{id}){
+    if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id))throw new HttpError(400,'Solicitud inválida.');
+    if((await docs.get('accesos',id))?.owner===ownerId)await docs.remove([['accesos',id]]);
+    return {ok:true};
+  }
+  return {requestCode,enter,authenticate,leave,helpers,invite,revoke};
 }

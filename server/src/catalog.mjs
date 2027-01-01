@@ -3,6 +3,7 @@ import {parseShipping} from './shipping.mjs';
 import {parseDeliveries} from './deliveries.mjs';
 import {parseSeasons} from './seasons.mjs';
 import {stamp} from './orders-store.mjs';
+import {recipesFrom} from './recipes.mjs';
 
 const RENAMED='No encuentro la pestaña Temporadas: quizá cambió de nombre o se borró. Mientras tanto la tienda usa los últimos precios de temporada que leyó.';
 
@@ -36,7 +37,10 @@ export function createCatalog({sheets,tabs,previous,convert,ttlMs=60000,retryMs=
       const today=stamp(now()).slice(0,10);
       trouble=seasons.problems.filter(({to})=>to>=today).map(({text})=>text);
     }catch(error){trouble=[error.message];}
-    good={products,zones,deliveries,deliveriesError,seasons};
+    // Las recetas van aparte de los arreglos: solo las usa el taller. Mal escritas no detienen el catálogo.
+    let recipes=good?.recipes||new Map();
+    try{recipes=recipesFrom(table.value);}catch(error){log(error);}
+    good={products,zones,deliveries,deliveriesError,seasons,recipes};
     if(trouble.length)await warn(trouble);
   }
 

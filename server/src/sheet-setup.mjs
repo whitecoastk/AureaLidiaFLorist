@@ -1,6 +1,6 @@
 // Preparación de la hoja: calcula qué falta y lo aplica. Nunca borra ni sobrescribe celdas con contenido.
 import {zoneKey} from './shipping.mjs';
-import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,PEDIDOS_EXTRA,COTIZACIONES_HEADERS,ENTREGAS_ROWS,ENTREGAS_SLOTS,TEMPORADAS_ROWS} from './defaults.mjs';
+import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,PEDIDOS_EXTRA,COTIZACIONES_HEADERS,ENTREGAS_ROWS,ENTREGAS_SLOTS,TEMPORADAS_ROWS,STARTING_RECIPES} from './defaults.mjs';
 import {MIN,MAX} from './seasons.mjs';
 import {SLOTS,slotColumn} from './slots.mjs';
 
@@ -14,6 +14,7 @@ export function columnLetter(index){
 
 // meta: [{title, sheetId, columns}] · catalogHeaders: primera fila de la pestaña del catálogo · currentCatalog: su nombre actual.
 // existing: {entregas,pedidos} con sus encabezados y su ancho, para agregar al final lo que falte sin tapar nada.
+// existing.catalogo lleva además names: el nombre del arreglo de cada fila, para escribir su receta en la fila que le toca.
 export function planSetup({meta,catalogHeaders,tabs,currentCatalog,existing={}}){
   const find=title=>meta.find(sheet=>zoneKey(sheet.title)===zoneKey(title));
   const plan=[];
@@ -26,6 +27,12 @@ export function planSetup({meta,catalogHeaders,tabs,currentCatalog,existing={}})
   if(!catalogHeaders.some(header=>['disponible','disponibilidad'].includes(zoneKey(header)))){
     const index=catalogHeaders.length;
     plan.push({action:'addColumn',tab:tabs.catalogo,sheetId:catalog.sheetId,index,header:'Disponible',options:AVAILABILITY_OPTIONS,grow:Number.isInteger(catalog.columns)&&catalog.columns<=index});
+  }
+  const sheetNow=existing.catalogo;
+  if(sheetNow&&!sheetNow.headers.some(header=>zoneKey(header)==='tallos')){
+    const taken=plan.find(step=>step.action==='addColumn'),index=Math.max(sheetNow.width,sheetNow.headers.length,taken?taken.index+1:0),known=new Map(STARTING_RECIPES.map(([name,recipe])=>[zoneKey(name),recipe]));
+    const cells=sheetNow.names.map(name=>known.get(zoneKey(name))||'');
+    plan.push({action:'addRecipes',tab:tabs.catalogo,sheetId:catalog.sheetId,index,header:'Tallos',cells,filled:sheetNow.names.filter((_,row)=>cells[row]),grow:Number.isInteger(catalog.columns)&&catalog.columns<=index});
   }
   const columns=(title,current,missing,extra)=>{
     const sheet=title&&current?find(title):null;
@@ -58,6 +65,9 @@ export async function applySetup(plan,sheets){
       await sheets.writeRange(step.tab,columnLetter(step.index)+'1',[[step.header]]);
       // Lista desplegable: evita errores de captura que dejarían el catálogo sin actualizar.
       await sheets.batchUpdate([{setDataValidation:{range:{sheetId:step.sheetId,startRowIndex:1,startColumnIndex:step.index,endColumnIndex:step.index+1},rule:{condition:{type:'ONE_OF_LIST',values:step.options.map(option=>({userEnteredValue:option}))},showCustomUi:true,strict:true}}}]);
+    }else if(step.action==='addRecipes'){
+      if(step.grow)await sheets.batchUpdate([{appendDimension:{sheetId:step.sheetId,dimension:'COLUMNS',length:1}}]);
+      await sheets.writeRange(step.tab,columnLetter(step.index)+'1',[step.header,...step.cells].map(cell=>[cell]));
     }else if(step.action==='addColumns'){
       if(step.grow)await sheets.batchUpdate([{appendDimension:{sheetId:step.sheetId,dimension:'COLUMNS',length:step.grow}}]);
       await sheets.writeRange(step.tab,columnLetter(step.index)+'1',[step.headers]);
@@ -81,6 +91,7 @@ export function describeSetup(plan){
   return plan.map((step,index)=>(index+1)+'. '+(
     step.action==='rename'?'Renombrar la pestaña «'+step.from+'» a «'+step.to+'».':
     step.action==='addColumn'?'Agregar la columna «'+step.header+'» en '+columnLetter(step.index)+'1 de «'+step.tab+'», con lista desplegable: '+step.options.join(' / ')+'. Las celdas quedan vacías para que tú las llenes.':
+    step.action==='addRecipes'?'Agregar al final de «'+step.tab+'», en '+columnLetter(step.index)+'1, la columna «'+step.header+'» con la receta de '+step.filled.length+' arreglos para que la revises'+(step.filled.length?': '+new Intl.ListFormat('es').format(step.filled):'')+'. Los otros '+step.cells.filter((cell,row)=>!cell).length+' quedan vacíos.':
     step.action==='addColumns'?'Agregar al final de «'+step.tab+'», desde '+columnLetter(step.index)+'1, '+(step.headers.length>1?'las columnas ':'la columna ')+new Intl.ListFormat('es').format(step.headers.map(header=>'«'+header+'»'))+'. Las celdas quedan vacías.':
     step.summary?'Crear la pestaña «'+step.title+'» '+step.summary:
     step.rows.length>1?'Crear la pestaña «'+step.title+'» con '+(step.rows.length-1)+' zonas y sus tarifas.':

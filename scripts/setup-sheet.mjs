@@ -9,6 +9,7 @@ import {loadEnv} from '../server/src/env.mjs';
 import {createGoogleAuth} from '../server/src/google-auth.mjs';
 import {createSheets} from '../server/src/sheets.mjs';
 import {planSetup,applySetup,describeSetup} from '../server/src/sheet-setup.mjs';
+import {zoneKey} from '../server/src/shipping.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const envFile=process.argv.slice(2).find(arg=>!arg.startsWith('--'));
@@ -24,12 +25,13 @@ const currentCatalog=site.sheet?.name||'Hoja 1';
 try{
   const meta=await sheets.meta();
   const catalog=meta.find(sheet=>sheet.title===tabs.catalogo)||meta.find(sheet=>sheet.title===currentCatalog);
-  const catalogHeaders=catalog?(await sheets.readRows(catalog.title))[0]||[]:[];
+  const catalogRows=catalog?await sheets.readRows(catalog.title):[],catalogHeaders=catalogRows[0]||[];
   // Pestañas que ya están en uso: se mira hasta dónde llega lo escrito, para agregar columnas solo a la derecha.
-  const existing={};
+  const widest=rows=>rows.reduce((width,row)=>Math.max(width,row.length),0),nameAt=catalogHeaders.findIndex(header=>['name','nombre','producto'].includes(zoneKey(header)));
+  const existing=nameAt<0?{}:{catalogo:{headers:catalogHeaders,width:widest(catalogRows),names:catalogRows.slice(1).map(row=>String(row[nameAt]??''))}};
   for(const key of ['entregas','pedidos'])if(meta.some(sheet=>sheet.title===tabs[key])){
     const rows=await sheets.readRows(tabs[key]);
-    existing[key]={headers:rows[0]||[],width:rows.reduce((width,row)=>Math.max(width,row.length),0)};
+    existing[key]={headers:rows[0]||[],width:widest(rows)};
   }
   const plan=planSetup({meta,catalogHeaders,tabs,currentCatalog,existing});
   console.log('Cuenta de servicio: '+env.credentials.client_email);

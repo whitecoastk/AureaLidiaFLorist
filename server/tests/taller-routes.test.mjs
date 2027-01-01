@@ -4,7 +4,7 @@ import {createApp} from '../src/http.mjs';
 import {loadEnv} from '../src/env.mjs';
 import {buildRoutes} from '../src/main.mjs';
 
-const ORIGIN='http://127.0.0.1:4173',PATHS=['codigo','entrar','salir','dia','total','guardar','corregir','abono','estado'].map(name=>'/api/taller/'+name);
+const ORIGIN='http://127.0.0.1:4173',PATHS=['codigo','entrar','salir','dia','total','guardar','corregir','abono','estado','accesos','acceso','quitar','armar','repartir','flor','avance'].map(name=>'/api/taller/'+name);
 const inDays=n=>new Date(Date.now()-6*3600000+n*86400000).toISOString().slice(0,10);
 async function setup(extra={TALLER_ENABLED:'si',NOTIFY_EMAIL:'duena@example.com'}){
   const env=loadEnv({CATALOG_SOURCE:'fixture',...extra}),built=await buildRoutes(env),app=createApp({routes:built.routes,allowedOrigins:env.allowedOrigins});
@@ -55,4 +55,19 @@ test('una falla de la base o de la hoja en el taller no dice nada por dentro ni 
   const {call,enter}=await setup(),session=await enter();
   const bad=await call('/api/taller/estado',{session,order:{},status:'listo'});assert.equal(bad.status,404);
   assert.equal((await call('/api/taller/guardar',{session,request:request(1),item:item({nombre:'x'})})).status,400);assert.equal((await call('/api/entregas')).status,200);
+});
+
+test('cada función solo entra a lo suyo: lo demás responde 403 y no trae datos',async()=>{
+  const {call,enter}=await setup(),session=await enter(),day=inDays(5),keys={};
+  for(const role of ['armar','repartir']){const answer=await call('/api/taller/acceso',{session,name:'Ayuda '+role,role,until:day});assert.equal(answer.status,200,JSON.stringify(answer.data));keys[role]=answer.data.key;}
+  const bodies={dia:{},total:{items:[],date:day,pickup:true},guardar:{request:request(1),item:item()},corregir:{order:'AL-270101-AAAA',changes:{}},abono:{request:request(1),order:'AL-270101-AAAA',cents:1,method:'efectivo'},estado:{order:'AL-270101-AAAA',status:'listo'},
+    accesos:{},acceso:{name:'Otra',role:'armar',until:day},quitar:{id:'a'.repeat(64)},armar:{date:day},repartir:{date:day},flor:{from:day,to:day}};
+  const allowed={armar:['armar','flor'],repartir:['repartir']};
+  for(const [role,key] of Object.entries(keys))for(const [name,body] of Object.entries(bodies)){
+    const answer=await call('/api/taller/'+name,{session:key,...body});
+    if(allowed[role].includes(name)){assert.equal(answer.status,200,role+' '+name+' '+JSON.stringify(answer.data));continue;}
+    assert.equal(answer.status,403,role+' '+name);assert.deepEqual(answer.data,{error:'Tu acceso no incluye esto.',code:'role'});
+  }
+  assert.equal((await call('/api/taller/accesos',{session})).data.helpers.length,2,'ningún ayudante creó ni quitó accesos');
+  for(const name of ['armar','repartir','flor'])assert.equal((await call('/api/taller/'+name,{session,...bodies[name]})).status,200,'el propietario ve '+name);
 });

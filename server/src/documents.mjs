@@ -2,8 +2,8 @@
 // En producción es Firestore, dentro del mismo proyecto de Google Cloud; en la demostración y las pruebas, la memoria.
 // Solo el servidor lo usa: el navegador nunca habla con la base. Para cambiar de base basta otra función con estos métodos:
 //   get(tipo,id) · set(tipo,id,datos,{owner,expiresAt}) · remove([[tipo,id],…]) · owned(tipo,dueño) · expired(tipo,momento)
-// taller: sesiones del taller. guardados: qué pedido o abono salió de cada envío del teléfono, para que reintentar no duplique.
-const KINDS=['cuentas','sesiones','codigos','envios','avisos','taller','guardados'];
+// taller: sesiones del propietario en el taller. accesos: enlaces de quienes ayudan. guardados: qué pedido o abono salió de cada envío del teléfono, para que reintentar no duplique.
+const KINDS=['cuentas','sesiones','codigos','envios','avisos','taller','accesos','guardados'];
 const PAGE=200;
 function check(kind,id){
   if(!KINDS.includes(kind))throw Error('Tipo de documento desconocido.');

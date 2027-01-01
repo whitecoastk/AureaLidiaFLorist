@@ -31,3 +31,8 @@ export const PEDIDOS_EXTRA=['Origen','Abonado MXN','Abonos','Tallos'];
 // Lo que dice la columna Zona cuando no hay envío.
 export const PICKUP='Recoge en tienda';
 export const COTIZACIONES_HEADERS=['Folio','Fecha','Nombre','Contacto','Mensaje','Foto','Estado'];
+// Columna Tallos de Catalogo. Solo lo que ya decía la descripción de cada arreglo; los demás los tiene que dar el propietario.
+export const STARTING_RECIPES=[
+  ['Bouquet de Rosas Rojas','24 rosa roja'],['Ramo de rosas grande','50 rosa'],['Ramo de 50 gerberas','50 gerbera'],['El Amor de mi Vida','25 rosa; 4 girasol'],
+  ['Rosa Inglesa','10 rosa inglesa'],['Gerberas divinas','24 gerbera'],['Tulipanes que alegran el corazón','10 tulipán'],
+];
