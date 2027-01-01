@@ -95,10 +95,9 @@
       if(part==='dia'&&day)renderDay();
       show(part);return null;
     }
-    // Un enlace a un horario de la misma página también avisa aquí, sin pantalla propia: se deja que el navegador baje hasta él.
-    window.addEventListener('popstate',event=>{if(!event.state)return null;dropUntouched();return restore(event.state);});
+    window.addEventListener('popstate',event=>{dropUntouched();return restore(event.state);});
     // Partes del taller: cambiar de una a otra no llena el historial. Cada quien ve solo las suyas.
-    function renderTabs(){$('tabs').replaceChildren(...PARTS[owner()?'propietario':role].map(([name,text])=>act(el('button',{type:'button','aria-current':name===part?'page':null,text}),()=>name===part?null:openPart(name))));}
+    function renderTabs(){$('tabs').replaceChildren(...PARTS[owner()?'propietario':role].map(([name,text])=>act(el('button',{type:'button','aria-current':name===part?'page':null,text}),()=>{if(name!==part)return openPart(name);quiet();return reload();})));}
     function openPart(name){
       quiet();part=state.parte=name;persist();updated='';$('fresh').textContent='';if(name!=='accesos')lists.close();
       history.replaceState({view:name},'');renderTabs();
@@ -207,8 +206,8 @@
     function slotCard({time,label,used,limit}){
       const over=limit!==null&&used>limit,full=limit!==null&&limit>0&&used===limit;
       const text=limit===null?count(used,'ramo','ramos'):limit===0&&!used?'Cerrado':used+' de '+limit;
-      return el('li',{class:'slot'+(time==='flexible'?' wide':over?' over':full?' full':'')},[el('a',{href:'#horario-'+time},[el('span',{class:'slot-time',text:label+' '}),el('strong',{text:text+' '}),
-        ...(limit>0?[el('progress',{max:String(limit),value:String(Math.min(used,limit)),'aria-hidden':'true'})]:[]),el('span',{class:'slot-note',text:over?used-limit+' de más':full?'Lleno':limit===null&&time!=='flexible'?'Sin límite':''})])]);
+      return el('li',{class:'slot'+(time==='flexible'?' wide':over?' over':full?' full':'')},[act(el('a',{href:'#horario-'+time},[el('span',{class:'slot-time',text:label+' '}),el('strong',{text:text+' '}),
+        ...(limit>0?[el('progress',{max:String(limit),value:String(Math.min(used,limit)),'aria-hidden':'true'})]:[]),el('span',{class:'slot-note',text:over?used-limit+' de más':full?'Lleno':limit===null&&time!=='flexible'?'Sin límite':''})]),event=>{event.preventDefault();$('horario-'+time)?.scrollIntoView();})]);
     }
     function renderDay(){
       const sum=key=>day.slots.reduce((total,slot)=>total+slot[key],0),shown=day.slots.filter(slot=>slot.time!=='flexible'||slot.used||slot.orders.length);

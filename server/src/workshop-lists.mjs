@@ -93,7 +93,8 @@ export function createWorkshopLists({recent,load,apply,withLock,catalog,core,tod
       if(payment===undefined?due>0:payment!==null&&payment?.cents!==due)refuse(409,due?'Falta decir si se cobró el saldo.':'Ese pedido ya no tiene saldo.','balance',{balanceCents:due});
     }else if(again)return {...done,repeated:true};
     if(!again&&step!==from)refuse(409,'Ese pedido ya había cambiado.','moved',{stage:step});
-    const changes={status:WORDS[to]||(isPage(order)?'pagado':moneyStatus(order.totalCents,order.paidCents))};
+    // Uno que ya se trabajaba sin anticipo sigue en las listas al deshacer: el propietario ya había decidido hacerlo.
+    const money=moneyStatus(order.totalCents,order.paidCents),changes={status:WORDS[to]||(isPage(order)?'pagado':money==='sin anticipo'?'apartado':money)};
     if(payment){
       const paid=parsePayment(payment,due);
       Object.assign(changes,{paidCents:order.paidCents+paid.cents,payments:addEntry(order.payments,entry({at:now(),cents:paid.cents,method:paid.method,by:who.name}))});

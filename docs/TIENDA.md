@@ -85,6 +85,27 @@ La pestaña y sus columnas las crea `node scripts/setup-sheet.mjs --apply "<ruta
 - **Pedidos pagados en la página:** solo se cambian la fecha, el horario y el estado. El monto lo fija Clip.
 - **Cancelar** libera el lugar. No devuelve dinero.
 
+### Quien arma y quien reparte
+
+En **Accesos** creas un enlace para cada persona: su nombre, si va a armar o a repartir y el último día que puede entrar. Mándaselo solo a ella; se muestra una vez, y si se pierde creas otro. **Quitar** lo apaga enseguida.
+
+| | Quien arma | Quien reparte | Tú |
+|---|---|---|---|
+| Ramos, foto, horario y notas | Sí | Sí | Sí |
+| Dedicatoria y flor por comprar | Sí | No | Sí |
+| Quién recibe, dirección, nombre y teléfono del cliente | No | Sí | Sí |
+| Saldo por cobrar de cada entrega | No | Sí | Sí |
+| Totales, anticipos y sumas | No | No | Sí |
+
+Solo ven entregas desde hoy hasta su último día. **Las notas del pedido las ven los dos:** no escribas ahí nada que no deban leer.
+
+- **Armar:** los ramos del día por horario. «Listo» los pasa abajo y los descuenta de la flor. Escribe el número de pedido en la tarjeta de cada ramo: así quien reparte sabe cuál llevar.
+- **Repartir:** por horario, zona (en el orden de la pestaña `Envio`) y código postal, con mapa y llamada. «Entregado» pregunta si se cobró el saldo y cómo; el cobro queda en `Abonos` con el nombre de quien lo recibió. «No me pagó» lo deja entregado y debiendo. Lo que recogen en la tienda no aparece: lo marcas tú en Día.
+- **Deshacer** regresa un paso y no borra un cobro. Un cobro equivocado se corrige en la hoja, en `Abonado MXN` y `Abonos`.
+- **Flor:** los tallos que faltan para los ramos que todavía no están listos, de uno o varios días. Salen de la columna `Tallos` de `Catalogo`: `24 rosa roja; 5 follaje`. Lo que no tiene receta, o no se entiende, aparece en «Sin receta» con su cantidad.
+- **Si se va la señal,** la lista se queda en pantalla y dice de qué hora es. Un botón que no respondió se puede volver a tocar: no repite ni cobra dos veces. Recargar la página sin señal sí la deja en blanco.
+- Si dos personas cambian el mismo pedido, la segunda ve cómo quedó. Las pantallas abiertas se actualizan solas cada 45 segundos.
+
 Todo queda en la pestaña `Pedidos`, con cuatro columnas más: `Origen`, `Abonado MXN`, `Abonos` y `Tallos`. El saldo no se guarda: es Total menos Abonado. Puedes corregir ahí a mano; no renombres los encabezados.
 
 **Encenderlo**, en este orden: columnas de la hoja (`setup-sheet.mjs --apply`), `TALLER_ENABLED=si` en el `.env`, `cloud-run.mjs publicar` y el sitio. Para apagarlo, `TALLER_ENABLED=no` y publicar el servidor: los pedidos anotados siguen en la hoja y siguen contando.
@@ -203,6 +224,8 @@ Después de cambiar algo en el `.env`, corre otra vez `preparar` y `publicar`.
 | Nota «Confirmación enviada al cliente» | Gmail aceptó el correo | Nada. No la borres: evita que se envíe dos veces |
 | El carrito manda a WhatsApp y no deja pagar | El servidor no entiende `Entregas` o `Temporadas`, o Clip no está configurado | Revisa la última celda que cambiaste en esas pestañas |
 | El taller dice «Faltan columnas en la pestaña Pedidos» | Alguien borró o renombró `Origen`, `Abonado MXN`, `Abonos` o `Tallos` | Corrige el encabezado, o corre `setup-sheet.mjs --apply`. La tienda sigue vendiendo |
+| Alguien que ayuda ve «Tu acceso terminó» | Pasó su último día o se quitó su acceso | Crea otro en Accesos |
+| Un ramo sale en «Sin receta» | La celda `Tallos` está vacía o no se entiende, o el arreglo cambió de nombre | Escríbela como `24 rosa roja; 5 follaje`. Se actualiza en un minuto |
 | No llega el código del taller | Correo distinto de `NOTIFY_EMAIL`, o Gmail no respondió | Revisa spam y el correo que escribiste; pide otro código |
 | Nota «Segundo pago recibido» | Llegaron dos pagos para un pedido | Revisa en Clip y reembolsa uno |
 | El sitio muestra «No pudimos consultar el catálogo vigente» | El servidor no responde o la hoja tiene un dato inválido | Revisa la última celda que editaste; el sitio no vende hasta que se corrija |

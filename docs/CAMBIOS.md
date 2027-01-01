@@ -1,5 +1,16 @@
 # Cambios y verificación — versión comercial local
 
+## Armar, repartir, flor por comprar y accesos (preparado el 1 de enero de 2027, sin publicar)
+
+- El taller suma cuatro partes: **Armar**, **Repartir**, **Flor** y **Accesos**. El propietario ve todas. Quien ayuda entra con un enlace propio, con fecha límite, y solo ve la suya.
+- El servidor recorta los datos de cada función. Hay pruebas que buscan en la respuesta completa nombres, direcciones, teléfonos, dedicatorias y montos que no tocan.
+- Cada botón manda la etapa que se veía. Si otra persona ya la cambió, no se toca y se muestra la actual. Cobrar al entregar se guarda junto con la entrega: repetirlo no cobra dos veces.
+- `Catalogo` recibe la columna `Tallos` con siete recetas, las que ya decía la descripción del arreglo. No se publica en el sitio. Comprobado el 1 de enero de 2027: la hoja no se puede leer sin permiso.
+- Corregido en el día: tocar un horario regresaba al inicio de la pantalla en lugar de bajar a sus pedidos.
+- Revisión de seguridad propia, sin auditoría externa. En la base solo queda la huella de cada enlace; la llave va después de `#`, así que no llega a los registros del sitio. Se corrigió un error interno de la lista de flor con una fecha vacía, y un pedido sin anticipo que desaparecía al deshacer «Listo». Riesgos que quedan: quien tenga el enlace entra hasta que venza o se quite, y se guarda en el navegador, igual que la sesión del propietario.
+- Orden para publicar: columna de la hoja, servidor y página. El servidor nuevo funciona con la página anterior; la página nueva necesita el servidor nuevo.
+- El aviso de privacidad aclara qué ve quien prepara y quien entrega, y que la dirección puede abrirse en Google Maps; el propietario debe leerlo.
+
 ## Cupo por horario y taller para anotar pedidos (1 de enero de 2027)
 
 - `Entregas` admite cuántos **ramos** caben en cada horario. La página marca «sin lugar» el horario lleno, lo vuelve a comprobar antes de cobrar y, si se llenó mientras el cliente pagaba, no cobra y lo explica. Sin números en la hoja, todo sigue como hoy.

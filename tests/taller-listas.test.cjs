@@ -130,3 +130,12 @@ test('crear un acceso muestra el enlace una vez, se copia o comparte, y quitar p
 test('lo que mandó el servidor se escribe como texto y una foto que no abre se quita',async()=>{
   const p=await page({orders:[maker({items:[{quantity:1,name:'<img src=x onerror=alert(1)>',image:'https://otro.example/foto.jpg'}]})]});assert.match(p.text('armar-list'),/<img src=x/);const photo=()=>p.ids['armar-list'].find(node=>node.tagName==='IMG');await photo().fire('error');assert.equal(photo(),undefined,'la política de la página solo deja cargar fotos propias y de Cloudinary');
 });
+test('tocar un horario baja hasta él sin llenar el historial, y Atrás desde un pedido siempre regresa al día',async()=>{
+  const row={order:'AL-270201-AAAA',page:false,origin:'WhatsApp',stage:'armar',status:'apartado',label:'Apartado',items:[{quantity:1,name:'Ramo'}],bouquets:1,stems:'',date:TODAY,dateText:TODAY,time:'13-17',name:'Nora',phone:'',email:'',recipient:'',pickup:true,zone:'',address:'',dedication:'',notes:'',totalCents:100,shippingCents:0,paidCents:100,balanceCents:0,payments:[],receipt:'',missing:[]};
+  const p=await page({role:'propietario',answers:{dia:()=>ok({date:TODAY,label:label(TODAY),today:TODAY,slots:[{time:'13-17',label:'13:00–17:00',used:1,limit:null,toMake:1,toDeliver:1,orders:[row]}],usage:{orders:1,max:null,total:1,limit:null},pendingCents:0,cancelled:[],loose:[],products:[],zones:[],trouble:[]})}});
+  let stopped=0;await p.ids['day-slots'].find(node=>node.tagName==='A').fire('click',{preventDefault(){stopped++;}});assert.equal(stopped,1);assert.equal(p.history.length,1);
+  p.history.pushState(null,'');await p.ids['day-orders'].find(node=>node.attributes.class==='order').fire('click');assert.equal(p.view(),'pedido');p.history.back();await p.settle();assert.equal(p.view(),'dia');
+});
+test('tocar la pestaña en la que ya se está la actualiza',async()=>{
+  const p=await page({orders:[maker()]}),before=p.sent('armar').length;await p.tap('tabs','Armar');assert.equal(p.sent('armar').length,before+1);assert.equal(p.view(),'armar');
+});

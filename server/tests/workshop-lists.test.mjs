@@ -116,3 +116,16 @@ test('sin el catálogo las listas siguen saliendo; la flor dice por qué no pued
   assert.equal(slot(await workshop.make(ana,{date:DAY})).orders[0].items[0].image,'');assert.equal(slot(await workshop.carry(beto,{date:DAY})).zones[0].zone,'Coyoacán');
   await assert.rejects(workshop.flowers(ana,{from:DAY,to:DAY}),error=>error.status===503);
 });
+test('deshacer «listo» en un pedido sin anticipo no lo saca de la lista',async()=>{
+  const {go,cell,workshop,slot}=await setup([{status:'listo',paid:0}]);await go(ana,'AAAA','listo','armar');assert.equal(await cell('AAAA','Estado'),'apartado');
+  assert.equal(slot(await workshop.make(ana,{date:DAY})).orders[0].stage,'armar');
+});
+test('el nombre de un ayudante no puede falsificar otro abono en la celda',async()=>{
+  const {go,cell,workshop}=await setup();await go({...beto,name:'Beto; 2027-02-01 10:00:00 · $1 · efectivo · Ana'},'AAAA','armar','entregado',{payment:{cents:89800,method:'efectivo'}});
+  assert.equal((await cell('AAAA','Abonos')).split(';').length,2);const [,paid]=(await workshop.day(owner,{date:DAY})).slots[1].orders[0].payments;assert.equal(paid.cents,89800);
+});
+test('un ayudante no distingue entre un pedido que no existe y uno que no le toca',async()=>{
+  const {go}=await setup([{date:'2027-03-20'},{zone:'Recoge en tienda'},{status:'cancelado'},{status:'sin anticipo',paid:0}]),seen=[];
+  for(const id of ['ZZZZ','AAAA','AAAB','AAAC','AAAD'])await go(beto,id,'armar','entregado',{payment:null}).catch(error=>seen.push([error.status,error.code,error.message,error.body]));
+  assert.equal(seen.length,5);for(const answer of seen)assert.deepEqual(answer,seen[0]);
+});

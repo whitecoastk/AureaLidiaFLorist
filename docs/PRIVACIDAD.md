@@ -6,7 +6,7 @@ El texto se mantiene en `scripts/privacy.cjs`; los datos del responsable y el co
 
 Con las cuentas de clientes encendidas (`accounts.enabled`), el aviso agrega la sección «Cuentas de clientes». Ese texto se preparó el 25 de diciembre de 2026 y **el propietario todavía no lo ha revisado**; debe hacerlo antes de encenderlas.
 
-Con el taller (`docs/TIENDA.md`), los pedidos acordados por WhatsApp o en mostrador también se guardan en la hoja `Pedidos`. El párrafo que lo dice, en «WhatsApp y proveedores», se preparó el 1 de enero de 2027 y **el propietario todavía no lo ha revisado**. Nombre, teléfono y dirección se ven en `taller.html`, que solo abre con un código al correo del negocio.
+Con el taller (`docs/TIENDA.md`), los pedidos acordados por WhatsApp o en mostrador también se guardan en la hoja `Pedidos`. El párrafo que lo dice, en «WhatsApp y proveedores», se preparó el 1 de enero de 2027 y **el propietario todavía no lo ha revisado**. Nombre, teléfono y dirección se ven en `taller.html`, que solo abre con un código al correo del negocio. Quien reparte ve esos datos con un enlace personal que vence; quien arma no los ve. La frase que lo explica en el aviso, también en «WhatsApp y proveedores», **tampoco la ha revisado el propietario**.
 
 ## Atender solicitudes
 

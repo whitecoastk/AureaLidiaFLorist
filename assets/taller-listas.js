@@ -110,7 +110,7 @@
 
     let answerCharge=null;
     function charge(order){
-      $('cobro-text').textContent='¿Te pagaron los '+money(order.balanceCents)+' de '+(order.recipient||order.name||'este pedido')+'?';$('cobro-yes').textContent='Sí, cobré '+money(order.balanceCents);
+      $('cobro-text').textContent='¿Cobraste los '+money(order.balanceCents)+' de la entrega a '+(order.recipient||order.name||'este domicilio')+'?';$('cobro-yes').textContent='Sí, cobré '+money(order.balanceCents);
       choose('cobro-method',METHODS,'');fieldError('cobro-method');$('cobro').showModal();
       return new Promise(resolve=>{answerCharge=value=>{answerCharge=null;$('cobro').close();resolve({value,cents:order.balanceCents});};});
     }
@@ -129,7 +129,7 @@
         const {value,cents}=await charge(order);if(value===undefined||late&&value===null)return;
         payment=value===null?null:{cents,method:value};
       }
-      moving.add(order.order);turns[name]++;render(name);
+      moving.add(order.order);turns[name]++;$(name).setAttribute('aria-busy','false');render(name);
       const answer=await ask('avance',{order:order.order,from,to,...(payment===undefined?{}:{payment})});
       moving.delete(order.order);
       if(!answer||!data[name])return;
