@@ -55,10 +55,11 @@
     }
     function summary(data){
       $('checkout-lines').replaceChildren(...(data.lines||[]).map(line=>el('li',{},[el('span',{text:line.quantity+' × '+line.name}),el('span',{text:money(line.lineCents)})])));
+      const labels=core.amountLabels(data);
+      $('checkout-subtotal-label').textContent=labels.products;$('checkout-iva-label').textContent=labels.tax;$('checkout-iva-row').hidden=!labels.tax;
       $('checkout-subtotal').textContent=money(data.subtotalCents);$('checkout-iva').textContent=money(data.ivaCents);
       $('checkout-shipping').textContent=data.shippingCents===0?'Sin costo':money(data.shippingCents);
       $('checkout-total').textContent=money(data.totalCents)+' MXN';
-      $('checkout-iva-label').textContent='IVA ('+Math.round((config.pricing?.ivaRate??0.16)*100)+' %)';
       $('checkout-zone').textContent='Zona de entrega: '+data.zone+'. Para cambiarla, vuelve al carrito.';
     }
 

@@ -37,6 +37,12 @@ test('applyTax devuelve una copia con precios finales y respeta cotizaciones',()
  assert.equal(source[0].price,599);assert.equal(source[0].variations[0].price,100);
  assert.equal(tax.applyTax(source,0)[0].price,599);
 });
+test('los importes se rotulan según traigan o no IVA desglosado',()=>{
+ assert.deepEqual(core.amountLabels({subtotalCents:69500,ivaCents:0}),{products:'Arreglos (IVA incluido)',tax:''});
+ assert.deepEqual(core.amountLabels({subtotalCents:119800,ivaCents:19168}),{products:'Subtotal sin IVA',tax:'IVA (16 %)'});
+ // Un pedido que alguien editó en la hoja no debe mostrar un porcentaje imposible.
+ assert.deepEqual(core.amountLabels({subtotalCents:0,ivaCents:500}),{products:'Subtotal sin IVA',tax:'IVA'});
+});
 test('canBuy exige publicado, disponible, precio fijo y sin variaciones',()=>{
  const tax=require('../assets/core.js');
  const ok={status:'published',availability:'available',priceType:'fixed',price:599,variations:[]};

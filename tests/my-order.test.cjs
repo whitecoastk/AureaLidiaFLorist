@@ -25,6 +25,13 @@ test('abre el pedido del enlace: la llave viaja en el cuerpo y desaparece de la 
   assert.equal(p.ids['my-order-shipping'].textContent,'Sin costo');assert.equal(p.ids['my-order-total'].textContent,'$1,389.68 MXN');assert.equal(p.ids['my-order-recipient'].textContent,'María');
   assert.ok(p.ids['my-order-whatsapp'].href.includes(id));
 });
+test('un pedido nuevo dice «IVA incluido» y uno anterior conserva su desglose',async()=>{
+  const nuevo=page({responses:{'/api/pedidos/ver':{status:200,body:view({subtotalCents:139000,ivaCents:0,totalCents:139000})}}});await nuevo.ready();
+  assert.equal(nuevo.ids['my-order-iva-row'].hidden,true);assert.equal(nuevo.ids['my-order-subtotal-label'].textContent,'Arreglos (IVA incluido)');assert.equal(nuevo.ids['my-order-subtotal'].textContent,'$1,390');
+  const anterior=page();await anterior.ready();
+  assert.equal(anterior.ids['my-order-iva-row'].hidden,false);assert.equal(anterior.ids['my-order-subtotal-label'].textContent,'Subtotal sin IVA');
+  assert.equal(anterior.ids['my-order-iva-label'].textContent,'IVA (16 %)');assert.equal(anterior.ids['my-order-iva'].textContent,'$191.68');
+});
 test('la llave se recuerda solo en la pestaña: recargar funciona y nada queda en el dispositivo',async()=>{
   const p=page();await p.ready();
   assert.deepEqual(JSON.parse(p.session[SAVED]),{order:id,key});assert.deepEqual(p.local,{});

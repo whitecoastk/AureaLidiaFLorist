@@ -43,7 +43,8 @@
       $('number').textContent=data.order;$('status').textContent=data.label;$('text').textContent=data.text;
       $('delivery').textContent=data.delivery;$('time').textContent=data.time;$('recipient').textContent=data.recipient;
       $('items').replaceChildren(...data.items.map(item=>el('li',{text:(item.quantity?item.quantity+' × ':'')+item.name})));
-      $('iva-label').textContent='IVA ('+Math.round((config.pricing?.ivaRate??0.16)*100)+' %)';
+      const labels=core.amountLabels(data);
+      $('subtotal-label').textContent=labels.products;$('iva-label').textContent=labels.tax;$('iva-row').hidden=!labels.tax;
       $('subtotal').textContent=money(data.subtotalCents);$('iva').textContent=money(data.ivaCents);
       $('shipping').textContent=data.shippingCents===0?'Sin costo':money(data.shippingCents);$('total').textContent=money(data.totalCents)+' MXN';
       $('whatsapp').href=whatsapp('Hola, tengo una duda sobre mi pedido '+data.order+'.');

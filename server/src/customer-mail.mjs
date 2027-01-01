@@ -23,10 +23,11 @@ export function codeMail(code){
     html:layout('<h1 style="margin:0 0 12px;font:400 28px/1.2 Georgia,\'Times New Roman\',serif">Tu código para entrar</h1><p style="margin:0">'+intro+'</p><p style="margin:20px 0;font-size:34px;font-weight:650;letter-spacing:6px;color:#97264b">'+escapeHtml(code)+'</p><p style="margin:0;color:#6b4a57;font-size:14px">'+warning+'</p>')};
 }
 
-export function customerMail(order,{core,ivaRate,link}){
+export function customerMail(order,{core,link}){
   const money=cents=>core.money(cents/100)+' MXN',name=line(order.name).split(' ')[0];
   const items=itemsOf(order.products).map(item=>(item.quantity?item.quantity+' × ':'')+item.name);
-  const amounts=[['Subtotal sin IVA',money(order.subtotalCents)],['IVA ('+Math.round(ivaRate*100)+' %)',money(order.ivaCents)],['Envío',order.shippingCents?money(order.shippingCents):'sin costo'],['Total pagado',money(order.totalCents)]];
+  const labels=core.amountLabels(order);
+  const amounts=[[labels.products,money(order.subtotalCents)],...(labels.tax?[[labels.tax,money(order.ivaCents)]]:[]),['Envío',order.shippingCents?money(order.shippingCents):'sin costo'],['Total pagado',money(order.totalCents)]];
   const delivery=[['Fecha',longDate(order.deliveryDate)],['Horario preferido',line(order.time)],['Recibe',line(order.recipient)]];
   const whatsapp=core.whatsappUrl(WHATSAPP,'Hola, tengo una duda sobre mi pedido '+order.id+'.');
   const intro='Recibimos tu pago. Te contactaremos para coordinar la entrega.',keep='El enlace es personal: quien lo tenga puede ver este pedido.';

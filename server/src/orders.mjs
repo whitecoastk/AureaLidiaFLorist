@@ -106,7 +106,7 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
   }
   async function confirm(order){
     try{
-      const {subject,text,html}=customerMail(order,{core,ivaRate,link:orderLink(order.id)});
+      const {subject,text,html}=customerMail(order,{core,link:orderLink(order.id)});
       return await mail(order,subject,text,{html,to:order.email});
     }catch(error){log(error);return false;}
   }

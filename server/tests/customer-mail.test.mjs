@@ -10,7 +10,7 @@ const core=require('../../assets/core.js'),config=require('../../site.config.jso
 const link='https://aurealidiaflorist.com/mi-pedido.html#AL-261116-ABCD.'+'a'.repeat(64);
 const row=(extra={})=>({id:'AL-261116-ABCD',status:'pagado',products:'2 × Ramo Mediano',subtotalCents:119800,ivaCents:19168,shippingCents:20000,totalCents:158968,
   name:'Ana López',email:'ana@example.com',recipient:'María Pérez',address:'Av. Universidad 1200',deliveryDate:'2026-11-20',time:'13:00–17:00',dedication:'Feliz día',notes:'',phone:'+525512345678',...extra});
-const render=(extra,options={})=>customerMail(row(extra),{core,ivaRate:0.16,link,...options});
+const render=(extra,options={})=>customerMail(row(extra),{core,link,...options});
 
 test('el correo al cliente lleva pedido, arreglos, importes, entrega, quien recibe, WhatsApp y enlace, en texto y en HTML',()=>{
   const {subject,text,html}=render();
@@ -21,6 +21,11 @@ test('el correo al cliente lleva pedido, arreglos, importes, entrega, quien reci
   assert.match(text,/IVA \(16 %\)/);assert.match(html,/<html lang="es-MX">/);
   // La dirección, el teléfono y la dedicatoria no viajan: el correo pudo escribirse con un error.
   for(const part of ['Universidad','5512345678','Feliz día']){assert.ok(!text.includes(part),part);assert.ok(!html.includes(part),part);}
+});
+test('con el IVA ya incluido, el correo no lo desglosa',()=>{
+  const {text,html}=render({products:'1 × Ramo Mediano',subtotalCents:69500,ivaCents:0,shippingCents:0,totalCents:69500});
+  assert.match(text,/Arreglos \(IVA incluido\): \$695 MXN/);assert.match(text,/Total pagado: \$695 MXN/);assert.match(html,/Arreglos \(IVA incluido\)/);
+  for(const body of [text,html])assert.doesNotMatch(body,/Subtotal|IVA \(\d/);
 });
 test('el envío gratuito se dice con palabras y sin dirección del sitio no se inventa un enlace',()=>{
   assert.match(render({shippingCents:0}).text,/Envío: sin costo/);

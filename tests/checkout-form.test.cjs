@@ -3,9 +3,9 @@ const {open}=require('./fixtures/mini-dom.cjs'),core=require('../assets/core.js'
 const quote={payable:true,lines:[{name:'Ramo Mediano',quantity:1,lineCents:104284}],subtotalCents:89900,ivaCents:14384,shippingCents:0,totalCents:104284,zone:'Cuauhtémoc'};
 const good={name:'Ana López',phone:'5512345678',email:'ana@example.com',recipient:'María Pérez',street:'Av. Universidad 1200',neighborhood:'Del Valle',postalCode:'06000',date:core.localDate(new Date(Date.now()+3*86400000)),time:'13-17'};
 // Página de pedido en el paso 1, con carrito y zona elegidos. order: lo que responde POST /api/pedidos.
-async function page(order,values={}){
+async function page(order,values={},priced=quote){
   const p=open({html:'pedido.html',scripts:['assets/checkout.js'],url:'https://aurealidiaflorist.com/pedido.html',session:{'aurea-cart-zone':'Cuauhtémoc'},dataset:{catalogSource:'api'},
-    responses:{'/api/carrito':{status:200,body:quote},'/api/pedidos':order},catalog:{FloristCart:{items:()=>[{id:'1',quantity:1}],update(){}},FloristProducts:async()=>[],FloristCheckout:async()=>true}});
+    responses:{'/api/carrito':{status:200,body:priced},'/api/pedidos':order},catalog:{FloristCart:{items:()=>[{id:'1',quantity:1}],update(){}},FloristProducts:async()=>[],FloristCheckout:async()=>true}});
   await p.ready();assert.equal(p.ids['checkout-form'].hidden,false,'el formulario está a la vista');
   for(const [id,value] of Object.entries({...good,...values}))p.ids[id].value=value;p.ids.accepted.checked=true;
   const type=(id,value)=>{p.ids[id].value=value;return p.ids['checkout-form'].fire('input');};
@@ -18,6 +18,12 @@ test('si los pedidos no están disponibles se dice así, sin culpar a la conexi�
     assert.equal(p.sent().length,1);assert.match(p.notice(),/Por ahora no podemos recibir/,String(status));assert.doesNotMatch(p.notice(),/conexión/);assert.ok(p.ids['checkout-notice'].button('Escribir por WhatsApp ↗'));
   }
   const offline=await page(null);await offline.submit();assert.match(offline.notice(),/Revisa tu conexión/);
+});
+test('el resumen del pago dice «IVA incluido», o muestra el desglose si el servidor todavía lo envía',async()=>{
+  const p=await page(null,{},{...quote,lines:[{name:'Ramo Mediano',quantity:1,lineCents:69500}],subtotalCents:69500,ivaCents:0,totalCents:69500});
+  assert.equal(p.ids['checkout-iva-row'].hidden,true);assert.equal(p.ids['checkout-subtotal-label'].textContent,'Arreglos (IVA incluido)');assert.equal(p.ids['checkout-total'].textContent,'$695 MXN');
+  const before=await page(null);
+  assert.equal(before.ids['checkout-iva-row'].hidden,false);assert.equal(before.ids['checkout-iva-label'].textContent,'IVA (16 %)');assert.equal(before.ids['checkout-iva'].textContent,'$143.84');
 });
 test('el correo vacío y el mal escrito se explican distinto',async()=>{
   const p=await page(null,{email:'  '});await p.submit();assert.equal(p.error('email'),'Escribe tu correo electrónico.');

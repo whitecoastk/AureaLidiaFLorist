@@ -73,6 +73,9 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
   const taxedPrice=(item,rate)=>item.priceType==='quote'||!Number.isFinite(item.price)?item.price:taxedCents(toCents(item.price),rate)/100;
   // El precio de la hoja no incluye IVA; lo que ve y paga el cliente sí.
   const applyTax=(products,rate)=>products.map(p=>({...p,price:taxedPrice(p,rate),variations:(p.variations||[]).map(v=>({...v,price:taxedPrice(v,rate)}))}));
+  // Rótulos del subtotal y del IVA. Con IVA en cero el precio ya lo incluye; si el importe lo trae, se muestra su desglose:
+  // así los pedidos anteriores al cambio se ven como se cobraron.
+  const amountLabels=({subtotalCents,ivaCents})=>!ivaCents?{products:'Arreglos (IVA incluido)',tax:''}:{products:'Subtotal sin IVA',tax:'IVA'+(subtotalCents>0?' ('+Math.round(ivaCents/subtotalCents*100)+' %)':'')};
   // Dirección del servidor de la tienda: vacía (sitio solo estático) o un origen exacto.
   function apiBaseUrl(value){
     if(value===undefined||value===null||value==='')return '';
@@ -163,7 +166,7 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
       return draft.productId===productId&&typeof draft.text==='string'&&draft.text.length<=500&&Number.isFinite(draft.at)&&draft.at<=now&&now-draft.at<=600000?draft.text:'';
     }catch{return '';}
   }
-  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, deliveryText, deliveryProblem, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, canBuy, apiBaseUrl};
+  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, deliveryText, deliveryProblem, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, amountLabels, canBuy, apiBaseUrl};
 });
 
 (function(root,factory){

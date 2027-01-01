@@ -55,6 +55,8 @@
     function renderTotals(result){
       const set=(id,text)=>{$(id).textContent=text;};
       if(!result){for(const id of ['cart-subtotal','cart-iva','cart-shipping','cart-total'])set(id,'—');els.whatsapp.href=whatsapp(plainMessage());$('cart-checkout').hidden=true;els.whatsapp.classList.remove('secondary');return;}
+      const labels=core.amountLabels(result);
+      set('cart-subtotal-label',labels.products);set('cart-iva-label',labels.tax);$('cart-iva-row').hidden=!labels.tax;
       set('cart-subtotal',money(result.subtotalCents));set('cart-iva',money(result.ivaCents));
       set('cart-shipping',result.zoneKnown?(result.shippingCents===0?'Sin costo':money(result.shippingCents)):els.zone.value===OTHER?'Por cotizar':'Elige tu zona');
       set('cart-total',money(result.totalCents)+' MXN');
@@ -122,7 +124,6 @@
     let zones=[];
     try{for(const product of await window.FloristProducts())catalog.set(product.id,product);zones=await window.FloristZones();canPay=await window.FloristCheckout();}catch{}
     online=Boolean(api)&&document.documentElement.dataset.catalogSource==='api';
-    $('cart-iva-label').textContent='IVA ('+Math.round((config.pricing?.ivaRate??0.16)*100)+' %)';
     if(!cart.items().length){showEmpty();return;}
     if(!online){offline();return;}
     for(const zone of zones)els.zone.append(el('option',{value:zone.name,text:zone.name+' — '+(zone.feeCents===0?'sin costo':money(zone.feeCents))}));
