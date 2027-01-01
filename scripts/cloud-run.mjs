@@ -15,7 +15,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { accountSteps, accountVars, tallerVars } from './cloud-run-accounts.mjs';
+import { SWITCHES, accountSteps, accountVars, tallerVars } from './cloud-run-accounts.mjs';
 
 const PROJECT = 'faurea-lidia', REGION = 'us-central1', SERVICE = 'aurea-lidia-tienda';
 const RUNTIME = `tienda-servidor@${PROJECT}.iam.gserviceaccount.com`;
@@ -28,7 +28,6 @@ const SECRETS = [
   ['SMTP_PASS', 'smtp-pass'],
 ];
 const MAIL_VARS = ['SMTP_USER', 'NOTIFY_EMAIL'];
-const ACCOUNT_VARS = ['ACCOUNTS_ENABLED', 'GOOGLE_SIGNIN_CLIENT_ID'];
 const root = path.resolve(import.meta.dirname, '..');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const isEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -58,7 +57,7 @@ function readEnv(envFile) {
     APP_SECRET: read('APP_SECRET'), CLIP_API_KEY: read('CLIP_API_KEY'), CLIP_API_SECRET: read('CLIP_API_SECRET'),
     // Google muestra la contraseña de aplicación en grupos de 4 letras: los espacios no forman parte de ella.
     SMTP_PASS: read('SMTP_PASS').replace(/\s+/g, ''), SMTP_USER: read('SMTP_USER'), NOTIFY_EMAIL: read('NOTIFY_EMAIL'),
-    ...Object.fromEntries(ACCOUNT_VARS.map(name => [name, read(name)])),
+    ...Object.fromEntries(SWITCHES.map(name => [name, read(name)])),
   };
   const mail = [values.SMTP_USER, values.SMTP_PASS, values.NOTIFY_EMAIL];
   if (mail.some(Boolean) && !mail.every(Boolean)) throw Error('Para los correos de aviso hacen falta las tres en el .env: SMTP_USER, SMTP_PASS y NOTIFY_EMAIL.');

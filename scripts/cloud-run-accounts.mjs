@@ -1,5 +1,7 @@
 // Decisiones de scripts/cloud-run.mjs sobre las cuentas de clientes y el taller. No llama a nada: así se puede probar sin tocar Google Cloud.
 const read=(source,name)=>String(source[name]??'').trim();
+// Lo que cloud-run.mjs copia del .env para estas funciones. Un nombre que falte aquí se publicaría apagado sin avisar.
+export const SWITCHES=['ACCOUNTS_ENABLED','GOOGLE_SIGNIN_CLIENT_ID','TALLER_ENABLED'];
 
 // Variables con las que se publica el servidor. Si algo falta se detiene aquí, porque un servidor a medias no arrancaría.
 function enabled(source,name,{mail,payments}){

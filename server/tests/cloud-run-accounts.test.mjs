@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {accountVars,tallerVars,accountSteps} from '../../scripts/cloud-run-accounts.mjs';
+import {SWITCHES,accountVars,tallerVars,accountSteps} from '../../scripts/cloud-run-accounts.mjs';
 
 const CLIENT='123456789012-abc123def456.apps.googleusercontent.com',ready={mail:true,payments:true};
 const MEMBER='tienda@faurea-lidia.iam.gserviceaccount.com',DEFAULT={name:'projects/faurea-lidia/databases/(default)',type:'FIRESTORE_NATIVE'};
@@ -41,4 +41,13 @@ test('no sigue con una base incompatible ni con una cuenta ajena al proyecto',()
 test('al publicar, el servidor no suma IVA al precio de la hoja',()=>{
   const source=fs.readFileSync(new URL('../../scripts/cloud-run.mjs',import.meta.url),'utf8');
   assert.match(source,/'IVA_RATE=0'/);assert.doesNotMatch(source,/IVA_RATE=0\.\d/);
+});
+
+// Pasó al publicar el taller: el .env decía «si», pero cloud-run.mjs no copiaba ese nombre y el servidor salió apagado.
+test('cloud-run.mjs copia del .env cada ajuste que estas funciones consultan',()=>{
+  const asked=new Set(),source=new Proxy({ACCOUNTS_ENABLED:'si',TALLER_ENABLED:'si'},{get:(target,name)=>{asked.add(name);return target[name];}});
+  accountVars(source,ready);tallerVars(source,ready);
+  assert.deepEqual([...asked].sort(),[...SWITCHES].sort());
+  const script=fs.readFileSync(new URL('../../scripts/cloud-run.mjs',import.meta.url),'utf8');
+  assert.match(script,/SWITCHES\.map\(name => \[name, read\(name\)\]\)/);
 });

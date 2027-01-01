@@ -1,10 +1,10 @@
 # Cambios y verificación — versión comercial local
 
-## Cupo por horario y taller para anotar pedidos (1 de enero de 2027, sin publicar)
+## Cupo por horario y taller para anotar pedidos (1 de enero de 2027)
 
 - `Entregas` admite cuántos **ramos** caben en cada horario. La página marca «sin lugar» el horario lleno, lo vuelve a comprobar antes de cobrar y, si se llenó mientras el cliente pagaba, no cobra y lo explica. Sin números en la hoja, todo sigue como hoy.
 - Página nueva `taller.html`, solo para el propietario y con código por correo: ver el día, anotar pedidos de WhatsApp y mostrador con anticipo, registrar abonos, corregir, cambiar estado y cancelar. Los pedidos anotados y los de la página comparten el mismo cupo y el mismo candado: dos a la vez no toman el último lugar.
-- Apagado por defecto (`TALLER_ENABLED`). Orden para publicar: columnas de la hoja, servidor y página.
+- Apagado por defecto (`TALLER_ENABLED`). Publicado el 1 de enero de 2027 con permiso del propietario, en este orden: columnas de la hoja, servidor con el taller encendido y página. Los cupos siguen vacíos hasta que el propietario los escriba.
 - Revisión de seguridad propia, sin auditoría externa. Se corrigió un error interno con un estado mal formado, y `setup-sheet.mjs`, que no arrancaba. Prueba nueva con valores hostiles en cada campo de cada ruta. Riesgos que quedan: la sesión del taller se guarda en el navegador, en el mismo dominio que carga los programas de Clip en `pedido.html`; y quien tenga acceso al correo del negocio puede entrar.
 - El aviso de privacidad agrega un párrafo sobre los pedidos acordados por WhatsApp o en persona; el propietario debe leerlo.
 
