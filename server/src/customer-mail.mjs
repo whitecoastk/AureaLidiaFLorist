@@ -15,10 +15,10 @@ export function layout(body){
 }
 export const button=(href,text)=>'<p style="margin:24px 0"><a href="'+escapeHtml(href)+'" style="display:inline-block;background:#97264b;color:#fff8f1;text-decoration:none;padding:14px 26px;border-radius:999px">'+escapeHtml(text)+'</a></p>';
 
-// Código para entrar a la cuenta. Sin enlaces: así nadie se acostumbra a entrar desde un correo.
-export function codeMail(code){
-  const intro='Escribe este código en la página para entrar a tu cuenta. Vence en 10 minutos.',warning='No compartas este código: nadie de la florería te lo va a pedir. Si tú no lo solicitaste, ignora este correo.';
-  return {subject:'Tu código para entrar: '+code,
+// Código para entrar a la cuenta o al taller. Sin enlaces: así nadie se acostumbra a entrar desde un correo.
+export function codeMail(code,{taller=false}={}){
+  const intro='Escribe este código en la página para entrar '+(taller?'al taller':'a tu cuenta')+'. Vence en 10 minutos.',warning='No compartas este código: nadie de la florería te lo va a pedir. Si tú no lo solicitaste, ignora este correo.';
+  return {subject:'Tu código para entrar'+(taller?' al taller':'')+': '+code,
     text:['Tu código es: '+code,'',intro,'',warning,'','Áurea Lidia · Florería'].join('\n'),
     html:layout('<h1 style="margin:0 0 12px;font:400 28px/1.2 Georgia,\'Times New Roman\',serif">Tu código para entrar</h1><p style="margin:0">'+intro+'</p><p style="margin:20px 0;font-size:34px;font-weight:650;letter-spacing:6px;color:#97264b">'+escapeHtml(code)+'</p><p style="margin:0;color:#6b4a57;font-size:14px">'+warning+'</p>')};
 }

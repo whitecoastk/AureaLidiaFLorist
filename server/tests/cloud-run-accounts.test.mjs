@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {accountVars,accountSteps} from '../../scripts/cloud-run-accounts.mjs';
+import {accountVars,tallerVars,accountSteps} from '../../scripts/cloud-run-accounts.mjs';
 
 const CLIENT='123456789012-abc123def456.apps.googleusercontent.com',ready={mail:true,payments:true};
 const MEMBER='tienda@faurea-lidia.iam.gserviceaccount.com',DEFAULT={name:'projects/faurea-lidia/databases/(default)',type:'FIRESTORE_NATIVE'};
@@ -20,6 +20,12 @@ test('una configuración a medias se detiene antes de publicar, no después',()=
   assert.throws(()=>accountVars({ACCOUNTS_ENABLED:'si'},{mail:false,payments:true}),/correo/);
   assert.throws(()=>accountVars({ACCOUNTS_ENABLED:'si'},{mail:true,payments:false}),/pago/);
   for(const id of ['demo','x;rm','GOCSPX-secreto',CLIENT+' & calc'])assert.throws(()=>accountVars({ACCOUNTS_ENABLED:'si',GOOGLE_SIGNIN_CLIENT_ID:id},ready),error=>/ID de cliente web/.test(error.message)&&!error.message.includes(id));
+});
+test('el taller se publica solo si se pide, y a medias se detiene antes',()=>{
+  for(const source of [{},{TALLER_ENABLED:'no'},{ACCOUNTS_ENABLED:'si'}])assert.deepEqual(tallerVars(source,ready),[]);
+  assert.deepEqual(tallerVars({TALLER_ENABLED:' Sí '},ready),['TALLER_ENABLED=si']);
+  assert.throws(()=>tallerVars({TALLER_ENABLED:'on'},ready),/TALLER_ENABLED admite/);assert.throws(()=>tallerVars({TALLER_ENABLED:'si'},{mail:false,payments:true}),/correo/);
+  assert.match(fs.readFileSync(new URL('../../scripts/cloud-run.mjs',import.meta.url),'utf8'),/env\.push\(\.\.\.accounts, \.\.\.taller\)/);
 });
 test('la base se crea una sola vez, protegida contra borrado, y solo se da el permiso de datos',()=>{
   const first=steps([]);assert.equal(first.length,2);

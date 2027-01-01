@@ -38,3 +38,14 @@ test('valores configurados y validación',()=>{
   assert.throws(()=>loadEnv({CATALOG_SOURCE:'fixture',ALLOWED_ORIGINS:'https://x.example/ruta'}),/ALLOWED_ORIGINS/);
   assert.throws(()=>loadEnv({CATALOG_SOURCE:'fixture',PORT:'99999'}),/PORT/);
 });
+
+test('el taller está apagado salvo que se pida, y a medias el servidor no arranca',()=>{
+  const key=JSON.stringify({type:'service_account',client_email:'x@y.iam.gserviceaccount.com',private_key:'k',project_id:'proyecto-1'});
+  const real={SHEET_ID:'1AYMtAh_G8P3jXRv8aSu3-QT6foWwG8HfGVHRjaa15PU',APP_SECRET:'secreto-de-prueba-con-mas-de-32-caracteres',CLIP_API_KEY:'llave',SMTP_USER:'a@example.com',SMTP_PASS:'x',NOTIFY_EMAIL:'Duena@Example.com',GOOGLE_SERVICE_ACCOUNT_JSON:key};
+  for(const value of [undefined,'','no'])assert.equal(loadEnv({...real,TALLER_ENABLED:value}).taller,null);
+  assert.deepEqual(loadEnv({...real,TALLER_ENABLED:'si'}).taller,{projectId:'proyecto-1',owner:'duena@example.com'});assert.equal(loadEnv({...real,TALLER_ENABLED:'si'}).accounts,null);
+  assert.throws(()=>loadEnv({...real,TALLER_ENABLED:'sip'}),/TALLER_ENABLED/);
+  for(const name of ['CLIP_API_KEY','SMTP_PASS'])assert.throws(()=>loadEnv({...real,[name]:'',TALLER_ENABLED:'si'}),/TALLER_ENABLED/,name);
+  assert.throws(()=>loadEnv({...real,NOTIFY_EMAIL:'a@example.com, b@example.com',TALLER_ENABLED:'si'}),error=>/una sola/.test(error.message)&&!/example/.test(error.message));
+  assert.ok(loadEnv({CATALOG_SOURCE:'fixture',TALLER_ENABLED:'si'}).taller.owner);
+});

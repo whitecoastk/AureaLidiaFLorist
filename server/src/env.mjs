@@ -1,5 +1,6 @@
 // Lectura y validación de variables de entorno. Los mensajes de error nombran variables, nunca valores.
 import fs from 'node:fs';
+import {EMAIL} from './order-input.mjs';
 
 const text=(source,name,fallback)=>{const value=String(source[name]??'').trim();return value||fallback;};
 
@@ -72,21 +73,34 @@ export function loadEnv(source=process.env,{readFile=path=>fs.readFileSync(path,
   if(!Number.isInteger(quotesDailyLimit)||quotesDailyLimit<1||quotesDailyLimit>500)throw Error('QUOTES_DAILY_LIMIT debe ser un entero entre 1 y 500.');
 
   // Cuentas de clientes: apagadas salvo que se pidan. Si falta algo, el servidor no arranca y Cloud Run conserva la versión anterior.
-  const wanted=text(source,'ACCOUNTS_ENABLED','no').toLowerCase();
-  if(!['si','sí','no'].includes(wanted))throw Error('ACCOUNTS_ENABLED admite «si» o «no».');
-  let accounts=null;
-  if(wanted!=='no'){
+  const enabled=name=>{
+    const wanted=text(source,name,'no').toLowerCase();
+    if(!['si','sí','no'].includes(wanted))throw Error(name+' admite «si» o «no».');
+    return wanted!=='no';
+  };
+  // Las cuentas y el taller guardan sus sesiones en la misma base y usan el mismo correo.
+  const projectFor=name=>{
+    if(!fixture&&!(appSecret&&clip))throw Error('Con '+name+' también hace falta el pago en línea: APP_SECRET y CLIP_API_KEY.');
+    if(!fixture&&!mail)throw Error('Con '+name+' también hace falta el correo: SMTP_USER, SMTP_PASS y NOTIFY_EMAIL.');
+    const projectId=fixture?'demo':String(credentials.project_id||'');
+    if(!/^[a-z][a-z0-9-]{3,}$/.test(projectId))throw Error('La llave de Google no indica su proyecto (project_id), necesario para '+name+'.');
+    return projectId;
+  };
+  let accounts=null,taller=null;
+  if(enabled('ACCOUNTS_ENABLED')){
     const googleClientId=text(source,'GOOGLE_SIGNIN_CLIENT_ID','');
     if(googleClientId&&!(fixture&&googleClientId==='demo')&&!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(googleClientId))throw Error('GOOGLE_SIGNIN_CLIENT_ID no es un ID de cliente web de Google.');
-    if(!fixture&&!(appSecret&&clip))throw Error('Con ACCOUNTS_ENABLED también hace falta el pago en línea: APP_SECRET y CLIP_API_KEY.');
-    if(!fixture&&!mail)throw Error('Con ACCOUNTS_ENABLED también hace falta el correo: SMTP_USER, SMTP_PASS y NOTIFY_EMAIL.');
-    const projectId=fixture?'demo':String(credentials.project_id||'');
-    if(!/^[a-z][a-z0-9-]{3,}$/.test(projectId))throw Error('La llave de Google no indica su proyecto (project_id), necesario para ACCOUNTS_ENABLED.');
-    accounts={projectId,googleClientId};
+    accounts={projectId:projectFor('ACCOUNTS_ENABLED'),googleClientId};
+  }
+  // Taller: pedidos anotados por el propietario. Solo entra el correo de NOTIFY_EMAIL.
+  if(enabled('TALLER_ENABLED')){
+    const projectId=projectFor('TALLER_ENABLED'),owner=(mailTo||(fixture?'propietario@example.com':'')).toLowerCase();
+    if(!EMAIL.test(owner))throw Error('Con TALLER_ENABLED, NOTIFY_EMAIL debe ser una sola dirección de correo.');
+    taller={projectId,owner};
   }
 
   return {
-    accounts,
+    accounts,taller,
     // Dirección del sitio para los enlaces de los correos: el primer origen permitido.
     siteUrl:allowedOrigins[0]||'',
     port,ivaRate,allowedOrigins,sheetId,credentials,fixture,

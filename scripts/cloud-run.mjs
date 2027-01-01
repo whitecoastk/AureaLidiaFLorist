@@ -15,7 +15,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { accountSteps, accountVars } from './cloud-run-accounts.mjs';
+import { accountSteps, accountVars, tallerVars } from './cloud-run-accounts.mjs';
 
 const PROJECT = 'faurea-lidia', REGION = 'us-central1', SERVICE = 'aurea-lidia-tienda';
 const RUNTIME = `tienda-servidor@${PROJECT}.iam.gserviceaccount.com`;
@@ -133,10 +133,12 @@ async function publicar(envFile) {
     ...(previous.url ? [`PUBLIC_API_URL=${previous.url}`] : []),
     ...MAIL_VARS.filter(name => mail[name]).map(name => `${name}=${mail[name]}`)];
   const secrets = present.filter(([name]) => name !== 'SMTP_PASS' || mail.SMTP_USER);
-  // Las cuentas de clientes salen del .env (apagadas si no se mencionan); sin .env se conserva lo que ya tenía el servidor.
+  // Las cuentas de clientes y el taller salen del .env (apagados si no se mencionan); sin .env se conserva lo que ya tenía el servidor.
   const has = name => secrets.some(([secret]) => secret === name);
-  const accounts = accountVars(envFile ? fromFile : previous.env, { mail: Boolean(mail.SMTP_USER && mail.NOTIFY_EMAIL && has('SMTP_PASS')), payments: has('APP_SECRET') && has('CLIP_API_KEY') });
-  env.push(...accounts);
+  const ready = { mail: Boolean(mail.SMTP_USER && mail.NOTIFY_EMAIL && has('SMTP_PASS')), payments: has('APP_SECRET') && has('CLIP_API_KEY') };
+  const accounts = accountVars(envFile ? fromFile : previous.env, ready), taller = tallerVars(envFile ? fromFile : previous.env, ready);
+  env.push(...accounts, ...taller);
+  console.log('Taller: ' + (taller.length ? 'ENCENDIDO' : 'apagado'));
   console.log('Cuentas de clientes: ' + (accounts.length ? 'ENCENDIDAS' + (accounts.length > 1 ? ', con botón de Google' : ', solo con código por correo') : 'apagadas'));
   console.log('Correos de aviso: ' + (mail.SMTP_USER && secrets.some(([name]) => name === 'SMTP_PASS') ? 'de ' + mail.SMTP_USER + ' a ' + mail.NOTIFY_EMAIL : 'sin configurar'));
   console.log('Construyendo y publicando el servidor (tarda unos minutos)…\n');

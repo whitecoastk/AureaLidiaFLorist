@@ -1,13 +1,18 @@
-// Decisiones de scripts/cloud-run.mjs sobre las cuentas de clientes. No llama a nada: así se puede probar sin tocar Google Cloud.
+// Decisiones de scripts/cloud-run.mjs sobre las cuentas de clientes y el taller. No llama a nada: así se puede probar sin tocar Google Cloud.
 const read=(source,name)=>String(source[name]??'').trim();
 
 // Variables con las que se publica el servidor. Si algo falta se detiene aquí, porque un servidor a medias no arrancaría.
-export function accountVars(source,{mail,payments}){
-  const wanted=read(source,'ACCOUNTS_ENABLED').toLowerCase()||'no';
-  if(!['si','sí','no'].includes(wanted))throw Error('ACCOUNTS_ENABLED admite «si» o «no».');
-  if(wanted==='no')return [];
-  if(!mail)throw Error('Con ACCOUNTS_ENABLED=si hace falta el correo de la tienda: SMTP_USER, SMTP_PASS y NOTIFY_EMAIL.');
-  if(!payments)throw Error('Con ACCOUNTS_ENABLED=si hace falta el pago en línea: APP_SECRET y CLIP_API_KEY.');
+function enabled(source,name,{mail,payments}){
+  const wanted=read(source,name).toLowerCase()||'no';
+  if(!['si','sí','no'].includes(wanted))throw Error(name+' admite «si» o «no».');
+  if(wanted==='no')return false;
+  if(!mail)throw Error('Con '+name+'=si hace falta el correo de la tienda: SMTP_USER, SMTP_PASS y NOTIFY_EMAIL.');
+  if(!payments)throw Error('Con '+name+'=si hace falta el pago en línea: APP_SECRET y CLIP_API_KEY.');
+  return true;
+}
+export const tallerVars=(source,ready)=>enabled(source,'TALLER_ENABLED',ready)?['TALLER_ENABLED=si']:[];
+export function accountVars(source,ready){
+  if(!enabled(source,'ACCOUNTS_ENABLED',ready))return [];
   const client=read(source,'GOOGLE_SIGNIN_CLIENT_ID');
   if(client&&!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(client))throw Error('GOOGLE_SIGNIN_CLIENT_ID no es un ID de cliente web de Google (termina en .apps.googleusercontent.com).');
   return ['ACCOUNTS_ENABLED=si',...(client?['GOOGLE_SIGNIN_CLIENT_ID='+client]:[])];
