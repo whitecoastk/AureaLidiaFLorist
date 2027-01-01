@@ -1,11 +1,14 @@
 // Taller: el día de trabajo y los pedidos anotados por el propietario, pensado para el teléfono.
+// Quien ayuda entra con un enlace y solo ve su parte; esas pantallas están en taller-listas.js.
 // Todo sale del servidor de la tienda y aquí no se calcula dinero. Cada texto se escribe como texto, nunca como HTML.
 // La sesión se guarda en este aparato; lo que está a medio escribir, solo en esta pestaña.
 (function(){
   'use strict';
   if(window.top!==window.self)return; // Dentro de otra página no se abre: alguien podría encimar botones falsos.
-  const core=window.FloristCore,config=window.FLORIST_CONFIG,SESSION='aurea-taller-sesion',STATE='aurea-taller-v1',OTHER='__otra';
-  const VIEWS=['entrar','dia','pedido','anotar'],SLOTS=Object.keys(core.timeLabels),METHODS=['efectivo','transferencia','tarjeta'],ORIGINS=['WhatsApp','Mostrador'],PICKUPS=['domicilio','recoge'];
+  const core=window.FloristCore,config=window.FLORIST_CONFIG,SESSION='aurea-taller-sesion',ROLE='aurea-taller-funcion',STATE='aurea-taller-v1',OTHER='__otra';
+  const PARTS={propietario:[['dia','Día'],['armar','Armar'],['repartir','Repartir'],['flor','Flor'],['accesos','Accesos']],armar:[['armar','Armar'],['flor','Flor']],repartir:[['repartir','Repartir']]};
+  const VIEWS=['entrar','fuera','pedido','anotar','dia','armar','repartir','flor','accesos'],DATED=['dia','armar','repartir'],LINK=/^#(armar|repartir)=(a\.[A-Za-z0-9_-]{43})$/;
+  const SLOTS=Object.keys(core.timeLabels),METHODS=['efectivo','transferencia','tarjeta'],ORIGINS=['WhatsApp','Mostrador'],PICKUPS=['domicilio','recoge'];
   const TEXTS=['date','name','phone','recipient','address','dedication','notes','stems','total','zone','other-zone','shipping','deposit'];
   const CHOICES={time:SLOTS,pickup:PICKUPS,method:METHODS,origin:ORIGINS};
   const STEPS=[['armar','Por armar'],['listo','Listo'],['en_camino','En camino'],['entregado','Entregado']];
@@ -25,12 +28,13 @@
     const pesos=cents=>String(cents/100);
     let api='';try{api=core.apiBaseUrl(config.api?.baseUrl);}catch{}
 
-    let session=device.read(SESSION),state=readState(),day=null,current=null,draft=null,busy=false,dayTurn=0,roomTurn=0,totalTurn=0,suggested=null;
-    function readState(){let saved=null;try{saved=JSON.parse(tab.read(STATE));}catch{}return {date:'',open:null,nuevo:null,corregir:null,pagos:{},acceso:null,...saved};}
+    let session=device.read(SESSION),role=device.read(ROLE),part='dia',updated='',state=readState(),day=null,current=null,draft=null,busy=false,dayTurn=0,roomTurn=0,totalTurn=0,suggested=null;
+    function readState(){let saved=null;try{saved=JSON.parse(tab.read(STATE));}catch{}return {date:'',open:null,nuevo:null,corregir:null,pagos:{},acceso:null,parte:'',flor:null,...saved};}
     const persist=()=>tab.write(STATE,JSON.stringify(state));
+    const owner=()=>!['armar','repartir'].includes(role),parts=()=>PARTS[owner()?'propietario':role].map(([name])=>name);
 
     // ---- Avisos y preguntas ----
-    function done(text){$('problem').replaceChildren();$('done').replaceChildren(el('p',{class:'message',text}));}
+    function done(text,action=null){$('problem').replaceChildren();$('done').replaceChildren(el('p',{class:'message'+(action?' long':'')},[el('span',{text}),...(action?[act(el('button',{type:'button',class:'message-action',text:action.text}),()=>{quiet();return action.task();})]:[])]));}
     function problem(text){$('done').replaceChildren();$('problem').replaceChildren(el('p',{class:'message bad'},[el('span',{text}),act(el('button',{type:'button','aria-label':'Cerrar aviso',text:'×'}),quiet)]));}
     function quiet(){$('done').replaceChildren();$('problem').replaceChildren();}
     let answerConfirm=null;
@@ -53,10 +57,10 @@
     async function ask(path,body={}){
       const used=session,answer=await call(path,{session:used,...body});
       if(used!==session)return null;
-      if(answer.status===401){signOut();problem('Tu sesión terminó. Entra de nuevo; lo que estabas escribiendo sigue aquí.');return null;}
+      if(answer.status===401){const mine=owner();signOut({forget:!mine,why:'ended'});if(mine)problem('Tu sesión terminó. Entra de nuevo; lo que estabas escribiendo sigue aquí.');return null;}
       return answer;
     }
-    const explain=({status,data})=>status===0?'No hay señal. Lo que escribiste sigue aquí: vuelve a intentar.':status===404&&data.code!=='missing'?'El taller no está encendido en el servidor.':status===429?'Fueron muchos intentos seguidos. Espera unos minutos.':status>=500?'El servidor o la hoja no responde. Intenta de nuevo en un momento.':data.error||'No se pudo. Intenta de nuevo.';
+    const explain=({status,data})=>status===0?'No hay señal. '+($('anotar').hidden?'Vuelve a intentar.':'Lo que escribiste sigue aquí: vuelve a intentar.'):status===404&&data.code!=='missing'?'El taller no está encendido en el servidor.':status===429?'Fueron muchos intentos seguidos. Espera unos minutos.':status>=500?'El servidor o la hoja no responde. Intenta de nuevo en un momento.':data.error||'No se pudo. Intenta de nuevo.';
     function noRoom({reason,used,limit}){
       const why={cerrado:'Ese día está marcado sin entregas.',pedidos:'Ese día ya tiene '+used+' de '+limit+' pedidos.',lleno:'Ese día ya tiene '+used+' de '+limit+' ramos y este pedido no cabe.',
         horario_lleno:limit===0?'Ese horario está cerrado.':'Ese horario ya tiene '+used+' de '+limit+' ramos y este pedido no cabe.'}[reason]||'No pude leer el cupo en la hoja, así que no sé si hay lugar.';
@@ -77,27 +81,58 @@
     // Cada pantalla es una visita del historial, para que el botón Atrás del teléfono haga lo que se espera.
     function show(view,{push=null}={}){
       if(push)history.pushState(push,'');
+      const inside=view===part&&Boolean(session),dated=DATED.includes(view);
       for(const name of VIEWS)$(name).hidden=name!==view;
-      $('loading').hidden=true;$('back').hidden=!['pedido','anotar'].includes(view);$('refresh').hidden=view!=='dia';
-      window.scrollTo?.(0,0);$(view+'-title').focus({preventScroll:true});
+      $('loading').hidden=true;$('back').hidden=!['pedido','anotar'].includes(view);$('refresh').hidden=$('exit').hidden=!inside;
+      $('tabs').hidden=!inside||parts().length<2;$('when').hidden=!dated;$('fresh').hidden=!inside||!$('fresh').textContent;$('leave-all').hidden=!owner();
+      window.scrollTo?.(0,0);$((dated?'dia':view)+'-title').focus({preventScroll:true});
     }
     function restore(visit){
-      if(!session){show('entrar');return;}
-      if(!day){show('dia');return;}
-      if(visit?.view==='anotar'&&openDraft(visit.mode))return;
-      if(['pedido','anotar'].includes(visit?.view)&&current){renderOrder();show('pedido');return;}
-      renderDay();show('dia');
+      if(!session){show(owner()?'entrar':'fuera');return null;}
+      if(day&&visit?.view==='anotar'&&openDraft(visit.mode))return null;
+      if(day&&current&&['pedido','anotar'].includes(visit?.view)){renderOrder();show('pedido');return null;}
+      if(visit?.view!==part&&parts().includes(visit?.view))return openPart(visit.view);
+      if(part==='dia'&&day)renderDay();
+      show(part);return null;
     }
-    window.addEventListener('popstate',event=>{dropUntouched();restore(event.state);});
+    // Un enlace a un horario de la misma página también avisa aquí, sin pantalla propia: se deja que el navegador baje hasta él.
+    window.addEventListener('popstate',event=>{if(!event.state)return null;dropUntouched();return restore(event.state);});
+    // Partes del taller: cambiar de una a otra no llena el historial. Cada quien ve solo las suyas.
+    function renderTabs(){$('tabs').replaceChildren(...PARTS[owner()?'propietario':role].map(([name,text])=>act(el('button',{type:'button','aria-current':name===part?'page':null,text}),()=>name===part?null:openPart(name))));}
+    function openPart(name){
+      quiet();part=state.parte=name;persist();updated='';$('fresh').textContent='';if(name!=='accesos')lists.close();
+      history.replaceState({view:name},'');renderTabs();
+      if(name!=='dia'){const loading=lists.open(name);show(name);return loading;}
+      if(day&&day.date===(state.date||day.today))renderDay();else{blankDay();const date=state.date||core.localDate();showDay({date,label:core.dayName(date),today:core.localDate()});}
+      show('dia');return loadDay();
+    }
+    // A qué hora se supo lo que está en pantalla. Sin señal se conserva y se dice que puede haber cambiado.
+    const clock=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',hour:'numeric',minute:'2-digit'});
+    function fresh(ok){
+      if(ok)updated=clock.format(new Date());
+      $('fresh').setAttribute('class',ok?'quiet':'note warn');$('fresh').textContent=ok?'Actualizado a las '+updated:updated?'Sin conexión con el taller. Esto es de las '+updated+' y puede haber cambiado.':'Sin conexión con el taller.';
+      $('fresh').hidden=$(part).hidden;
+    }
+    let shownToday='';
+    function showDay({date,label,today,first=null,last=null}){
+      shownToday=today;
+      $('dia-title').textContent=capital(label.replace(/ de \d{4}$/,''));$('day-date').value=date;$('day-date').min=first||'';$('day-date').max=last||'';$('day-today').hidden=date===today;
+      $('day-before').disabled=Boolean(first&&date<=first);$('day-after').disabled=Boolean(last&&date>=last);
+    }
+    const blankDay=()=>{for(const id of ['dia-title','day-trouble','day-slots','day-sums','day-orders'])$(id).replaceChildren();};
     act($('back'),()=>{quiet();history.back();});
 
-    function signOut({forget=false}={}){
-      session=null;device.write(SESSION,null);day=null;current=null;draft=null;dayTurn++;roomTurn++;totalTurn++;
-      if(forget){state={...readState(),date:'',open:null,nuevo:null,corregir:null,pagos:{},acceso:null};tab.write(STATE,null);}
-      for(const id of ['dia-title','day-trouble','day-slots','day-sums','day-orders','pedido-title','pedido-number','pedido-missing','pedido-items','pedido-steps','pedido-money','pedido-payments','pedido-details','pedido-contact','pay-all','items','total-hint','confirm-text'])$(id).replaceChildren();
+    // why: por qué se quedó fuera quien entra con enlace. El propietario vuelve a pedir su código.
+    function signOut({forget=false,why='left'}={}){
+      session=null;device.write(SESSION,null);updated='';lists.clear();blankDay();day=null;current=null;draft=null;dayTurn++;roomTurn++;totalTurn++;
+      if(forget){state={...readState(),date:'',open:null,nuevo:null,corregir:null,pagos:{},acceso:null,parte:'',flor:null};tab.write(STATE,null);}
+      for(const id of ['fresh','tabs','pedido-title','pedido-number','pedido-missing','pedido-items','pedido-steps','pedido-money','pedido-payments','pedido-details','pedido-contact','pay-all','items','total-hint','confirm-text'])$(id).replaceChildren();
       for(const id of [...TEXTS,'pay-amount','code'])$(id).value='';
-      askCode();show('entrar');
+      askCode();if(owner())show('entrar');else outside(why);
     }
+    const OUTSIDE={ended:['Tu acceso terminó','Pide un enlace nuevo en la florería.'],left:['Abre tu enlace','En este aparato no hay un acceso abierto. Usa el enlace que te mandaron; si ya no funciona, pide otro en la florería.'],broken:['El enlace está incompleto','Pide que te lo manden otra vez y ábrelo completo.']};
+    function outside(why){[$('fuera-title').textContent,$('fuera-text').textContent]=OUTSIDE[why];show('fuera');}
+    act($('fuera-owner'),()=>{role=null;device.write(ROLE,null);askCode();show('entrar');});
 
     // ---- Entrar ----
     function askCode(){const waiting=Boolean(state.acceso&&Date.now()-state.acceso.at<600000);$('email-form').hidden=waiting;$('code-form').hidden=!waiting;}
@@ -114,13 +149,13 @@
       const code=$('code').value.replace(/\D/g,'');
       if(code.length!==6){fieldError('code','Son 6 números.');return;}
       const answer=await call('entrar',{request:state.acceso?.request||'',code});
-      if(answer.status===200&&answer.data.session){session=answer.data.session;device.write(SESSION,session);state.acceso=null;persist();$('code').value='';await begin();}
+      if(answer.status===200&&answer.data.session){session=answer.data.session;role=null;device.write(SESSION,session);device.write(ROLE,null);state.acceso=null;persist();$('code').value='';await begin();}
       else if(answer.status===400)fieldError('code',answer.data.error);
       else problem(explain(answer));
     }));
     act($('code-again'),()=>{state.acceso=null;persist();fieldError('code');$('code').value='';askCode();$('email').focus();});
     async function leave(everywhere){
-      if(!await confirmBox(everywhere?'¿Salir en todos los aparatos donde entraste?':'¿Salir en este aparato? Se borra lo que tengas a medio escribir.','Salir'))return;
+      if(!await confirmBox(everywhere?'¿Salir en todos los aparatos donde entraste?':owner()?'¿Salir en este aparato? Se borra lo que tengas a medio escribir.':'¿Salir en este aparato? Para volver a entrar necesitas tu enlace.','Salir'))return;
       const answer=await call('salir',{session,...(everywhere?{everywhere:true}:{})});
       if(everywhere&&answer.status!==200){problem('No se pudo cerrar en los otros aparatos. '+explain(answer));return;}
       signOut({forget:true});
@@ -129,21 +164,30 @@
 
     // ---- El día ----
     async function loadDay({silent=false}={}){
-      const turn=++dayTurn;$('dia').setAttribute('aria-busy','true');
+      const turn=++dayTurn;if(!silent)$('dia').setAttribute('aria-busy','true');
       const answer=await ask('dia',state.date?{date:state.date}:{});
       if(turn!==dayTurn)return false;
       $('dia').setAttribute('aria-busy','false');
-      if(answer?.status!==200){if(answer&&!silent)problem(explain(answer));return false;}
-      day=answer.data;state.date=day.date===day.today?'':day.date;persist();renderDay();
+      if(answer?.status!==200){if(answer){if(part==='dia')fresh(false);if(!silent){problem(explain(answer));if(day&&part==='dia')keepDay(day);}}return false;}
+      const same=silent&&JSON.stringify(day)===JSON.stringify(answer.data);
+      day=answer.data;state.date=day.date===day.today?'':day.date;persist();if(part==='dia')fresh(true);
+      if(same)return true;
+      renderDay();
       if(current&&!$('pedido').hidden&&!busy){const fresh=everyOrder().find(order=>order.order===current.order);if(fresh){current=fresh;renderOrder();}}
       return true;
     }
     const everyOrder=()=>[...day.slots.flatMap(slot=>slot.orders),...day.loose,...day.cancelled];
-    function go(date){if(!core.isDay(date))return null;quiet();state.date=date;$('day-date').value=date;return loadDay();}
-    act($('day-before'),()=>go(core.addDays($('day-date').value,-1)));act($('day-after'),()=>go(core.addDays($('day-date').value,1)));act($('day-today'),()=>go(day?day.today:core.localDate()));
+    const reload=options=>part==='dia'?loadDay(options):lists.load(part,options);
+    // Si no se pudo abrir otra fecha, la elegida vuelve a ser la que está en pantalla.
+    function keepDay({date,today}){state.date=date===today?'':date;$('day-date').value=date;persist();}
+    function go(date){if(!core.isDay(date))return null;quiet();state.date=date;$('day-date').value=date;return reload();}
+    act($('day-before'),()=>go(core.addDays($('day-date').value,-1)));act($('day-after'),()=>go(core.addDays($('day-date').value,1)));act($('day-today'),()=>go(shownToday||core.localDate()));
     $('day-date').addEventListener('change',()=>go($('day-date').value));
-    act($('refresh'),()=>{quiet();return loadDay();});
-    document.addEventListener('visibilitychange',()=>{if(session&&document.visibilityState!=='hidden')loadDay();});
+    act($('refresh'),()=>{quiet();return reload();});
+    // Con varias personas trabajando a la vez, la pantalla se pone al día sola mientras nadie está respondiendo una pregunta ni escribiendo.
+    const calm=()=>session&&document.visibilityState!=='hidden'&&!busy&&!lists.working()&&$('anotar').hidden&&!['confirm','cobro','foto'].some(id=>$(id).open);
+    document.addEventListener('visibilitychange',()=>calm()?reload({silent:true}):null);
+    setInterval(()=>calm()?reload({silent:true}):null,45000).unref?.();
 
     const itemsText=order=>order.items.map(({quantity,name})=>quantity+' × '+name).join(', ')||'Sin ramos anotados';
     const owes=order=>order.stage==='cancelado'?(order.paidCents?'Abonó '+money(order.paidCents):''):order.stage==='sin_anticipo'?'Total '+money(order.totalCents):order.stage==='verificando'?'':order.balanceCents>0?'Debe '+money(order.balanceCents):'Pagado';
@@ -168,7 +212,7 @@
     }
     function renderDay(){
       const sum=key=>day.slots.reduce((total,slot)=>total+slot[key],0),shown=day.slots.filter(slot=>slot.time!=='flexible'||slot.used||slot.orders.length);
-      $('dia-title').textContent=capital(day.label.replace(/ de \d{4}$/,''));$('day-date').value=day.date;$('day-today').hidden=day.date===day.today;
+      if(part==='dia')showDay(day);
       $('day-trouble').replaceChildren(...day.trouble.map(text=>el('p',{class:'note warn',text})));
       $('day-slots').replaceChildren(...shown.map(slotCard));
       $('day-sums').replaceChildren(...[['Por armar',count(sum('toMake'),'ramo','ramos')],['Por entregar',count(sum('toDeliver'),'pedido','pedidos')],['Saldos pendientes',money(day.pendingCents)]].map(([label,value])=>el('div',{},[el('dt',{text:label}),el('dd',{text:value})])));
@@ -388,10 +432,13 @@
     }
 
     // ---- Arranque ----
+    const lists=window.TallerListas({$,el,act,money,list,count,capital,ask,send,explain,confirmBox,done,problem,quiet,fieldError,chosen,choose,fresh,showDay,keepDay,owner,persist,here:()=>part,getState:()=>state});
     async function begin(){
-      const visit=history.state;
-      if(!visit)history.replaceState({view:'dia'},'');
-      show('dia');$('dia').hidden=true;$('loading').hidden=false;
+      const visit=history.state,deep=owner()&&['pedido','anotar'].includes(visit?.view);
+      part=deep?'dia':[visit?.view,state.parte].find(name=>parts().includes(name))||parts()[0];
+      if(part!=='dia'){await openPart(part);return;}
+      if(!deep)history.replaceState({view:'dia'},'');
+      renderTabs();show('dia');$('dia').hidden=$('when').hidden=true;$('loading').hidden=false;
       const loaded=await loadDay();
       if(!session)return;
       if(loaded&&state.open&&['pedido','anotar'].includes(visit?.view)){
@@ -401,6 +448,28 @@
       restore(visit);
     }
     if(!api){$('loading').textContent='Falta configurar el servidor de la tienda.';return;}
-    if(session)await begin();else{askCode();show('entrar');}
+    // Enlace de ayudante: la llave viene después de «#», así que nunca viaja al pedir la página. Se guarda en el aparato y se quita de la barra.
+    async function takeLink(){
+      if(!/^#(armar|repartir)=/.test(location.hash))return 'none';
+      const [,given,key]=location.hash.match(LINK)||[];
+      history.replaceState(history.state,'',location.pathname+location.search);
+      if(!key)return 'broken';
+      if(session&&session!==key){
+        if(!await confirmBox(owner()?'En este aparato está abierta la sesión del negocio. Si abres este enlace de ayudante se cierra, y para volver tendrás que pedir un código. ¿Abrirlo aquí?':'En este aparato ya hay otro acceso abierto. ¿Cambiarlo por el de este enlace?','Abrir el enlace'))return 'none';
+        call('salir',{session});signOut({forget:true});
+      }
+      session=key;role=given;device.write(SESSION,key);device.write(ROLE,given);state.parte='';persist();
+      return 'taken';
+    }
+    window.addEventListener('hashchange',async()=>{
+      const link=await takeLink();
+      if(link==='taken'){history.replaceState(null,'');await begin();}
+      else if(link==='broken'){if(session)problem('Ese enlace está incompleto. Pide que te lo manden otra vez.');else outside('broken');}
+    });
+    const link=await takeLink();
+    if(session){await begin();if(link==='broken')problem('Ese enlace está incompleto. Pide que te lo manden otra vez.');}
+    else if(link==='broken')outside('broken');
+    else if(owner()){askCode();show('entrar');}
+    else outside('left');
   });
 })();

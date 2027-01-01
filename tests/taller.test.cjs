@@ -14,7 +14,7 @@ async function page({answers={},local={[SESSION]:'s'.repeat(43)},session={},orde
   // Como el servidor: lo que devuelve un cambio es lo que después trae el día.
   const keep=answer=>{const saved=answer?.body?.order;if(saved&&orders.some(entry=>entry.order===saved.order))orders=orders.map(entry=>entry.order===saved.order?saved:entry);return answer;};
   for(const [name,answer] of Object.entries(answers))responses[API+name]=async body=>keep(typeof answer==='function'?await answer(body):answer);
-  const p=open({html:'taller.html',scripts:['assets/taller.js'],url:'https://aurealidiaflorist.com/taller.html',responses,local,session,visit});
+  const p=open({html:'taller.html',scripts:['assets/taller-listas.js','assets/taller.js'],url:'https://aurealidiaflorist.com/taller.html',responses,local,session,visit});
   await p.ready();
   const settle=async()=>{for(let turn=0;turn<6;turn++)await new Promise(resolve=>setImmediate(resolve));};
   const click=async target=>{const node=typeof target==='string'?p.ids[target]:target;assert.ok(node,'existe lo que se toca');await node.fire('click');await settle();};
@@ -34,14 +34,14 @@ async function fillNew(p){
 
 test('taller.html no se anuncia, no lleva analítica ni código ajeno y solo habla con el servidor de la tienda',()=>{
   const html=read('taller.html'),manifest=JSON.parse(read('deploy-manifest.json')),api=core.apiBaseUrl(require('../site.config.json').api.baseUrl);
-  for(const file of ['taller.html','assets/taller.js','assets/taller.css'])assert.ok(manifest.includes(file),file);
+  for(const file of ['taller.html','assets/taller.js','assets/taller-listas.js','assets/taller.css'])assert.ok(manifest.includes(file),file);
   assert.ok(!read('sitemap.xml').includes('taller'));assert.ok(!read('robots.txt').includes('taller'),'mencionarla ahí la anunciaría');
   for(const file of manifest.filter(name=>name.endsWith('.html')&&name!=='taller.html'))assert.ok(!/taller\.html/.test(read(file)),file);
   assert.match(html,/<meta name="robots" content="noindex, nofollow">/);assert.match(html,/<meta name="referrer" content="no-referrer">/);
   const policy=html.match(/Content-Security-Policy" content="([^"]+)"/)[1];assert.ok(html.indexOf('Content-Security-Policy')<html.indexOf('<link'),'la política va antes de cargar algo');
-  for(const rule of ["default-src 'none'","script-src 'self'","style-src 'self'","form-action 'none'","base-uri 'none'",'connect-src '+api])assert.ok(policy.split('; ').includes(rule),rule);
-  assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(match=>match[1]),['/assets/config.js','/assets/core.js','/assets/taller.js']);assert.doesNotMatch(html,/<script>|\son[a-z]+=|style="/);
-  assert.doesNotMatch(read('assets/taller.js'),/innerHTML|insertAdjacentHTML|document\.write|eval\(/);
+  for(const rule of ["default-src 'none'","script-src 'self'","style-src 'self'","img-src 'self' https://res.cloudinary.com","form-action 'none'","base-uri 'none'",'connect-src '+api])assert.ok(policy.split('; ').includes(rule),rule);
+  assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(match=>match[1]),['/assets/config.js','/assets/core.js','/assets/taller-listas.js','/assets/taller.js']);assert.doesNotMatch(html,/<script>|\son[a-z]+=|style="/);
+  for(const file of ['assets/taller.js','assets/taller-listas.js'])assert.doesNotMatch(read(file),/innerHTML|insertAdjacentHTML|document\.write|eval\(/);
 });
 test('cada campo tiene etiqueta y su aviso de error, y nada se repite',()=>{
   const html=read('taller.html'),ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);assert.equal(new Set(ids).size,ids.length);
