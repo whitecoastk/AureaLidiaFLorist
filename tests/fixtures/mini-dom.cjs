@@ -28,6 +28,7 @@ class Element{
   get selectedOptions(){return this.options.filter(option=>option.value===this.value);}
   showModal(){this.open=true;}
   close(){this.open=false;}
+  get id(){return this.attributes.id||'';} get name(){return this.attributes.name||'';}
   get href(){return this.attributes.href||'';} set href(value){this.attributes.href=value;}
   all(){return this.children.flatMap(child=>child instanceof Element?[child,...child.all()]:[]);}
   find(test){return this.all().find(test);}
@@ -35,7 +36,7 @@ class Element{
 }
 
 // html: archivo generado o texto. responses: ruta → respuesta o función(cuerpo). url: dirección con la que se abre la página.
-function open({html,scripts,url,responses={},session={},local={},config,catalog={},dataset={}}){
+function open({html,scripts,url,responses={},session={},local={},config,catalog={},dataset={},visit=null}){
   const source=/</.test(html)?html:fs.readFileSync(path.join(root,html),'utf8'),ids={};
   for(const [,tag,raw] of source.matchAll(/<([a-z0-9]+)\b([^>]*\bid="[^"]+"[^>]*)>/g)){
     const attributes=Object.fromEntries([...raw.matchAll(/([a-z-]+)(?:="([^"]*)")?/g)].map(([,key,value])=>[key,value??'']));
@@ -54,12 +55,18 @@ function open({html,scripts,url,responses={},session={},local={},config,catalog=
     return {ok:answer.status<400,status:answer.status,json:async()=>answer.body??{}};
   };
   const window={FloristCore:require('../../assets/core.js'),FLORIST_CONFIG:config||{whatsapp:'525618689260',api:{baseUrl:'https://api.test'},pricing:{ivaRate:0.16}},addEventListener:(type,listener)=>{(listeners['window:'+type]||=[]).push(listener);},matchMedia:()=>({matches:true}),...catalog};
-  const context={window,document,location:place,history:{replaceState(_,__,next){location.href=new URL(next,location.href).href;}},sessionStorage:memory(session),localStorage:memory(local),fetch,URL,URLSearchParams,AbortController,AbortSignal,JSON,Intl,Date,setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto,matchMedia:()=>({matches:true}),console,CSS:{escape:String}};
+  // Historial: atrás y adelante avisan con popstate, como el navegador.
+  const visits=[{state:visit,href:location.href}];let at=0;
+  const move=step=>{if(!visits[at+step])return;at+=step;location.href=visits[at].href;for(const listener of listeners['window:popstate']||[])listener({state:visits[at].state});};
+  const history={get state(){return visits[at].state;},get length(){return visits.length;},
+    replaceState(state,_,next){if(next!==undefined)location.href=new URL(next,location.href).href;visits[at]={state,href:location.href};},
+    pushState(state,_,next){if(next!==undefined)location.href=new URL(next,location.href).href;visits.splice(++at,visits.length,{state,href:location.href});},back(){move(-1);},forward(){move(1);}};
+  const context={window,document,location:place,history,sessionStorage:memory(session),localStorage:memory(local),fetch,URL,URLSearchParams,AbortController,AbortSignal,JSON,Intl,Date,setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto,matchMedia:()=>({matches:true}),console,CSS:{escape:String}};
   vm.createContext(context);
   for(const script of scripts)vm.runInContext(fs.readFileSync(path.join(root,script),'utf8'),context,{filename:script});
   const atLoad=location.href;
-  return {ids,calls,session,local,visited,location,atLoad,window,document,focused:()=>Element.focused,
+  return {ids,calls,session,local,visited,location,atLoad,window,document,history,focused:()=>Element.focused,
     ready:async()=>{for(const listener of listeners.DOMContentLoaded||[])await listener();await new Promise(resolve=>setImmediate(resolve));},
-    emit:async(type,event={})=>{for(const listener of listeners['window:'+type]||[])await listener(event);await new Promise(resolve=>setImmediate(resolve));}};
+    emit:async(type,event={})=>{for(const listener of listeners[type.startsWith('document:')?type.slice(9):'window:'+type]||[])await listener(event);await new Promise(resolve=>setImmediate(resolve));}};
 }
 module.exports={open,Element};
