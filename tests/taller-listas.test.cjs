@@ -139,3 +139,13 @@ test('tocar un horario baja hasta él sin llenar el historial, y Atrás desde un
 test('tocar la pestaña en la que ya se está la actualiza',async()=>{
   const p=await page({orders:[maker()]}),before=p.sent('armar').length;await p.tap('tabs','Armar');assert.equal(p.sent('armar').length,before+1);assert.equal(p.view(),'armar');
 });
+
+test('la flor de hoy sigue siendo la de hoy aunque el teléfono se quede abierto de un día para otro',async()=>{
+  const shelf={today:TODAY},flor=({from,to})=>ok({...flowers(from,to),today:shelf.today}),armar=body=>ok({...makeView(body.date||shelf.today,[]),today:shelf.today}),saved=p=>JSON.parse(p.session['aurea-taller-v1']);
+  const p=await page({answers:{flor,armar}});
+  await p.tap('tabs','Flor');p.ids['flor-from'].value=p.ids['flor-to'].value=TODAY;await p.ids['flor-to'].fire('change');await p.settle();assert.equal(p.sent('flor').at(-1).to,TODAY);
+  assert.ok(!saved(p).flor,'el día de hoy no se guarda como fecha fija');
+  p.ids['flor-to'].value=DAY;await p.ids['flor-to'].fire('change');await p.settle();assert.deepEqual(saved(p).flor,{from:TODAY,to:DAY},'un rango elegido sí');
+  const old=await page({answers:{flor,armar},tab:{'aurea-taller-v1':JSON.stringify({flor:{from:'2026-02-13',to:'2026-02-14'}})}});await old.tap('tabs','Flor');
+  assert.ok(old.sent('flor')[0].from>='2027-01-01','un rango que ya pasó no se vuelve a abrir');
+});

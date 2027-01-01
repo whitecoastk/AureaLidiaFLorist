@@ -27,13 +27,15 @@
       const same=JSON.stringify(data[name])===JSON.stringify(answer.data);
       data[name]=answer.data;
       if(dated(name)){getState().date=answer.data.date===answer.data.today?'':answer.data.date;persist();}
-      if(name==='flor'){getState().flor={from:answer.data.from,to:answer.data.to};persist();}
+      // Solo se recuerda un rango elegido: «hoy» guardado como fecha sería ayer en un teléfono que se quedó abierto.
+      if(name==='flor'){const {from,to,today}=answer.data;getState().flor=from===today&&to===today?null:{from,to};persist();}
       if(here()===name)fresh(true);
       if(!same||!silent)render(name);
       return true;
     }
     // Al entrar a una parte se ve lo último que se supo, si es del mismo día, y se pide lo de ahora.
     function open(name){
+      if(name==='flor'&&getState().flor?.to<core.localDate())getState().flor=null;
       const kept=data[name],day=getState().date;
       if(kept&&(!dated(name)||kept.date===(day||kept.today)))render(name);
       else{blank(name);if(dated(name))showDay({date:day||core.localDate(),label:core.dayName(day||core.localDate()),today:core.localDate()});}
