@@ -3,9 +3,9 @@
 ## Precios con IVA incluido (31 de diciembre de 2026)
 
 - El precio de la hoja pasa a ser el final. El carrito, el pago, el correo y el estado del pedido dicen «Arreglos (IVA incluido)» en lugar de sumar el IVA aparte. Los pedidos anteriores conservan su desglose.
-- Los precios suben en la hoja para cobrar casi lo mismo que antes, redondeados a $5. Ya están en la copia del sitio (`data/products.json`) y en `admin/catalogo.xlsx`; la hoja la cambia el propietario al publicar.
+- El propietario decidió dejar los precios de la hoja como estaban: esos mismos números son ahora el total con IVA. La copia del sitio (`data/products.json`) y `admin/catalogo.xlsx` dicen lo mismo que la hoja.
 - La página nueva también funciona con el servidor anterior: si todavía suma IVA, lo muestra.
-- **Sin publicar.** El orden está en `docs/TIENDA.md`, «Precios con IVA incluido».
+- Página y servidor publicados el 31 de diciembre de 2026.
 
 ## Avisos claros en el pedido e inicio de sesión opcional (26 de diciembre de 2026)
 

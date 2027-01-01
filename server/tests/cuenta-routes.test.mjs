@@ -17,7 +17,7 @@ async function setup(extra={}){
 }
 const on={ACCOUNTS_ENABLED:'si',GOOGLE_SIGNIN_CLIENT_ID:'demo'};
 const inDays=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
-const order=(extra={})=>({items:[{id:'1',quantity:2}],zone:'Coyoacán',expectedTotalCents:159000,name:'Ana López',phone:'55 1234 5678',email:'ana@example.com',recipient:'María Pérez',street:'Av. Universidad 1200',neighborhood:'Del Valle',postalCode:'03100',date:inDays(3),time:'13-17',dedication:'',notes:'',accepted:true,...extra});
+const order=(extra={})=>({items:[{id:'1',quantity:2}],zone:'Coyoacán',expectedTotalCents:139800,name:'Ana López',phone:'55 1234 5678',email:'ana@example.com',recipient:'María Pérez',street:'Av. Universidad 1200',neighborhood:'Del Valle',postalCode:'03100',date:inDays(3),time:'13-17',dedication:'',notes:'',accepted:true,...extra});
 
 test('apagado (valor por defecto): las rutas de cuenta no existen y lo demás es idéntico',async()=>{
   const off=await setup(),same=await setup({ACCOUNTS_ENABLED:'no',GOOGLE_SIGNIN_CLIENT_ID:''}),enabled=await setup(on);

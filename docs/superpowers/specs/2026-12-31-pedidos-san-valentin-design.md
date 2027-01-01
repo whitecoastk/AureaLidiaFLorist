@@ -137,6 +137,7 @@ Los otros 15 no dicen cantidades y los tiene que dar el propietario.
 - El precio de la hoja pasa a ser el final. La página y el servidor dejan de sumar 16 %.
 - Carrito, pago, correo y estado del pedido muestran «Arreglos (IVA incluido)», envío y total. Los pedidos anteriores conservan su desglose.
 - La columna `IVA` de `Pedidos` se queda y los pedidos nuevos la dejan vacía.
+- **Cambio del 31 de diciembre de 2026:** el propietario decidió no subirlos. Los precios de la hoja quedan como estaban y son el total con IVA; la tabla que sigue ya no se aplica.
 - **Los precios de la hoja suben para que el cliente pague casi lo mismo que hoy**, redondeados a múltiplos de $5 **(C)**:
 
 | Arreglo | Hoja hoy | Cobra hoy | Precio nuevo |

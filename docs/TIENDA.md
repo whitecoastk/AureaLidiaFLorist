@@ -72,8 +72,6 @@ La pestaña se crea una sola vez con `node scripts/setup-sheet.mjs --apply "<rut
 
 El precio que muestra `Catalogo` es el que paga el cliente por el arreglo. **Casi todos se calculan con una fórmula: cámbialos en `PreciosBase`.** Si escribes encima en `Catalogo`, se borra la fórmula y ese arreglo deja de subir en las fechas de `FechasEspeciales`. La página, el pago y el correo dicen «Arreglos (IVA incluido)». Los pedidos hechos cuando el IVA se sumaba aparte conservan su desglose, también en el enlace del cliente.
 
-**Al estrenarlo** (una sola vez), a una hora sin ventas: publica la página, después el servidor y, en cuanto termine, escribe los precios nuevos en `PreciosBase` (y en `Catalogo` solo los que ahí sean un número sin fórmula). Entre los dos últimos pasos la tienda cobra de menos. Si la publicación del servidor falla, no cambies los precios.
-
 ## Correo al cliente y enlace del pedido
 
 Cuando un pedido queda `pagado`, el cliente recibe **un solo correo** con su número de pedido, arreglos, total con envío, fecha, horario, quién recibe, tu WhatsApp y un botón «Ver mi pedido». También llega si el pago se confirma más tarde. Usa la misma cuenta de Gmail que tus avisos (`SMTP_USER`), así que **el cliente verá esa dirección como remitente** y sus respuestas llegarán ahí. Si no hay correo configurado, no se envía nada y el pago funciona igual.
