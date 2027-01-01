@@ -1,56 +1,31 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {open}=require('./fixtures/mini-dom.cjs'),core=require('../assets/core.js'),cart=require('../assets/cart.js');
-const inDays=count=>core.localDate(new Date(Date.now()+count*86400000));
-const season={name:'San Valentín',from:inDays(20),to:inDays(25),priced:true},spring={name:'Primavera',from:inDays(30),to:inDays(30),priced:false};
-const days={today:inDays(0),last:inDays(90),todayTimes:['flexible'],closed:{[inDays(30)]:'temporada',[inDays(12)]:'lleno'}};
-// Responde como el servidor: precio según el día, y sin importes si la temporada no tiene precio.
-function quote({items,zone,date}){
-  const found=[season,spring].find(({from,to})=>date>=from&&date<=to)||null,unit=found?(found.priced?113800:null):59900,shippingCents=zone?10000:null;
-  return {status:200,body:{lines:items.map(({id,quantity})=>({id,name:'Ramo Mediano',image:null,quantity,unitCents:unit,lineCents:unit&&unit*quantity})),removed:[],subtotalCents:unit,ivaCents:unit&&0,shippingCents,zone:zone||null,zoneKnown:Boolean(zone),totalCents:unit&&unit+(shippingCents||0),date:date||null,season:found,payable:Boolean(zone&&unit),stale:false}};
-}
-async function page({session={},responses={},canPay=true}={}){
-  const items=[{id:'1',quantity:1}];
-  const p=open({html:'carrito.html',scripts:['assets/cart-page.js'],url:'https://aurealidiaflorist.com/carrito.html',session,dataset:{catalogSource:'api'},
-    responses:{'/api/carrito':quote,'/api/entregas':{status:200,body:days},...responses},
-    catalog:{FloristCart:{...cart,items:()=>items,update(){}},FloristProducts:async()=>[],FloristZones:async()=>[{name:'Miguel Hidalgo',feeCents:10000}],FloristCheckout:async()=>canPay}});
+const {open}=require('./fixtures/mini-dom.cjs');
+const soon=require('../assets/core.js').localDate(new Date(Date.now()+3*86400000)); // El día ya está elegido; lo que falta es la zona.
+const zones=[{name:'Cuauhtémoc',feeCents:0},{name:'Coyoacán',feeCents:20000}];
+// Carrito con un arreglo. La respuesta imita al servidor: sin zona conocida no se puede pagar todavía.
+async function page({canPay=true,stale=false,session={}}={}){
+  const carrito=({items,zone})=>{const match=zones.find(entry=>entry.name===zone);return {status:200,body:{lines:items.map(item=>({...item,name:'Ramo Mediano',image:null,unitCents:59900,lineCents:59900})),removed:[],subtotalCents:59900,ivaCents:0,shippingCents:match?match.feeCents:null,zone:match?match.name:null,zoneKnown:Boolean(match),totalCents:59900+(match?.feeCents||0),payable:Boolean(match)&&!stale,stale}};};
+  const p=open({html:'carrito.html',scripts:['assets/cart-page.js'],url:'https://aurealidiaflorist.com/carrito.html',session:{'aurea-cart-date':soon,...session},dataset:{catalogSource:'api'},responses:{'/api/carrito':carrito},
+    catalog:{FloristCart:{MAX_QUANTITY:10,items:()=>[{id:'1',quantity:1}],update(){},message:()=>'pedido',reason:()=>''},FloristProducts:async()=>[],FloristZones:async()=>zones,FloristCheckout:async()=>canPay}});
   await p.ready();
-  const settle=()=>new Promise(resolve=>setTimeout(resolve,5)); // La página no espera la respuesta; la prueba sí.
-  const set=async(id,value)=>{p.ids[id].value=value;await p.ids[id].fire('change');await settle();};
-  const text=id=>p.ids[id].textContent;
-  return Object.assign(p,{pick:value=>set('cart-date',value),zone:value=>set('cart-zone',value),text,note:()=>p.ids['cart-date-note'].hidden?'':text('cart-date-note'),ready2pay:()=>!p.ids['cart-checkout'].hidden});
+  const pay=p.ids['cart-checkout'];
+  return Object.assign(p,{pay,label:()=>pay.hidden?null:pay.textContent,note:()=>p.ids['cart-note'].textContent,
+    async click(){let stopped=false;await pay.fire('click',{preventDefault(){stopped=true;}});return stopped;},
+    async choose(zone){p.ids['cart-zone'].value=zone;await p.ids['cart-zone'].fire('change');await new Promise(resolve=>setImmediate(resolve));}});
 }
 
-test('primero el día y luego la zona: sin los dos no se puede continuar',async()=>{
+test('sin zona elegida, el pago con tarjeta se ve y lleva a elegirla; no deja solo WhatsApp',async()=>{
   const p=await page();
-  assert.equal(p.ids['cart-date'].min,inDays(0));assert.equal(p.ids['cart-date'].max,inDays(90));
-  assert.equal(p.text('cart-total'),'$599 MXN');assert.equal(p.ready2pay(),false);assert.match(p.text('cart-note'),/Elige el día y la zona/);
-  await p.zone('Miguel Hidalgo');assert.equal(p.ready2pay(),false);assert.match(p.text('cart-note'),/Elige el día/);
-  await p.pick(inDays(3));assert.equal(p.ready2pay(),true);assert.equal(p.text('cart-total'),'$699 MXN');assert.equal(p.note(),'');
+  assert.equal(p.label(),'Elige tu zona para pagar con tarjeta');assert.match(p.note(),/pagar con tarjeta/);assert.doesNotMatch(p.note(),/no se realiza ningún cobro/);
+  assert.equal(await p.click(),true,'no avanza sin zona');assert.equal(p.focused(),p.ids['cart-zone']);assert.equal(p.ids['cart-zone'].getAttribute('aria-invalid'),'true');
+  await p.choose('Coyoacán');
+  assert.equal(p.label(),'Continuar con mi pedido');assert.equal(p.ids['cart-zone'].getAttribute('aria-invalid'),null);assert.equal(await p.click(),false,'con zona sí avanza');assert.equal(p.pay.href,'/pedido.html');
 });
-test('una fecha de temporada cambia el precio y dice por qué; la elección se recuerda',async()=>{
-  const p=await page({session:{'aurea-cart-zone':'Miguel Hidalgo'}});
-  await p.pick(inDays(21));
-  assert.equal(p.text('cart-total'),'$1,238 MXN');assert.equal(p.note(),core.seasonText(season));assert.equal(p.ready2pay(),true);
-  assert.equal(p.session['aurea-cart-date'],inDays(21));assert.ok(decodeURIComponent(p.ids['cart-whatsapp'].href).includes('Día de entrega: '+core.dayName(inDays(21))));
-  const back=await page({session:p.session});
-  assert.equal(back.ids['cart-date'].value,inDays(21));assert.equal(back.text('cart-total'),'$1,238 MXN');
+test('con la zona recordada se puede continuar de inmediato',async()=>{
+  const p=await page({session:{'aurea-cart-zone':'Cuauhtémoc'}});assert.equal(p.label(),'Continuar con mi pedido');
 });
-test('una temporada sin precio no muestra importes y lleva a WhatsApp con el arreglo y la fecha',async()=>{
-  const p=await page({session:{'aurea-cart-zone':'Miguel Hidalgo'}});
-  await p.pick(inDays(30));
-  assert.equal(p.text('cart-total'),'Por confirmar');assert.equal(p.ready2pay(),false);assert.match(p.note(),/todavía no vendemos en línea/);
-  assert.equal(p.text('cart-whatsapp'),'Pedir precio por WhatsApp ↗');const message=decodeURIComponent(p.ids['cart-whatsapp'].href);
-  assert.match(message,/Ramo Mediano/);assert.ok(message.includes(core.dayName(inDays(30))));assert.doesNotMatch(message,/NaN|null|\$0/);
-  await p.pick(inDays(3));assert.equal(p.text('cart-whatsapp'),'Enviar pedido por WhatsApp ↗');assert.equal(p.ready2pay(),true);
-});
-test('un día lleno o fuera de rango se explica y no deja continuar; lo guardado que ya pasó se descarta',async()=>{
-  const p=await page({session:{'aurea-cart-zone':'Miguel Hidalgo','aurea-cart-date':inDays(-2)}});
-  assert.equal(p.ids['cart-date'].value,'');
-  await p.pick(inDays(12));assert.match(p.note(),/ya no recibe más pedidos/);assert.equal(p.ready2pay(),false);
-  await p.pick(inDays(200));assert.match(p.note(),/próximos 90 días/);assert.equal(p.ready2pay(),false);assert.equal(p.calls.at(-1).body.date,undefined);
-});
-test('si no se pueden consultar los días, el carrito sigue funcionando y decide el servidor',async()=>{
-  const p=await page({session:{'aurea-cart-zone':'Miguel Hidalgo'},responses:{'/api/entregas':null}});
-  await p.pick(inDays(30));assert.match(p.note(),/todavía no vendemos en línea/);assert.equal(p.ready2pay(),false);
-  await p.pick(inDays(3));assert.equal(p.ready2pay(),true);
+test('solo WhatsApp cuando de verdad no se puede pagar en línea',async()=>{
+  const off=await page({canPay:false});assert.equal(off.label(),null);assert.match(off.note(),/no se realiza ningún cobro/);
+  const old=await page({stale:true});assert.equal(old.label(),null);
+  const other=await page();await other.choose('__otra');assert.equal(other.label(),null,'zona sin tarifa: se cotiza por WhatsApp');assert.equal(other.ids['cart-zone-help'].hidden,false);
 });

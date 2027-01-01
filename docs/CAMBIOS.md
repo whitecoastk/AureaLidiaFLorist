@@ -1,5 +1,10 @@
 # Cambios y verificación — versión comercial local
 
+## El pago con tarjeta se ve antes de elegir zona, y cuentas encendidas (31 de diciembre de 2026)
+
+- Sin zona de entrega elegida, el carrito mostraba solo «Enviar pedido por WhatsApp» y parecía que ya no se podía pagar con tarjeta. Ahora también muestra «Elige tu zona para pagar con tarjeta», que lleva a elegirla. WhatsApp queda como única opción solo si el servidor no puede cobrar o la zona no tiene tarifa.
+- Cuentas de clientes encendidas en el sitio, a petición del propietario, solo con código por correo. El aviso de privacidad ya incluye su sección; el propietario debe leerla.
+
 ## Precios con IVA incluido (31 de diciembre de 2026)
 
 - El precio de la hoja pasa a ser el final. El carrito, el pago, el correo y el estado del pedido dicen «Arreglos (IVA incluido)» en lugar de sumar el IVA aparte. Los pedidos anteriores conservan su desglose.

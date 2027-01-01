@@ -11,7 +11,7 @@
     const float=document.querySelector('.contact-float');if(float)float.hidden=true;
     const money=cents=>core.money(cents/100);
     let api='';try{api=core.apiBaseUrl(config.api?.baseUrl);}catch{}
-    let controller=null,online=false,ownChange=false,canPay=false,days=null;
+    let controller=null,online=false,ownChange=false,canPay=false,days=null,choose=null;
     const catalog=new Map();
 
     const el=(tag,props={},children=[])=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(props)){if(key==='text')node.textContent=value;else if(key==='class')node.className=value;else node.setAttribute(key,value);}node.append(...children);return node;};
@@ -53,18 +53,18 @@
       }));
     }
     const chosenDay=()=>{const value=els.date.value;return core.isDay(value)&&value>=els.date.min&&value<=els.date.max?value:'';};
-    // Explica la fecha elegida: temporada, día lleno o fuera de rango. Devuelve true si con ella se puede continuar.
+    // Explica la fecha elegida: temporada, día lleno o fuera de rango. Devuelve '' si con ella se puede continuar, o qué falta elegir.
     function renderDay(result){
       const date=chosenDay(),problem=date?core.deliveryProblem(days,{date}):null,season=result?.season;
       const text=els.date.value&&!date?'Elige una fecha a partir de hoy y dentro de los próximos 90 días.':problem?.text||(season?(season.priced?core.seasonText(season):core.deliveryText('temporada')):'');
       els.dateNote.textContent=text;els.dateNote.hidden=!text;
-      return Boolean(date)&&!problem&&season?.priced!==false;
+      return !els.date.value?'el día':!date||problem?'otro día':'';
     }
     function renderTotals(result){
       const set=(id,text)=>{$(id).textContent=text;},show=cents=>Number.isInteger(cents)?money(cents):'Por confirmar';
-      const dayReady=renderDay(result),unpriced=result?.season?.priced===false;
+      const day=renderDay(result),unpriced=result?.season?.priced===false;
       els.whatsapp.textContent=unpriced?'Pedir precio por WhatsApp ↗':'Enviar pedido por WhatsApp ↗';
-      if(!result){for(const id of ['cart-subtotal','cart-iva','cart-shipping','cart-total'])set(id,'—');els.whatsapp.href=whatsapp(plainMessage());$('cart-checkout').hidden=true;els.whatsapp.classList.remove('secondary');return;}
+      if(!result){for(const id of ['cart-subtotal','cart-iva','cart-shipping','cart-total'])set(id,'—');els.whatsapp.href=whatsapp(plainMessage());choose=null;$('cart-checkout').hidden=true;els.whatsapp.classList.remove('secondary');return;}
       const labels=core.amountLabels(result);
       set('cart-subtotal-label',labels.products);set('cart-iva-label',labels.tax);$('cart-iva-row').hidden=!labels.tax;
       set('cart-subtotal',show(result.subtotalCents));set('cart-iva',show(result.ivaCents));
@@ -72,9 +72,13 @@
       set('cart-total',show(result.totalCents)+(unpriced?'':' MXN'));
       els.whatsapp.href=whatsapp(cart.message(result,core.money,chosenDay()?core.dayName(chosenDay()):''));
       // Con pago en línea disponible, día elegido y carrito pagable, el paso principal es continuar; WhatsApp queda como alternativa.
-      const ready=canPay&&result.payable===true&&dayReady,missing=[!chosenDay()&&'el día',!els.zone.value&&'la zona'].filter(Boolean).join(' y ');
-      $('cart-checkout').hidden=!ready;els.whatsapp.classList.toggle('secondary',ready);
-      $('cart-note').textContent=ready?'Importes en pesos mexicanos, calculados con el catálogo vigente. Pagarás con tarjeta en el siguiente paso.':canPay&&missing?'Elige '+missing+' de entrega para continuar con tu pedido.':'Importes en pesos mexicanos, calculados con el catálogo vigente. En esta página todavía no se realiza ningún cobro.';
+      const ready=canPay&&result.payable===true&&!day&&!unpriced;
+      // Si solo falta el día o la zona, el pago con tarjeta sigue a la vista: el botón lleva a elegirlos. Antes parecía que solo había WhatsApp.
+      const missing=canPay&&!ready&&!unpriced&&!result.stale&&!result.removed.length&&els.zone.value!==OTHER?[day,!result.zoneKnown&&(day?'la zona':'tu zona')].filter(Boolean).join(' y '):'';
+      const offer=ready||Boolean(missing);choose=missing?(day?els.date:els.zone):null;
+      $('cart-checkout').hidden=!offer;els.whatsapp.classList.toggle('secondary',offer);
+      $('cart-checkout').textContent=missing?'Elige '+missing+' para pagar con tarjeta':'Continuar con mi pedido';
+      $('cart-note').textContent='Importes en pesos mexicanos, calculados con el catálogo vigente. '+(ready?'Pagarás con tarjeta en el siguiente paso.':missing?'Elige '+missing+' de entrega para pagar con tarjeta.':'En esta página todavía no se realiza ningún cobro.');
     }
 
     async function quote(focus){
@@ -116,11 +120,17 @@
       change(cart.setQuantity(cart.items(),id,action==='remove'?0:item.quantity+(action==='inc'?1:-1)));
       if(online)quote({id,action});else offline();
     });
+    $('cart-checkout').addEventListener('click',event=>{
+      if(!choose)return;
+      event.preventDefault();choose.setAttribute('aria-invalid','true');choose.scrollIntoView({block:'center'});choose.focus();
+    });
     els.date.addEventListener('change',()=>{
+      els.date.removeAttribute('aria-invalid');
       try{if(chosenDay())sessionStorage.setItem(DATE_KEY,chosenDay());else sessionStorage.removeItem(DATE_KEY);}catch{}
       quote();
     });
     els.zone.addEventListener('change',()=>{
+      els.zone.removeAttribute('aria-invalid');
       try{sessionStorage.setItem(ZONE_KEY,els.zone.value);}catch{}
       els.zoneHelp.hidden=els.zone.value!==OTHER;
       quote();
