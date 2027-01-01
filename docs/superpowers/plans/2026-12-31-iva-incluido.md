@@ -42,7 +42,7 @@
 - Produces: en cada página, los id `cart-`, `checkout-` y `my-order-` seguidos de `subtotal-label` e `iva-row`. `iva-row` nace con `hidden`.
 - Produces: `customerMail(order,{core,link})`, ya sin `ivaRate`.
 
-- [ ] **Step 1: Pruebas que fallan**
+- [x] **Step 1: Pruebas que fallan**
 
 ```js
 // tests/core.test.cjs
@@ -56,10 +56,10 @@ assert.equal(anterior.ids['my-order-iva-row'].hidden,false);assert.equal(anterio
 assert.match(text,/Arreglos \(IVA incluido\): \$695 MXN/);assert.doesNotMatch(text,/Subtotal|IVA \(\d/);
 ```
 
-- [ ] **Step 2:** `node --test tests/*.test.cjs` y `node --test server/tests/` → fallan por `amountLabels` y los id nuevos.
-- [ ] **Step 3:** Implementar. La página del pedido ya no lee `config.pricing`.
-- [ ] **Step 4:** `node scripts/build.cjs` y repetir las pruebas → pasan.
-- [ ] **Step 5:** Commit `feat: mostrar el IVA incluido y conservar el desglose de pedidos anteriores`
+- [x] **Step 2:** `node --test tests/*.test.cjs` y `node --test server/tests/` → fallan por `amountLabels` y los id nuevos.
+- [x] **Step 3:** Implementar. La página del pedido ya no lee `config.pricing`.
+- [x] **Step 4:** `node scripts/build.cjs` y repetir las pruebas → pasan.
+- [x] **Step 5:** Commit `feat: mostrar el IVA incluido y conservar el desglose de pedidos anteriores`
 
 ### Task 2: El servidor deja de sumar IVA
 
@@ -71,7 +71,7 @@ assert.match(text,/Arreglos \(IVA incluido\): \$695 MXN/);assert.doesNotMatch(te
 - Consumes: `quote(cart,{products,zones,ivaRate,core})`, sin cambios.
 - Produces: `loadEnv({...}).ivaRate === 0` si no se define `IVA_RATE`.
 
-- [ ] **Step 1: Pruebas que fallan**
+- [x] **Step 1: Pruebas que fallan**
 
 ```js
 assert.equal(env.ivaRate,0);                                   // sin IVA_RATE
@@ -81,10 +81,10 @@ assert.equal(rows[1][5],'');assert.equal((await store.find(id)).ivaCents,0); // 
 assert.match(fuenteDeCloudRun,/'IVA_RATE=0'/);assert.doesNotMatch(fuenteDeCloudRun,/IVA_RATE=0\.16/);
 ```
 
-- [ ] **Step 2:** `node --test server/tests/` → fallan las aserciones nuevas.
-- [ ] **Step 3:** Implementar.
-- [ ] **Step 4:** Repetir → pasan.
-- [ ] **Step 5:** Commit `feat: el precio de la hoja es el final en el servidor`
+- [x] **Step 2:** `node --test server/tests/` → fallan las aserciones nuevas.
+- [x] **Step 3:** Implementar.
+- [x] **Step 4:** Repetir → pasan.
+- [x] **Step 5:** Commit `feat: el precio de la hoja es el final en el servidor`
 
 ### Task 3: Precios finales en el sitio y en la demostración
 
@@ -96,7 +96,7 @@ assert.match(fuenteDeCloudRun,/'IVA_RATE=0'/);assert.doesNotMatch(fuenteDeCloudR
 **Interfaces:**
 - Produces: `createFixtureSheets({root,tabs,entregas,prices})`, con `prices: Map<string,number>` opcional por id. Sin él se comporta como hoy.
 
-- [ ] **Step 1: Pruebas que fallan**
+- [x] **Step 1: Pruebas que fallan**
 
 ```js
 assert.equal(config.pricing.ivaRate,0);
@@ -105,11 +105,11 @@ assert.ok(page.includes('$695 MXN'));assert.ok(!page.includes('$694.84 MXN'));
 // demo: GET /api/catalogo devuelve 695 para el arreglo 1
 ```
 
-- [ ] **Step 2:** Correr → fallan.
-- [ ] **Step 3:** Implementar y `node scripts/build.cjs`.
-- [ ] **Step 4:** Todas las pruebas y `node scripts/check-release.cjs` → pasan.
-- [ ] **Step 5:** Compra completa en la demostración a 375 px: carrito, pago aprobado, correo y estado del pedido muestran $695 e «IVA incluido».
-- [ ] **Step 6:** Commit `feat: precios finales con IVA incluido en la página`
+- [x] **Step 2:** Correr → fallan.
+- [x] **Step 3:** Implementar y `node scripts/build.cjs`.
+- [x] **Step 4:** Todas las pruebas y `node scripts/check-release.cjs` → pasan.
+- [x] **Step 5:** Compra completa en la demostración a 375 px: carrito, pago aprobado, correo y estado del pedido muestran $695 e «IVA incluido».
+- [x] **Step 6:** Commit `feat: precios finales con IVA incluido en la página`
 
 ## Publicar (lo hace el propietario, después de aprobar)
 

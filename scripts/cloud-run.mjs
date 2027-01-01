@@ -129,7 +129,7 @@ async function publicar(envFile) {
   const previous = currentEnv();
   // El correo de avisos sale del .env; si no se indicó, se conserva el que ya tenía el servidor.
   const mail = Object.fromEntries(MAIL_VARS.map(name => [name, fromFile[name] || previous.env[name] || '']));
-  const env = [`SHEET_ID=${sheetId}`, `ALLOWED_ORIGINS=${ORIGINS}`, 'IVA_RATE=0.16',
+  const env = [`SHEET_ID=${sheetId}`, `ALLOWED_ORIGINS=${ORIGINS}`, 'IVA_RATE=0',
     ...(previous.url ? [`PUBLIC_API_URL=${previous.url}`] : []),
     ...MAIL_VARS.filter(name => mail[name]).map(name => `${name}=${mail[name]}`)];
   const secrets = present.filter(([name]) => name !== 'SMTP_PASS' || mail.SMTP_USER);

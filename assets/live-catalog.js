@@ -30,9 +30,9 @@
       }catch{return fallback();}
     }
     if(!config.sheet?.enabled)return backup;
-    // La hoja guarda precios sin IVA; el sitio los muestra con IVA, igual que la copia estática y el servidor.
-    // Las variaciones vienen de la copia estática, que ya lo incluye.
-    const rate=Number.isFinite(config.pricing?.ivaRate)?config.pricing.ivaRate:0.16;
+    // Misma tasa que la copia estática y el servidor: con 0, el precio de la hoja ya es el final.
+    // Las variaciones vienen de la copia estática, que ya la lleva aplicada.
+    const rate=Number.isFinite(config.pricing?.ivaRate)?config.pricing.ivaRate:0;
     const withIva=p=>p.priceType==='quote'||!Number.isFinite(p.price)?p:{...p,price:core.taxedCents(core.toCents(p.price),rate)/100};
     try{const products=(await window.FloristSheet.load(config.sheet,backup)).map(withIva);document.documentElement.dataset.catalogSource='google-sheets';return products;}
     catch{return fallback();}

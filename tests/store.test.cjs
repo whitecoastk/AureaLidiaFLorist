@@ -59,12 +59,14 @@ test('La tarjeta distingue precio final comprable de precio por confirmar',()=>{
 });
 test('El sitio generado publica precios con IVA y la configuración del servidor',()=>{
   const config=JSON.parse(read('site.config.json'));
-  assert.equal(config.pricing.ivaRate,0.16);assert.equal(typeof config.api.baseUrl,'string');
+  assert.equal(config.pricing.ivaRate,0);assert.equal(typeof config.api.baseUrl,'string');
   const generated=read('assets/config.js');assert.match(generated,/"api":\{"baseUrl":/);
-  assert.ok(generated.includes('"api":'+JSON.stringify({baseUrl:config.api.baseUrl})),'El sitio generado apunta a un servidor distinto al de site.config.json: ejecuta node scripts/build.cjs');assert.match(generated,/"pricing":\{"ivaRate":0\.16\}/);
+  assert.ok(generated.includes('"api":'+JSON.stringify({baseUrl:config.api.baseUrl})),'El sitio generado apunta a un servidor distinto al de site.config.json: ejecuta node scripts/build.cjs');assert.match(generated,/"pricing":\{"ivaRate":0\}/);
   const first=published.find(p=>p.id==='1'),catalog=JSON.parse(read('data/catalog.json'));
-  assert.equal(first.price,599);assert.equal(catalog.find(p=>p.id==='1').price,694.84);
-  const page=read('catalogo.html');assert.ok(page.includes('$694.84 MXN'));assert.ok(!page.includes('$599 MXN'));
-  assert.ok(read('arreglos/'+first.slug+'.html').includes('$694.84 MXN'));
+  // Precios aprobados por el propietario el 31 de diciembre de 2026. La copia se ve cuando el servidor no responde.
+  assert.deepEqual(products.slice(0,20).map(p=>p.price),[695,1100,1505,635,1160,580,1565,440,345,1390,2085,1390,1045,925,580,1390,1505,465,695,1045]);
+  assert.equal(first.price,695);assert.equal(catalog.find(p=>p.id==='1').price,695);
+  const page=read('catalogo.html');assert.ok(page.includes('$695 MXN'));assert.ok(!page.includes('$694.84 MXN'));assert.ok(!page.includes('$599 MXN'));
+  assert.ok(read('arreglos/'+first.slug+'.html').includes('$695 MXN'));
   assert.ok(!read('index.html').includes('por kilómetro'));assert.ok(!read('contacto.html').includes('$10 MXN'));
 });

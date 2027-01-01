@@ -39,7 +39,7 @@ export async function buildRoutes(env){
   let sheets;
   if(env.fixture){
     const {createFixtureSheets,demoDeliveries}=await import('../dev/fixture-sheets.mjs');
-    sheets=createFixtureSheets({root,tabs:env.tabs,entregas:demoDeliveries()});
+    sheets=createFixtureSheets({root,tabs:env.tabs,entregas:demoDeliveries(),prices:new Map(previous.map(product=>[product.id,product.price]))});
   }
   else sheets=createSheets({auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/spreadsheets']}),spreadsheetId:env.sheetId});
   const catalog=createCatalog({sheets,tabs:env.tabs,previous,convert,log});

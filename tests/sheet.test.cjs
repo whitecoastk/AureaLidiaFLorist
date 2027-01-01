@@ -3,7 +3,7 @@ const sheet=require('../assets/sheet.js'),core=require('../assets/core.js'),view
 const add=(table,label,value)=>{table.cols.push({label});for(const row of table.rows)row.c.push({v:value});return table;};
 test('Google Sheets conserva datos reales, URLs existentes y normaliza imágenes locales y HTTPS',()=>{
  const result=sheet.convert(snapshot,products);assert.equal(result.filter(p=>p.status==='published').length,20);
- for(const p of products){const q=result.find(q=>q.id===p.id);assert.equal(q.name,p.name);assert.equal(q.price,p.price);assert.equal(q.slug,p.slug);assert.deepEqual(q.images,p.images);}
+ for(const p of products){const q=result.find(q=>q.id===p.id),row=snapshot.rows.find(row=>String(row.c[0].v)===p.id);assert.equal(q.name,p.name);assert.equal(q.price,row.c[2].v,'manda el precio de la hoja, no el de la copia');assert.equal(q.slug,p.slug);assert.deepEqual(q.images,p.images);}
 });
 test('Disponible acepta Sí, Si, No, Disponibilidad y casillas booleanas; estado es independiente',()=>{
  for(const [input,expected]of [['Sí','available'],['Si','available'],['No','unavailable'],['Disponibilidad','confirm'],[true,'available'],[false,'unavailable'],['','confirm']]){

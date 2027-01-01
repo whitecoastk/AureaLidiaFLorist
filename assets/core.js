@@ -68,7 +68,7 @@
   const toCents=price=>Math.round(Number(price)*100);
   const taxedCents=(baseCents,rate)=>Math.round(baseCents*(10000+Math.round(rate*10000))/10000);
   const taxedPrice=(item,rate)=>item.priceType==='quote'||!Number.isFinite(item.price)?item.price:taxedCents(toCents(item.price),rate)/100;
-  // El precio de la hoja no incluye IVA; lo que ve y paga el cliente sí.
+  // Con tasa 0, la vigente, el precio de la hoja ya incluye IVA y queda igual. Con otra tasa, se suma.
   const applyTax=(products,rate)=>products.map(p=>({...p,price:taxedPrice(p,rate),variations:(p.variations||[]).map(v=>({...v,price:taxedPrice(v,rate)}))}));
   // Rótulos del subtotal y del IVA. Con IVA en cero el precio ya lo incluye; si el importe lo trae, se muestra su desglose:
   // así los pedidos anteriores al cambio se ven como se cobraron.

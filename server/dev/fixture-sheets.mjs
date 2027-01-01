@@ -10,11 +10,13 @@ export function demoDeliveries(now=Date.now()){
   return [ENTREGAS_ROWS[0],['General',20,'',''],[day(10),0,'','Cerrado'],[day(12),1,'','Un solo lugar']];
 }
 
-export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]]}){
+// prices: precios vigentes por id. Sin ellos quedan los de las filas originales, anteriores al IVA incluido.
+export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],prices=new Map()}){
   const availability=index=>index<14?'Sí':index<17?'No':'Disponibilidad';
   function catalogTable(){
     const source=JSON.parse(fs.readFileSync(path.join(root,'catalog-source.json'),'utf8'));
-    return {cols:[...source.cols.map(col=>({label:col.label})),{label:'Disponible'}],rows:source.rows.map((row,index)=>({c:[...row.c,{v:availability(index)}]}))};
+    const priceAt=source.cols.findIndex(col=>col.label==='price'),cells=row=>row.c.map((cell,index)=>index===priceAt&&prices.has(String(row.c[0].v))?{v:prices.get(String(row.c[0].v))}:cell);
+    return {cols:[...source.cols.map(col=>({label:col.label})),{label:'Disponible'}],rows:source.rows.map((row,index)=>({c:[...cells(row),{v:availability(index)}]}))};
   }
   // Copias propias: escribir en una pestaña de ejemplo no debe alterar las constantes compartidas.
   const memory=new Map([[tabs.envio,[SHIPPING_HEADERS,...DEFAULT_ZONES].map(row=>[...row])]]);

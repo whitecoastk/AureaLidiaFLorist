@@ -63,3 +63,7 @@ test('parseCart rechaza cualquier carrito manipulado',()=>{
     {items:[item],zone:'x'.repeat(101)},{items:[item],zone:5},{items:[item],zone:{}}];
   for(const input of bad)assert.throws(()=>parseCart(input),error=>error instanceof HttpError&&error.status===400&&error.message==='Carrito inválido.',JSON.stringify(input)?.slice(0,80));
 });
+test('con el IVA incluido se cobra el precio de la hoja, sin sumarle nada',()=>{
+  const result=quote({items:[{id:'1',quantity:2}],zone:'Cuauhtémoc'},{products:[product('1','Ramo Mediano',695)],zones,ivaRate:0,core});
+  assert.equal(result.lines[0].unitCents,69500);assert.equal(result.subtotalCents,139000);assert.equal(result.ivaCents,0);assert.equal(result.totalCents,139000);assert.equal(result.payable,true);
+});

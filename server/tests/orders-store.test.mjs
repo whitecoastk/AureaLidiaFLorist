@@ -29,6 +29,11 @@ test('create escribe una fila con las 21 columnas en orden y find la recupera',a
   assert.equal(found.createdAt,Date.UTC(2026,10,16,20,5,33));assert.equal(found.email,'ana@example.com');assert.equal(found.paymentId,'');
   assert.equal(await store.find('AL-000000-ZZZZ'),null);
 });
+test('sin IVA desglosado la celda queda vacía y el pedido se recupera igual',async()=>{
+  const {sheets,store}=setup();await store.create(order(undefined,{subtotalCents:139000,ivaCents:0,totalCents:159000}));
+  assert.deepEqual((await sheets.readRows('Pedidos'))[1].slice(4,8),[1390,'',200,1590]);
+  const found=await store.find('AL-261116-ABCD');assert.equal(found.ivaCents,0);assert.equal(found.totalCents,159000);
+});
 test('no se crean dos pedidos con el mismo número',async()=>{
   const {store}=setup();await store.create(order());
   await assert.rejects(store.create(order()),/ya existe/);

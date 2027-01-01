@@ -32,7 +32,7 @@ Todas se explican en `.env.example`. En tu computadora van en `.env` (nunca se s
 | `GOOGLE_SERVICE_ACCOUNT_JSON` o `GOOGLE_SERVICE_ACCOUNT_PATH` | Sí | Sí | Leer y escribir la hoja |
 | `SHEET_ID` | Sí | No | Identificador de la hoja |
 | `ALLOWED_ORIGINS` | Sí en producción | No | `https://aurealidiaflorist.com`. La primera dirección de la lista es la que lleva el enlace del pedido en el correo al cliente |
-| `IVA_RATE` | No (0.16) | No | Tasa de IVA |
+| `IVA_RATE` | No (0) | No | IVA que se suma al precio de la hoja. En 0, el precio de la hoja ya lo incluye |
 | `SHEET_TAB_CATALOGO`, `SHEET_TAB_ENVIO`, `SHEET_TAB_PEDIDOS`, `SHEET_TAB_ENTREGAS`, `SHEET_TAB_COTIZACIONES` | No | No | Nombres de pestañas si los cambias |
 | `CLIP_API_KEY` | Para cobrar | Trátala como secreto | Llave de Clip (también la usa el formulario de tarjeta) |
 | `CLIP_API_SECRET` | Recomendada | Sí | Clave secreta de Clip, para consultar pagos |
@@ -68,9 +68,15 @@ Los números son un ejemplo.
 
 La pestaña se crea una sola vez con `node scripts/setup-sheet.mjs --apply "<ruta del .env>"`. Sin `--apply` solo muestra lo que haría. Mientras no exista, o si está vacía, no hay topes.
 
+## Precios con IVA incluido
+
+El precio que escribes en `Catalogo` es el que paga el cliente por el arreglo. La página, el pago y el correo dicen «Arreglos (IVA incluido)». Los pedidos hechos cuando el IVA se sumaba aparte conservan su desglose, también en el enlace del cliente.
+
+**Al estrenarlo** (una sola vez), a una hora sin ventas: publica la página, después el servidor y, en cuanto termine, escribe los precios nuevos en la hoja. Entre los dos últimos pasos la tienda cobra de menos. Si la publicación del servidor falla, no cambies los precios.
+
 ## Correo al cliente y enlace del pedido
 
-Cuando un pedido queda `pagado`, el cliente recibe **un solo correo** con su número de pedido, arreglos, total con IVA y envío, fecha, horario, quién recibe, tu WhatsApp y un botón «Ver mi pedido». También llega si el pago se confirma más tarde. Usa la misma cuenta de Gmail que tus avisos (`SMTP_USER`), así que **el cliente verá esa dirección como remitente** y sus respuestas llegarán ahí. Si no hay correo configurado, no se envía nada y el pago funciona igual.
+Cuando un pedido queda `pagado`, el cliente recibe **un solo correo** con su número de pedido, arreglos, total con envío, fecha, horario, quién recibe, tu WhatsApp y un botón «Ver mi pedido». También llega si el pago se confirma más tarde. Usa la misma cuenta de Gmail que tus avisos (`SMTP_USER`), así que **el cliente verá esa dirección como remitente** y sus respuestas llegarán ahí. Si no hay correo configurado, no se envía nada y el pago funciona igual.
 
 El botón abre `mi-pedido.html`, que muestra el estado sin pedir contraseña. El enlace es personal: quien lo tenga puede ver el pedido, por eso la página no enseña teléfono, correo, dirección ni dedicatoria, y de quien recibe solo muestra el primer nombre.
 
@@ -174,4 +180,4 @@ node --test server/tests/
 - **Imagen de Docker y despliegue en Cloud Run.** No se han construido ni ejecutado. Al desplegar hay que confirmar que el servidor reconoce bien la dirección del visitante para los límites de uso.
 - **Transiciones entre páginas.** Están implementadas con la API de View Transitions del navegador y se comprobó que no rompen la navegación; no se revisaron cuadro por cuadro.
 - **Política de cambios, cancelaciones y reembolsos.** Las condiciones del sitio la dan por pendiente; hay que definirla antes de cobrar.
-- **Tratamiento fiscal del IVA y del envío.** El sitio suma 16 % a los arreglos y cobra el envío tal como está en la hoja; confírmalo con tu contador.
+- **Tratamiento fiscal del IVA y del envío.** El precio de la hoja ya incluye IVA y el sitio no lo desglosa: la columna `IVA` de los pedidos nuevos queda vacía. El envío se cobra tal como está en la hoja. Confirma con tu contador cómo declararlo.

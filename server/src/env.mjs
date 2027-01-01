@@ -27,7 +27,7 @@ export function loadEnv(source=process.env,{readFile=path=>fs.readFileSync(path,
   const port=Number(text(source,'PORT','8787'));
   if(!Number.isInteger(port)||port<1||port>65535)throw Error('PORT debe ser un puerto entre 1 y 65535.');
 
-  const ivaRate=Number(text(source,'IVA_RATE','0.16'));
+  const ivaRate=Number(text(source,'IVA_RATE','0'));
   if(!Number.isFinite(ivaRate)||ivaRate<0||ivaRate>0.5)throw Error('IVA_RATE debe ser un número entre 0 y 0.5.');
 
   const allowedOrigins=text(source,'ALLOWED_ORIGINS','http://127.0.0.1:4173,http://localhost:4173').split(',').map(value=>value.trim()).filter(Boolean);

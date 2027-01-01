@@ -14,7 +14,7 @@ if(![undefined,true,false].includes(config.accounts?.enabled))throw Error('accou
 if(accounts&&!apiBaseUrl)throw Error('accounts.enabled necesita el servidor de la tienda en api.baseUrl.');
 if(accounts?.googleClientId&&accounts.googleClientId!=='demo'&&!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(accounts.googleClientId))throw Error('accounts.googleClientId no es un ID de cliente web de Google.');
 if(config.accounts?.googleClientId==='demo')throw Error('accounts.googleClientId: «demo» es solo para la vista local.');
-// La hoja guarda precios sin IVA; todo lo que se publica lleva el precio final.
+// Lo que se publica lleva el precio final. Con pricing.ivaRate en 0, el precio de la copia ya lo es.
 const products=core.applyTax(core.validateProducts(require('../data/products.json')),ivaRate);
 const images=fs.existsSync(path.join(root,'data/images.json'))?require('../data/images.json'):{};
 // Fotos reales de la portada (AVIF y WebP); se generan con scripts/home-photos.py desde resources/fotos/.

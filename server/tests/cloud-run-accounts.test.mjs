@@ -1,4 +1,5 @@
 // Lo que scripts/cloud-run.mjs hace con las cuentas de clientes, sin llamar a gcloud.
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {accountVars,accountSteps} from '../../scripts/cloud-run-accounts.mjs';
@@ -30,4 +31,8 @@ test('la base se crea una sola vez, protegida contra borrado, y solo se da el pe
 test('no sigue con una base incompatible ni con una cuenta ajena al proyecto',()=>{
   assert.throws(()=>steps([{...DEFAULT,type:'DATASTORE_MODE'}]),/Datastore/);
   for(const email of ['tienda@otro.iam.gserviceaccount.com','x & calc','',undefined])assert.throws(()=>accountSteps({databases:[],email,project:'faurea-lidia',region:'us-central1'}),/cuenta de servicio/);
+});
+test('al publicar, el servidor no suma IVA al precio de la hoja',()=>{
+  const source=fs.readFileSync(new URL('../../scripts/cloud-run.mjs',import.meta.url),'utf8');
+  assert.match(source,/'IVA_RATE=0'/);assert.doesNotMatch(source,/IVA_RATE=0\.\d/);
 });

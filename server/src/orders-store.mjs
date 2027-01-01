@@ -20,8 +20,9 @@ const pesos=cents=>cents/100;
 const cents=value=>value===''||value===null||value===undefined||!Number.isFinite(Number(value))?0:Math.round(Number(value)*100);
 const text=value=>value===null||value===undefined?'':String(value);
 
+// IVA vacío: el precio ya lo incluye y no se desglosa.
 function toRow(order){
-  return [order.id,stamp(order.createdAt),order.status,order.products,pesos(order.subtotalCents),pesos(order.ivaCents),pesos(order.shippingCents),pesos(order.totalCents),
+  return [order.id,stamp(order.createdAt),order.status,order.products,pesos(order.subtotalCents),order.ivaCents?pesos(order.ivaCents):'',pesos(order.shippingCents),pesos(order.totalCents),
     order.name,order.phone,order.email,order.recipient,order.zone,order.address,order.deliveryDate,order.time,order.dedication,order.notes,order.paymentId||'',order.receipt||'',stamp(order.updatedAt??order.createdAt)];
 }
 function fromRow(values,row){

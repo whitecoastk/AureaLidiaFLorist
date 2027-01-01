@@ -19,7 +19,7 @@ async function setup(extra={}){
   return {env,call,...built};
 }
 const tomorrow=()=>new Date(Date.now()+3*86400000).toISOString().slice(0,10);
-const order=(extra={})=>({items:[{id:'1',quantity:2}],zone:'Coyoacán',expectedTotalCents:158968,name:'Ana López',phone:'55 1234 5678',email:'ana@example.com',recipient:'María Pérez',street:'Av. Universidad 1200',neighborhood:'Del Valle',postalCode:'03100',date:tomorrow(),time:'13-17',dedication:'',notes:'',accepted:true,...extra});
+const order=(extra={})=>({items:[{id:'1',quantity:2}],zone:'Coyoacán',expectedTotalCents:159000,name:'Ana López',phone:'55 1234 5678',email:'ana@example.com',recipient:'María Pérez',street:'Av. Universidad 1200',neighborhood:'Del Valle',postalCode:'03100',date:tomorrow(),time:'13-17',dedication:'',notes:'',accepted:true,...extra});
 
 test('el catálogo informa si hay pago en línea',async()=>{
   const {call}=await setup();
@@ -29,10 +29,10 @@ test('el catálogo informa si hay pago en línea',async()=>{
 test('recorrido completo por HTTP: crear, pagar y consultar',async()=>{
   const {call}=await setup();
   const created=await call('/api/pedidos',order());
-  assert.equal(created.status,201);assert.match(created.data.order,/^AL-\d{6}-[A-Z2-9]{4}$/);assert.match(created.data.key,/^[a-f0-9]{64}$/);assert.equal(created.data.totalCents,158968);assert.equal(created.data.clipKey,'demo');
+  assert.equal(created.status,201);assert.match(created.data.order,/^AL-\d{6}-[A-Z2-9]{4}$/);assert.match(created.data.key,/^[a-f0-9]{64}$/);assert.equal(created.data.totalCents,159000);assert.equal(created.data.clipKey,'demo');
   const {order:id,key}=created.data;
   const paid=await call('/api/pedidos/pago',{order:id,key,token:'tok_aprobada'});
-  assert.equal(paid.status,200);assert.deepEqual(paid.data,{status:'pagado',order:id,totalCents:158968,mailed:true});
+  assert.equal(paid.status,200);assert.deepEqual(paid.data,{status:'pagado',order:id,totalCents:159000,mailed:true});
   assert.equal((await call('/api/pedidos/estado',{order:id,key})).data.status,'pagado');
 });
 test('datos inválidos nombran el campo; total distinto devuelve la cotización vigente',async()=>{
@@ -40,7 +40,8 @@ test('datos inválidos nombran el campo; total distinto devuelve la cotización 
   const bad=await call('/api/pedidos',order({phone:'123'}));
   assert.equal(bad.status,400);assert.deepEqual(bad.data,{error:'Revisa los datos del pedido.',code:'phone'});
   const changed=await call('/api/pedidos',order({expectedTotalCents:1}));
-  assert.equal(changed.status,409);assert.equal(changed.data.code,'total_changed');assert.equal(changed.data.quote.totalCents,158968);
+  assert.equal(changed.data.quote.subtotalCents,139000);assert.equal(changed.data.quote.ivaCents,0,'el precio ya incluye IVA');
+  assert.equal(changed.status,409);assert.equal(changed.data.code,'total_changed');assert.equal(changed.data.quote.totalCents,159000);
   assert.equal((await call('/api/pedidos',{...order(),totalCents:1})).status,400);
 });
 test('las rutas de pedido rechazan llaves extra, llaves ajenas y orígenes ajenos',async()=>{
