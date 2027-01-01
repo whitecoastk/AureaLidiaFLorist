@@ -38,8 +38,8 @@
 - `catalog.get()` agrega `seasons` (`null` si no se sabe) y llama a `warn(lines)`.
 - `createDailyAlert({mailer,docs,now,log})` → `alert(key,subject,text)`, un correo por día y clave.
 
-- [ ] Pruebas de tabla, empates, redondeo, copia anterior, pestaña ausente y aviso único; verlas fallar
-- [ ] Código; pruebas del servidor en verde; commit
+- [x] Pruebas de tabla, empates, redondeo, copia anterior, pestaña ausente y aviso único; verlas fallar
+- [x] Código; pruebas del servidor en verde; commit
 
 ## Tarea 2: el precio en el servidor
 
@@ -52,8 +52,8 @@
 - `deliveries`: motivo `temporada`, también en `closed`; no aplica al pagar un pedido ya creado.
 - `POST /api/pedidos`: revisa la fecha antes que el total y devuelve `season`.
 
-- [ ] Pruebas de bordes (7, 8, 16 y 17 de febrero), total normal rechazado, fecha sin precio, pedido anterior al cambio, catálogo en temporada; verlas fallar
-- [ ] Código; pruebas en verde; commit
+- [x] Pruebas de bordes (7, 8, 16 y 17 de febrero), total normal rechazado, fecha sin precio, pedido anterior al cambio, catálogo en temporada; verlas fallar
+- [x] Código; pruebas en verde; commit
 
 ## Tarea 3: carrito y pedido
 
@@ -64,26 +64,26 @@
 - Carrito: campo `cart-date` antes de la zona, guardado en `sessionStorage` como `aurea-cart-date`; sin fecha no aparece «Continuar».
 - Pedido: la fecha llega elegida; al cambiarla se vuelve a cotizar y se avisa si el total cambió.
 
-- [ ] Pruebas de página; verlas fallar
-- [ ] Código; `node scripts/build.cjs`; pruebas del sitio en verde; commit
+- [x] Pruebas de página; verlas fallar
+- [x] Código; `node scripts/build.cjs`; pruebas del sitio en verde; commit
 
 ## Tarea 4: avisos en catálogo, ficha y condiciones
 
 **Archivos:** `assets/{live-catalog,catalog-view,core}.js`, `scripts/build.cjs`, pruebas.
 
-- [ ] Ficha: «Entregas del 8 al 16 de febrero (San Valentín): $1,138 MXN». Catálogo: aviso por temporada. Condiciones: precio por fecha y pago de la diferencia al cambiar una entrega
-- [ ] Pruebas en verde; commit
+- [x] Ficha: «Entregas del 8 al 16 de febrero (San Valentín): $1,138 MXN». Catálogo: aviso por temporada. Condiciones: precio por fecha y pago de la diferencia al cambiar una entrega
+- [x] Pruebas en verde; commit
 
 ## Tarea 5: la pestaña
 
 **Archivos:** `server/src/{sheet-setup,defaults}.mjs`, `scripts/setup-sheet.mjs`, `docs/TIENDA.md`, pruebas.
 
-- [ ] `Temporadas` con cuatro filas sin multiplicador, fechas como texto y multiplicador validado de 1 a 5
-- [ ] Guía: cómo llenarla y por qué no usar `FechasEspeciales`; commit
+- [x] `Temporadas` con cuatro filas sin multiplicador, fechas como texto y multiplicador validado de 1 a 5
+- [x] Guía: cómo llenarla y por qué no usar `FechasEspeciales`; commit
 
 ## Tarea 6: comprobación completa
 
-- [ ] Las dos baterías de pruebas y `check-release`
-- [ ] Demostración a 375 px: fecha normal, con temporada y sin precio, hasta el pago
-- [ ] Página publicada hoy contra el servidor nuevo
-- [ ] Revisión del cambio completo y dejar la demostración corriendo
+- [x] Las dos baterías de pruebas y `check-release`
+- [x] Demostración a 375 px: fecha normal, con temporada y sin precio, hasta el pago
+- [x] Página publicada hoy contra el servidor nuevo
+- [x] Revisión del cambio completo y dejar la demostración corriendo

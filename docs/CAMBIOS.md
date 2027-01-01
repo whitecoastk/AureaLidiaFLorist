@@ -1,5 +1,12 @@
 # Cambios y verificación — versión comercial local
 
+## Precios de temporada según el día de entrega (31 de diciembre de 2026, sin publicar)
+
+- El precio depende del día de **entrega**, no del día de compra. Se controla en la pestaña nueva `Temporadas`: San Valentín del 8 al 16 de febrero, 21 de marzo, Día de las Madres del 10 al 12 de mayo y 21 de septiembre. Sin multiplicador, esas fechas no se venden en línea y la página ofrece WhatsApp.
+- El carrito pide el día de entrega y muestra el precio de ese día; en el pedido se recalcula si el cliente cambia la fecha. El servidor decide el precio y no acepta un total de otra fecha.
+- El botón de tarjeta del carrito sigue a la vista y dice qué falta elegir: el día, la zona o ambos.
+- Orden para publicar: servidor, pestañas de la hoja y página. La página nueva no funciona con el servidor anterior; la anterior sí funciona con el servidor nuevo (comprobado en la demostración).
+
 ## El pago con tarjeta se ve antes de elegir zona, y cuentas encendidas (31 de diciembre de 2026)
 
 - Sin zona de entrega elegida, el carrito mostraba solo «Enviar pedido por WhatsApp» y parecía que ya no se podía pagar con tarjeta. Ahora también muestra «Elige tu zona para pagar con tarjeta», que lleva a elegirla. WhatsApp queda como única opción solo si el servidor no puede cobrar o la zona no tiene tarifa.
