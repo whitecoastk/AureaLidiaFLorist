@@ -1,6 +1,6 @@
 # Precios de temporada por fecha de entrega: diseño
 
-Fecha: 31 de diciembre de 2026 · Estado: **por aprobar**
+Fecha: 31 de diciembre de 2026 · Estado: **aprobado por el propietario el 31 de diciembre de 2026**
 
 **(D)** lo decidió el propietario. **(C)** lo propuso Claude y se puede corregir.
 
@@ -12,8 +12,8 @@ La hoja tiene una fórmula que sube los precios en `FechasEspeciales`, pero mira
 
 ## Qué se pidió
 
-1. Precio distinto para entregas del lunes 8 al domingo 14 de febrero de 2027. **(D)**
-2. Lo mismo para el 21 de marzo, el 10 de mayo y el 21 de septiembre. **(D)**
+1. Precio distinto para entregas del lunes 8 al martes 16 de febrero de 2027. El 17 vuelve el precio normal: los dos días siguientes al 14 hay desabasto y la flor sigue cara. **(D)**
+2. Lo mismo para el 21 de marzo, el 21 de septiembre y del 10 al 12 de mayo; el 13 de mayo vuelve el precio normal, por la misma razón. **(D)**
 3. Que nadie pueda apartar esas fechas al precio normal. **(D)**
 4. Automático, según el día de entrega. **(D)**
 
@@ -35,9 +35,9 @@ Una pestaña nueva en la hoja, `Temporadas`:
 
 | Temporada | Desde | Hasta | Multiplicador |
 | --- | --- | --- | --- |
-| San Valentín | 08/02/2027 | 14/02/2027 | |
+| San Valentín | 08/02/2027 | 16/02/2027 | |
 | Primavera | 21/03/2027 | 21/03/2027 | |
-| Día de las Madres | 10/05/2027 | 10/05/2027 | |
+| Día de las Madres | 10/05/2027 | 12/05/2027 | |
 | Flores amarillas | 21/09/2027 | 21/09/2027 | |
 
 - Se crea con esas cuatro filas y **sin multiplicador**, para que ninguna fecha se venda al precio normal mientras se decide. **(C)**
@@ -51,8 +51,8 @@ Una pestaña nueva en la hoja, `Temporadas`:
 
 ## Cómo lo ve el cliente
 
-1. **Ficha del arreglo.** Debajo del precio, una línea por cada temporada con precio dentro de los próximos 90 días: «Entregas del 8 al 14 de febrero (San Valentín): $1,138 MXN». En el catálogo, un aviso general con las fechas.
-2. **Carrito.** Antes de la zona aparece «¿Para qué día?». Al elegir una fecha de temporada cambian el precio de cada arreglo y el total, con la frase «Precio de San Valentín, del 8 al 14 de febrero». Sin fecha se ve el precio normal y no se puede continuar. **(C)**
+1. **Ficha del arreglo.** Debajo del precio, una línea por cada temporada con precio dentro de los próximos 90 días: «Entregas del 8 al 16 de febrero (San Valentín): $1,138 MXN». En el catálogo, un aviso general con las fechas.
+2. **Carrito.** Antes de la zona aparece «¿Para qué día?». Al elegir una fecha de temporada cambian el precio de cada arreglo y el total, con la frase «Precio de San Valentín, del 8 al 16 de febrero». Sin fecha se ve el mismo precio que en el catálogo y no se puede continuar. **(C)**
 3. **Fecha sin precio todavía.** «Para esa fecha todavía no vendemos en línea. Escríbenos por WhatsApp y te damos el precio», con un botón que lleva los arreglos y la fecha en el mensaje.
 4. **Pedido.** La fecha llega elegida. Si la cambia, el resumen se recalcula y se avisa antes de pagar.
 
@@ -89,7 +89,7 @@ Los pasos se hacen seguidos. Va **antes** del cupo por horario, porque hoy esas 
 
 ## Cómo se comprueba
 
-- Pruebas de la tabla: bordes (7, 8, 14 y 15 de febrero), filas encimadas, vacíos, comas, fechas imposibles y cambio de año.
+- Pruebas de la tabla: bordes (7, 8, 16 y 17 de febrero), filas encimadas, vacíos, comas, fechas imposibles y cambio de año.
 - Pruebas de compra: fecha de temporada con total normal (se rechaza), cambio de fecha en el pedido, fecha sin precio, pedido creado antes de cambiar la tabla.
 - La compra completa en la demostración a 375 px, con una temporada con precio y otra sin él.
 - La página actual contra el servidor nuevo.
@@ -97,4 +97,4 @@ Los pasos se hacen seguidos. Va **antes** del cupo por horario, porque hoy esas 
 ## Pendiente del propietario, no detiene la construcción
 
 - El multiplicador de cada temporada. El de febrero de 2026 era 1.9.
-- Si el 10 de mayo y el 21 de marzo empiezan uno o dos días antes.
+- Si el Día de las Madres empieza antes del 10 de mayo. Se cambia en la tabla.
