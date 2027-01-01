@@ -1,6 +1,6 @@
 # Cambios y verificación — versión comercial local
 
-## Precios de temporada según el día de entrega (31 de diciembre de 2026, sin publicar)
+## Precios de temporada según el día de entrega (31 de diciembre de 2026)
 
 - El precio depende del día de **entrega**, no del día de compra. Se controla en la pestaña nueva `Temporadas`: San Valentín del 8 al 16 de febrero, 21 de marzo, Día de las Madres del 10 al 12 de mayo y 21 de septiembre. Sin multiplicador, esas fechas no se venden en línea y la página ofrece WhatsApp.
 - El carrito pide el día de entrega y muestra el precio de ese día; en el pedido se recalcula si el cliente cambia la fecha. El servidor decide el precio y no acepta un total de otra fecha.
