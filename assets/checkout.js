@@ -3,7 +3,7 @@
 (function(){
   'use strict';
   const core=window.FloristCore,cart=window.FloristCart,config=window.FLORIST_CONFIG,analytics=window.FloristAnalytics;
-  const ORDER_KEY='aurea-order-v1',ZONE_KEY='aurea-cart-zone',SDK='https://sdk.clip.mx/js/clip-sdk.js';
+  const ORDER_KEY='aurea-order-v1',ZONE_KEY='aurea-cart-zone',DATE_KEY='aurea-cart-date',SDK='https://sdk.clip.mx/js/clip-sdk.js';
   const FIELDS=['name','phone','email','recipient','street','neighborhood','postalCode','date','time','dedication','notes','accepted'];
   const MESSAGES={name:'Escribe tu nombre.',phone:'Escribe un teléfono de 10 dígitos.',email:'Revisa tu correo: debe tener la forma nombre@ejemplo.com.',recipient:'Escribe el nombre de quien recibe.',street:'Escribe la calle y el número.',neighborhood:'Escribe la colonia.',postalCode:'Escribe un código postal de cinco dígitos.',date:'Elige una fecha de entrega a partir de hoy y dentro de los próximos 90 días.',time:'Elige un horario preferido.',dedication:'La dedicatoria admite hasta 500 caracteres.',notes:'Las indicaciones admiten hasta 500 caracteres.',accepted:'Confirma que leíste las condiciones y el aviso de privacidad.',zone:'Vuelve al carrito y elige tu zona de entrega.'};
 
@@ -14,7 +14,7 @@
     const money=cents=>core.money(cents/100);
     const float=document.querySelector('.contact-float');if(float)float.hidden=true;
     let api='';try{api=core.apiBaseUrl(config.api?.baseUrl);}catch{}
-    let quote=null,order=null,card=null,polling=null,busy=false,days=null;
+    let quote=null,order=null,card=null,polling=null,busy=false,days=null,asked=0,pricing=false;
 
     const el=(tag,props={},children=[])=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(props)){if(key==='text')node.textContent=value;else if(key==='class')node.className=value;else node.setAttribute(key,value);}node.append(...children);return node;};
     const store={
@@ -33,8 +33,7 @@
     async function loadDays(){
       try{
         const response=await fetch(api+'/api/entregas',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
-        const data=response.ok?await response.json():null;
-        return data&&/^\d{4}-\d{2}-\d{2}$/.test(data.today)&&/^\d{4}-\d{2}-\d{2}$/.test(data.last)&&Array.isArray(data.todayTimes)&&data.closed&&typeof data.closed==='object'?data:null;
+        return response.ok?core.deliveryView(await response.json()):null;
       }catch{return null;}
     }
     function notice(text,link){
@@ -60,6 +59,7 @@
       $('checkout-subtotal').textContent=money(data.subtotalCents);$('checkout-iva').textContent=money(data.ivaCents);
       $('checkout-shipping').textContent=data.shippingCents===0?'Sin costo':money(data.shippingCents);
       $('checkout-total').textContent=money(data.totalCents)+' MXN';
+      $('checkout-season').hidden=!data.season;$('checkout-season').textContent=data.season?core.seasonText(data.season):'';
       $('checkout-zone').textContent='Zona de entrega: '+data.zone+'. Para cambiarla, vuelve al carrito.';
     }
 
@@ -112,21 +112,48 @@
       const problem=date?core.deliveryProblem(days,{date,time:''}):null;
       fieldError('date',problem?.text);
     }
-    form.elements.date.addEventListener('change',checkDay);
+    const validDay=value=>core.isDay(value)&&value>=form.elements.date.min&&value<=form.elements.date.max;
+    // Nota junto a la fecha: está a la vista al elegirla, a diferencia del resumen en un teléfono.
+    function dayNote(text,link){
+      const box=$('checkout-day-note');box.hidden=!text&&!link;
+      box.replaceChildren(document.createTextNode(text||''),...(link?[el('a',{href:link,class:'btn secondary',text:'Pedir precio por WhatsApp ↗',target:'_blank',rel:'noopener noreferrer'})]:[]));
+    }
+    // Temporada sin precio: el mensaje lleva los arreglos y la fecha.
+    const askPrice=date=>dayNote('',whatsapp(['Hola, quisiera saber el precio de estos arreglos para el '+core.dayName(date)+':','',...(quote?.lines||[]).map(line=>'• '+line.quantity+' × '+line.name),'','Zona de entrega: '+(quote?.zone||'por confirmar')].join('\n')));
+    function setPricing(on){pricing=on;const button=$('checkout-submit');button.disabled=on||busy;button.textContent=on?'Calculando tu total…':'Continuar al pago';$('checkout-totals').setAttribute('aria-busy',String(on));}
+    // El precio depende del día de entrega: cada cambio se vuelve a cotizar. Si dos respuestas se cruzan, vale la última fecha.
+    async function requote(){
+      const date=form.elements.date.value,turn=++asked;
+      setPricing(false);dayNote('');
+      if(!quote||!validDay(date))return;
+      try{sessionStorage.setItem(DATE_KEY,date);}catch{}
+      if(days?.closed[date]){if(days.closed[date]==='temporada')askPrice(date);return;}
+      setPricing(true);
+      const response=await call('/api/carrito',{items:cart.items(),zone:quote.zone,date});
+      if(turn!==asked)return;
+      setPricing(false);
+      if(response.status===200&&response.data.season?.priced===false){refuseDay('date',{reason:'temporada',next:null});return;}
+      // Sin respuesta útil se conserva el resumen: al enviar, el servidor compara el total con el de esa fecha.
+      if(response.status!==200||!response.data.payable)return;
+      const before=quote.totalCents;quote=response.data;summary(quote);
+      if(quote.season||quote.totalCents!==before)dayNote((quote.season?core.seasonText(quote.season):'Ese día tiene el precio normal.')+(quote.totalCents!==before?' Tu total ahora es de '+money(quote.totalCents)+' MXN.':''));
+    }
+    form.elements.date.addEventListener('change',()=>{checkDay();return requote();});
     // El servidor rechazó la fecha: se recuerda para no volver a ofrecerla y se explica en el campo.
     function refuseDay(field,delivery){
       if(days&&field==='date'&&form.elements.date.value)days.closed[form.elements.date.value]=delivery.reason;
       showErrors({[field]:core.deliveryText(delivery.reason,delivery.next)});
+      if(delivery.reason==='temporada'&&form.elements.date.value)askPrice(form.elements.date.value);
     }
     form.addEventListener('submit',async event=>{
-      event.preventDefault();if(busy||!quote)return;
+      event.preventDefault();if(busy||pricing||!quote)return;
       const data=readForm();
       if(!showErrors(validate(data)))return;
       const button=$('checkout-submit');busy=true;button.disabled=true;button.textContent='Guardando tu pedido…';clearNotice();
       const response=await call('/api/pedidos',{items:cart.items(),zone:quote.zone,expectedTotalCents:quote.totalCents,...data});
       busy=false;button.disabled=false;button.textContent='Continuar al pago';
       if(response.status===201&&response.data.order&&response.data.key){
-        order={order:response.data.order,key:response.data.key,totalCents:response.data.totalCents,clipKey:response.data.clipKey||'',summary:{lines:response.data.lines,subtotalCents:response.data.subtotalCents,ivaCents:response.data.ivaCents,shippingCents:response.data.shippingCents,totalCents:response.data.totalCents,zone:response.data.zone}};
+        order={order:response.data.order,key:response.data.key,totalCents:response.data.totalCents,clipKey:response.data.clipKey||'',summary:{lines:response.data.lines,subtotalCents:response.data.subtotalCents,ivaCents:response.data.ivaCents,shippingCents:response.data.shippingCents,totalCents:response.data.totalCents,zone:response.data.zone,season:response.data.season}};
         store.write(order);showPayment();return;
       }
       if(response.status===400&&response.data.code&&MESSAGES[response.data.code]){
@@ -136,7 +163,7 @@
       }
       if(response.status===409&&response.data.code==='total_changed'&&response.data.quote){
         quote=response.data.quote;summary(quote);
-        notice('El total de tu pedido cambió porque se actualizó un precio o el envío. Revisa el resumen y vuelve a continuar.');return;
+        notice(quote.season?core.seasonText(quote.season)+' El total de tu pedido ahora es de '+money(quote.totalCents)+' MXN. Revisa el resumen y vuelve a continuar.':'El total de tu pedido cambió porque se actualizó un precio o el envío. Revisa el resumen y vuelve a continuar.');return;
       }
       if(response.status===409){stop('Tu carrito cambió: algún arreglo ya no está disponible o falta la zona de entrega.');return;}
       if(response.status===429){notice('Hiciste varios intentos seguidos. Espera unos minutos y vuelve a intentar.');return;}
@@ -259,7 +286,7 @@
     // Enlace privado del pedido: la llave va después de «#» y no se envía a ningún servidor.
     const orderLink=()=>({href:'/mi-pedido.html#'+order.order+'.'+order.key,text:'Ver mi pedido'});
     // Pedido concretado: lo ya comprado sale del carrito y la siguiente compra empieza desde cero.
-    function done(){if(!order.tracked){order.tracked=true;store.write(order);cart.update([]);analytics?.track('purchase',{request_id:order.order},order.order);}}
+    function done(){if(!order.tracked){order.tracked=true;store.write(order);cart.update([]);try{sessionStorage.removeItem(DATE_KEY);}catch{}analytics?.track('purchase',{request_id:order.order},order.order);}}
     function handle(state){
       if(state.status==='pagado'){
         clearInterval(polling);closeSecure();done();
@@ -305,12 +332,15 @@
     if(!items.length){stop('Tu carrito está vacío.',{href:'/catalogo.html',text:'Explorar arreglos'});return;}
     let zone='';try{zone=sessionStorage.getItem(ZONE_KEY)||'';}catch{}
     if(!zone||zone==='__otra'){stop('Elige tu zona de entrega en el carrito para calcular el envío.');return;}
-    const [quoted,available]=await Promise.all([call('/api/carrito',{items,zone}),loadDays()]);days=available;
+    form.elements.date.min=core.localDate();form.elements.date.max=core.addDays(core.localDate(),90);
+    let date='';try{date=sessionStorage.getItem(DATE_KEY)||'';}catch{}
+    if(!validDay(date))date='';
+    const [quoted,available]=await Promise.all([call('/api/carrito',{items,zone,...(date?{date}:{})}),loadDays()]);days=available;
     if(quoted.status!==200){stop('No pudimos calcular tu total. Revisa tu conexión e intenta de nuevo.',{href:'/pedido.html',text:'Reintentar'});return;}
+    if(quoted.data.season?.priced===false){stop(core.deliveryText('temporada'));return;}
     if(!quoted.data.payable){stop('Tu carrito cambió: algún arreglo ya no está disponible o falta la zona de entrega.');return;}
     quote=quoted.data;summary(quote);
-    form.elements.date.min=core.localDate();
-    form.elements.date.max=new Date(new Date(core.localDate()+'T12:00:00Z').getTime()+90*86400000).toISOString().slice(0,10);
-    step(1);
+    form.elements.date.value=date;
+    step(1);checkDay();
   });
 })();

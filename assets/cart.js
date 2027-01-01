@@ -37,15 +37,17 @@
   const reasons={unavailable:'no está disponible por ahora',not_found:'ya no está en el catálogo',not_buyable:'se confirma por WhatsApp antes de venderse'};
   const reason=code=>reasons[code]||'ya no se puede comprar en línea';
 
-  // Resumen para enviar el carrito por WhatsApp. Usa los importes que devolvió el servidor.
-  function message(quote,money){
+  // Resumen para enviar el carrito por WhatsApp. Usa los importes que devolvió el servidor; una fecha sin precio no los trae.
+  function message(quote,money,day=''){
+    const priced=Number.isInteger(quote.totalCents);
     const pesos=cents=>money(cents/100);
     return ['Hola, quisiera pedir estos arreglos de Áurea Lidia:','',
-      ...quote.lines.map(line=>'• '+line.quantity+' × '+line.name+' — '+pesos(line.lineCents)),'',
+      ...quote.lines.map(line=>'• '+line.quantity+' × '+line.name+(priced?' — '+pesos(line.lineCents):'')),'',
+      ...(day?['Día de entrega: '+day]:[]),
       'Zona de entrega: '+(quote.zone||'por confirmar'),
       'Envío: '+(quote.shippingCents===null||quote.shippingCents===undefined?'por cotizar':quote.shippingCents===0?'sin costo':pesos(quote.shippingCents)),
-      'Total: '+pesos(quote.totalCents)+' MXN'+(quote.zone?'':' (sin envío)'),
-      '','Precios con IVA incluido según la web. Solicito confirmar disponibilidad, entrega y forma de pago.'].join('\n');
+      'Total: '+(priced?pesos(quote.totalCents)+' MXN'+(quote.zone?'':' (sin envío)'):'por confirmar'),
+      '',priced?'Precios con IVA incluido según la web. Solicito confirmar disponibilidad, entrega y forma de pago.':'La página todavía no tiene precio para esa fecha. ¿Me dicen el precio y si hay disponibilidad?'].join('\n');
   }
 
   let items=[],storage,win;

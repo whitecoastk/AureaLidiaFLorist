@@ -1,15 +1,17 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {open}=require('./fixtures/mini-dom.cjs'),core=require('../assets/core.js');
+const inDays=count=>core.localDate(new Date(Date.now()+count*86400000));
 const quote={payable:true,lines:[{name:'Ramo Mediano',quantity:1,lineCents:104284}],subtotalCents:89900,ivaCents:14384,shippingCents:0,totalCents:104284,zone:'Cuauhtémoc'};
 const good={name:'Ana López',phone:'5512345678',email:'ana@example.com',recipient:'María Pérez',street:'Av. Universidad 1200',neighborhood:'Del Valle',postalCode:'06000',date:core.localDate(new Date(Date.now()+3*86400000)),time:'13-17'};
 // Página de pedido en el paso 1, con carrito y zona elegidos. order: lo que responde POST /api/pedidos.
-async function page(order,values={},priced=quote){
-  const p=open({html:'pedido.html',scripts:['assets/checkout.js'],url:'https://aurealidiaflorist.com/pedido.html',session:{'aurea-cart-zone':'Cuauhtémoc'},dataset:{catalogSource:'api'},
-    responses:{'/api/carrito':{status:200,body:priced},'/api/pedidos':order},catalog:{FloristCart:{items:()=>[{id:'1',quantity:1}],update(){}},FloristProducts:async()=>[],FloristCheckout:async()=>true}});
+async function page(order,values={},priced=quote,{session={},days}={}){
+  const p=open({html:'pedido.html',scripts:['assets/checkout.js'],url:'https://aurealidiaflorist.com/pedido.html',session:{'aurea-cart-zone':'Cuauhtémoc',...session},dataset:{catalogSource:'api'},
+    responses:{'/api/carrito':typeof priced==='function'?priced:{status:200,body:priced},'/api/entregas':days&&{status:200,body:days},'/api/pedidos':order},catalog:{FloristCart:{items:()=>[{id:'1',quantity:1}],update(){}},FloristProducts:async()=>[],FloristCheckout:async()=>true}});
   await p.ready();assert.equal(p.ids['checkout-form'].hidden,false,'el formulario está a la vista');
   for(const [id,value] of Object.entries({...good,...values}))p.ids[id].value=value;p.ids.accepted.checked=true;
   const type=(id,value)=>{p.ids[id].value=value;return p.ids['checkout-form'].fire('input');};
-  return Object.assign(p,{type,submit:()=>p.ids['checkout-form'].fire('submit'),error:id=>p.ids[id+'-error'].textContent,notice:()=>p.ids['checkout-notice'].textContent,sent:()=>p.calls.filter(call=>call.path==='/api/pedidos')});
+  const pick=date=>{p.ids.date.value=date;return p.ids.date.fire('change');};
+  return Object.assign(p,{type,pick,submit:()=>p.ids['checkout-form'].fire('submit'),error:id=>p.ids[id+'-error'].textContent,notice:()=>p.ids['checkout-notice'].textContent,sent:()=>p.calls.filter(call=>call.path==='/api/pedidos')});
 }
 
 test('si los pedidos no están disponibles se dice así, sin culpar a la conexión del cliente',async()=>{
@@ -42,4 +44,51 @@ test('lo que rechazó el servidor sigue señalado hasta que ese campo cambie',as
   const p=await page({status:400,body:{code:'date'}});await p.submit();assert.ok(p.error('date'));
   await p.type('notes','Tocar el timbre');assert.ok(p.error('date'));
   await p.type('date',core.localDate(new Date(Date.now()+5*86400000)));assert.equal(p.error('date'),'');
+});
+
+// Servidor de ejemplo: los días 20 a 25 son San Valentín y el 30 es una temporada sin precio.
+const season={name:'San Valentín',from:inDays(20),to:inDays(25),priced:true};
+const priceFor=date=>{const on=date>=season.from&&date<=season.to,cents=on?113800:59900;return {...quote,lines:[{name:'Ramo Mediano',quantity:1,lineCents:cents}],subtotalCents:cents,ivaCents:0,totalCents:cents,date:date||null,season:on?season:null};};
+const seasonal=body=>({status:200,body:priceFor(body.date)});
+const days={today:inDays(0),last:inDays(90),todayTimes:['09-13','13-17','17-20','flexible'],closed:{[inDays(30)]:'temporada'}};
+test('la fecha elegida en el carrito llega puesta y con su precio',async()=>{
+  const p=open({html:'pedido.html',scripts:['assets/checkout.js'],url:'https://aurealidiaflorist.com/pedido.html',session:{'aurea-cart-zone':'Cuauhtémoc','aurea-cart-date':inDays(21)},dataset:{catalogSource:'api'},
+    responses:{'/api/carrito':seasonal,'/api/entregas':{status:200,body:days}},catalog:{FloristCart:{items:()=>[{id:'1',quantity:1}],update(){}},FloristProducts:async()=>[],FloristCheckout:async()=>true}});
+  await p.ready();
+  assert.equal(p.ids.date.value,inDays(21));assert.equal(p.ids['checkout-total'].textContent,'$1,138 MXN');
+  assert.equal(p.ids['checkout-season'].hidden,false);assert.equal(p.ids['checkout-season'].textContent,core.seasonText(season));
+});
+test('una fecha guardada que ya pasó se descarta',async()=>{
+  const p=await page(null,{},seasonal,{days,session:{'aurea-cart-date':inDays(-1)}});
+  assert.equal(p.calls.find(call=>call.path==='/api/carrito').body.date,undefined);
+});
+test('cambiar la fecha recalcula el total, lo explica junto al campo y se envía el precio nuevo',async()=>{
+  const p=await page({status:503,body:{}},{},seasonal,{days});
+  await p.pick(inDays(22));
+  assert.equal(p.ids['checkout-total'].textContent,'$1,138 MXN');assert.match(p.ids['checkout-day-note'].textContent,/Precio de San Valentín.*Tu total ahora es de \$1,138 MXN/);
+  assert.equal(p.session['aurea-cart-date'],inDays(22));
+  await p.submit();assert.equal(p.sent()[0].body.expectedTotalCents,113800);assert.equal(p.sent()[0].body.date,inDays(22));
+  await p.pick(inDays(3));
+  assert.equal(p.ids['checkout-total'].textContent,'$599 MXN');assert.match(p.ids['checkout-day-note'].textContent,/Tu total ahora es de \$599 MXN/);assert.equal(p.ids['checkout-season'].hidden,true);
+});
+test('si se cambia dos veces seguidas gana la última fecha, aunque la primera respuesta llegue después; mientras tanto no se envía',async()=>{
+  const waiting=[],p=await page({status:503,body:{}},{},body=>body.date?new Promise(resolve=>waiting.push(()=>resolve(seasonal(body)))):seasonal(body),{days});
+  const first=p.pick(inDays(22)),second=p.pick(inDays(5));
+  assert.equal(p.ids['checkout-submit'].disabled,true);await p.submit();assert.equal(p.sent().length,0);
+  waiting[1]();await second;waiting[0]();await first;await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(p.ids['checkout-total'].textContent,'$599 MXN');assert.equal(p.ids['checkout-submit'].disabled,false);
+});
+test('una fecha de temporada sin precio lleva a WhatsApp y no se envía',async()=>{
+  const p=await page({status:201,body:{}},{},seasonal,{days});
+  await p.pick(inDays(30));
+  assert.match(p.error('date'),/todavía no vendemos en línea/);
+  const link=p.ids['checkout-day-note'].button('Pedir precio por WhatsApp ↗');assert.match(decodeURIComponent(link.href),/Ramo Mediano/);assert.ok(decodeURIComponent(link.href).includes(core.dayName(inDays(30))));
+  await p.submit();assert.equal(p.sent().length,0);
+  // Aunque la página no lo sepa, el servidor la rechaza y se explica igual.
+  const unaware=await page({status:400,body:{code:'date',delivery:{reason:'temporada',next:inDays(31)}}},{},seasonal);
+  await unaware.submit();assert.match(unaware.error('date'),/todavía no vendemos en línea/);assert.ok(unaware.ids['checkout-day-note'].button('Pedir precio por WhatsApp ↗'));
+});
+test('si el servidor responde que el total cambió por la temporada, se dice cuál',async()=>{
+  const p=await page({status:409,body:{code:'total_changed',quote:priceFor(inDays(21))}},{},seasonal,{days});
+  await p.submit();assert.match(p.notice(),/San Valentín/);assert.match(p.notice(),/\$1,138/);assert.equal(p.ids['checkout-total'].textContent,'$1,138 MXN');
 });

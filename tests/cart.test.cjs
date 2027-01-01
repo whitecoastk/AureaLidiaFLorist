@@ -45,6 +45,12 @@ test('el mensaje de WhatsApp resume el carrito con importes del servidor',()=>{
   assert.match(cart.message({...quote,shippingCents:0,zone:'Cuauhtémoc',totalCents:243252},core.money),/Envío: sin costo/);
   assert.match(cart.reason('unavailable'),/no está disponible/);assert.match(cart.reason('not_found'),/ya no está en el catálogo/);assert.match(cart.reason('not_buyable'),/WhatsApp/);assert.equal(typeof cart.reason('otro'),'string');
 });
+test('el mensaje de WhatsApp lleva el día de entrega y, si todavía no tiene precio, lo pide',()=>{
+  const quote={lines:[{id:'1',name:'Ramo Mediano',quantity:1,unitCents:113800,lineCents:113800}],shippingCents:10000,zone:'Miguel Hidalgo',totalCents:123800};
+  assert.match(cart.message(quote,core.money,'domingo 14 de febrero'),/Día de entrega: domingo 14 de febrero\n[\s\S]*Total: \$1,238 MXN/);
+  const open=cart.message({...quote,lines:[{...quote.lines[0],unitCents:null,lineCents:null}],totalCents:null},core.money,'domingo 21 de marzo');
+  assert.match(open,/1 × Ramo Mediano\n/);assert.match(open,/Total: por confirmar/);assert.match(open,/¿Me dicen el precio/);assert.doesNotMatch(open,/\$0|NaN|null/);
+});
 test('solo los arreglos que el servidor marca comprables muestran Agregar al carrito',()=>{
   const config={staticIds:[]},p=products.find(p=>p.status==='published');
   const buyable={...p,priceType:'fixed',availability:'available',buyable:true};

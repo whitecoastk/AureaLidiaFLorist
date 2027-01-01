@@ -17,6 +17,10 @@ class Element{
   addEventListener(type,listener){(this.listeners[type]||=[]).push(listener);}
   async fire(type,extra={}){for(const listener of this.listeners[type]||[])await listener({preventDefault(){},target:this,currentTarget:this,...extra});}
   focus(){Element.focused=this;}
+  closest(){return this.parent||(this.parent=new Element('div'));}
+  get options(){return this.children.filter(child=>child.tagName==='OPTION');}
+  get selectedOptions(){return this.options.filter(option=>option.value===this.value);}
+  get classList(){const names=()=>new Set((this.attributes.class||'').split(' ').filter(Boolean)),save=set=>{this.attributes.class=[...set].join(' ');};return {contains:name=>names().has(name),add:name=>save(names().add(name)),remove:name=>{const set=names();set.delete(name);save(set);},toggle:(name,on)=>this.classList[on?'add':'remove'](name)};}
   querySelector(selector){return this.find(node=>node.tagName===selector.toUpperCase())||new Element(selector);}
   scrollIntoView(){}
   showModal(){this.open=true;}
@@ -47,7 +51,7 @@ function open({html,scripts,url,responses={},session={},local={},config,catalog=
     return {ok:answer.status<400,status:answer.status,json:async()=>answer.body??{}};
   };
   const window={FloristCore:require('../../assets/core.js'),FLORIST_CONFIG:config||{whatsapp:'525618689260',api:{baseUrl:'https://api.test'},pricing:{ivaRate:0.16}},addEventListener:(type,listener)=>{(listeners['window:'+type]||=[]).push(listener);},matchMedia:()=>({matches:true}),...catalog};
-  const context={window,document,location:place,history:{replaceState(_,__,next){location.href=new URL(next,location.href).href;}},sessionStorage:memory(session),localStorage:memory(local),fetch,URL,URLSearchParams,AbortSignal,JSON,Intl,Date,setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto,matchMedia:()=>({matches:true}),console};
+  const context={window,document,location:place,history:{replaceState(_,__,next){location.href=new URL(next,location.href).href;}},sessionStorage:memory(session),localStorage:memory(local),fetch,URL,URLSearchParams,AbortSignal,AbortController,JSON,Intl,Date,setTimeout,clearTimeout,setInterval,clearInterval,crypto:globalThis.crypto,matchMedia:()=>({matches:true}),console};
   vm.createContext(context);
   for(const script of scripts)vm.runInContext(fs.readFileSync(path.join(root,script),'utf8'),context,{filename:script});
   const atLoad=location.href;

@@ -92,7 +92,18 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
   }
   // Días y horarios de entrega que informa el servidor de la tienda (GET /api/entregas).
   const dayName = day => new Intl.DateTimeFormat('es-MX', {timeZone:'UTC', weekday:'long', day:'numeric', month:'long'}).format(new Date(day+'T12:00:00Z')).replace(',','');
+  const addDays = (day, count) => new Date(Date.parse(day+'T12:00:00Z')+count*86400000).toISOString().slice(0,10);
+  const isDay = value => /^\d{4}-\d{2}-\d{2}$/.test(value||'');
+  // La respuesta de /api/entregas, o null si no tiene la forma esperada: entonces decide el servidor al enviar.
+  const deliveryView = data => data&&isDay(data.today)&&isDay(data.last)&&Array.isArray(data.todayTimes)&&data.closed&&typeof data.closed==='object' ? data : null;
+  // Temporadas: «del 8 al 16 de febrero», «el 21 de marzo», «del 30 de diciembre al 2 de enero».
+  function seasonRange(from, to) {
+    const date = day => new Intl.DateTimeFormat('es-MX', {timeZone:'UTC', day:'numeric', month:'long'}).format(new Date(day+'T12:00:00Z'));
+    return from===to ? 'el '+date(from) : 'del '+(from.slice(0,7)===to.slice(0,7) ? Number(from.slice(8)) : date(from))+' al '+date(to);
+  }
+  const seasonText = ({name, from, to}) => 'Precio '+(/^d[ií]a /i.test(name) ? 'del ' : 'de ')+name+', '+seasonRange(from, to)+'.';
   function deliveryText(reason, next) {
+    if (reason==='temporada') return 'Para esa fecha todavía no vendemos en línea. Escríbenos por WhatsApp y te damos el precio.'+(next ? ' El siguiente día que puedes comprar aquí es el '+dayName(next)+'.' : '');
     if (reason==='horario') return 'Ese horario ya empezó. Elige otro o cambia la fecha.';
     const why = {cerrado:'Ese día no hacemos entregas.',lleno:'Ese día ya no recibe más pedidos.',hora:'Ya no recibimos pedidos para hoy.'}[reason] || 'Ese día no está disponible.';
     return why+(next ? ' El siguiente día disponible es el '+dayName(next)+'.' : ' Escríbenos por WhatsApp para buscar otra fecha.');
@@ -101,7 +112,7 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
     if (!view) return null;
     if (view.closed[date]) {
       let next = date;
-      do next = new Date(Date.parse(next+'T12:00:00Z')+86400000).toISOString().slice(0,10); while (next<=view.last && view.closed[next]);
+      do next = addDays(next, 1); while (next<=view.last && view.closed[next]);
       return {field:'date', text:deliveryText(view.closed[date], next<=view.last ? next : null)};
     }
     return date===view.today && time && !view.todayTimes.includes(time) ? {field:'time', text:deliveryText('horario')} : null;
@@ -166,7 +177,7 @@ const catalogMetadata = [{"id":"1","slug":"ramo-mediano-1","status":"published",
       return draft.productId===productId&&typeof draft.text==='string'&&draft.text.length<=500&&Number.isFinite(draft.at)&&draft.at<=now&&now-draft.at<=600000?draft.text:'';
     }catch{return '';}
   }
-  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, deliveryText, deliveryProblem, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, amountLabels, canBuy, apiBaseUrl};
+  return {occasions, money, safeImage, deliveryImage, validateProducts, priceLabel, filterProducts, localDate, addDays, isDay, dayName, deliveryView, deliveryText, deliveryProblem, seasonRange, seasonText, validateOrder, orderMessage, whatsappUrl, attributionFrom, timeLabels, canRequest, availabilityLabel, requestLabel, consumeDedication, shuffleProducts, toCents, taxedCents, applyTax, amountLabels, canBuy, apiBaseUrl};
 });
 
 (function(root,factory){

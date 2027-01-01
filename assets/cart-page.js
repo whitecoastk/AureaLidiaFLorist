@@ -5,13 +5,13 @@
   document.addEventListener('DOMContentLoaded',async()=>{
     const content=document.getElementById('cart-content');if(!content||!cart)return;
     const $=id=>document.getElementById(id);
-    const els={notice:$('cart-notice'),loading:$('cart-loading'),empty:$('cart-empty'),lines:$('cart-lines'),title:$('cart-lines-title'),zone:$('cart-zone'),zoneField:$('cart-zone').closest('.field'),zoneHelp:$('cart-zone-help'),totals:$('cart-totals'),whatsapp:$('cart-whatsapp')};
-    const OTHER='__otra',ZONE_KEY='aurea-cart-zone';
+    const els={notice:$('cart-notice'),loading:$('cart-loading'),empty:$('cart-empty'),lines:$('cart-lines'),title:$('cart-lines-title'),zone:$('cart-zone'),zoneField:$('cart-zone').closest('.field'),zoneHelp:$('cart-zone-help'),date:$('cart-date'),dateField:$('cart-date').closest('.field'),dateNote:$('cart-date-note'),totals:$('cart-totals'),whatsapp:$('cart-whatsapp')};
+    const OTHER='__otra',ZONE_KEY='aurea-cart-zone',DATE_KEY='aurea-cart-date';
     // El resumen ya ofrece WhatsApp; el botón flotante taparía los importes.
     const float=document.querySelector('.contact-float');if(float)float.hidden=true;
     const money=cents=>core.money(cents/100);
     let api='';try{api=core.apiBaseUrl(config.api?.baseUrl);}catch{}
-    let controller=null,online=false,ownChange=false,canPay=false;
+    let controller=null,online=false,ownChange=false,canPay=false,days=null;
     const catalog=new Map();
 
     const el=(tag,props={},children=[])=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(props)){if(key==='text')node.textContent=value;else if(key==='class')node.className=value;else node.setAttribute(key,value);}node.append(...children);return node;};
@@ -52,19 +52,29 @@
         ]);
       }));
     }
+    const chosenDay=()=>{const value=els.date.value;return core.isDay(value)&&value>=els.date.min&&value<=els.date.max?value:'';};
+    // Explica la fecha elegida: temporada, día lleno o fuera de rango. Devuelve true si con ella se puede continuar.
+    function renderDay(result){
+      const date=chosenDay(),problem=date?core.deliveryProblem(days,{date}):null,season=result?.season;
+      const text=els.date.value&&!date?'Elige una fecha a partir de hoy y dentro de los próximos 90 días.':problem?.text||(season?(season.priced?core.seasonText(season):core.deliveryText('temporada')):'');
+      els.dateNote.textContent=text;els.dateNote.hidden=!text;
+      return Boolean(date)&&!problem&&season?.priced!==false;
+    }
     function renderTotals(result){
-      const set=(id,text)=>{$(id).textContent=text;};
+      const set=(id,text)=>{$(id).textContent=text;},show=cents=>Number.isInteger(cents)?money(cents):'Por confirmar';
+      const dayReady=renderDay(result),unpriced=result?.season?.priced===false;
+      els.whatsapp.textContent=unpriced?'Pedir precio por WhatsApp ↗':'Enviar pedido por WhatsApp ↗';
       if(!result){for(const id of ['cart-subtotal','cart-iva','cart-shipping','cart-total'])set(id,'—');els.whatsapp.href=whatsapp(plainMessage());$('cart-checkout').hidden=true;els.whatsapp.classList.remove('secondary');return;}
       const labels=core.amountLabels(result);
       set('cart-subtotal-label',labels.products);set('cart-iva-label',labels.tax);$('cart-iva-row').hidden=!labels.tax;
-      set('cart-subtotal',money(result.subtotalCents));set('cart-iva',money(result.ivaCents));
+      set('cart-subtotal',show(result.subtotalCents));set('cart-iva',show(result.ivaCents));
       set('cart-shipping',result.zoneKnown?(result.shippingCents===0?'Sin costo':money(result.shippingCents)):els.zone.value===OTHER?'Por cotizar':'Elige tu zona');
-      set('cart-total',money(result.totalCents)+' MXN');
-      els.whatsapp.href=whatsapp(cart.message(result,core.money));
-      // Con pago en línea disponible y carrito pagable, el paso principal es continuar; WhatsApp queda como alternativa.
-      const ready=canPay&&result.payable===true;
+      set('cart-total',show(result.totalCents)+(unpriced?'':' MXN'));
+      els.whatsapp.href=whatsapp(cart.message(result,core.money,chosenDay()?core.dayName(chosenDay()):''));
+      // Con pago en línea disponible, día elegido y carrito pagable, el paso principal es continuar; WhatsApp queda como alternativa.
+      const ready=canPay&&result.payable===true&&dayReady,missing=[!chosenDay()&&'el día',!els.zone.value&&'la zona'].filter(Boolean).join(' y ');
       $('cart-checkout').hidden=!ready;els.whatsapp.classList.toggle('secondary',ready);
-      $('cart-note').textContent=ready?'Importes en pesos mexicanos, calculados con el catálogo vigente. Pagarás con tarjeta en el siguiente paso.':'Importes en pesos mexicanos, calculados con el catálogo vigente. En esta página todavía no se realiza ningún cobro.';
+      $('cart-note').textContent=ready?'Importes en pesos mexicanos, calculados con el catálogo vigente. Pagarás con tarjeta en el siguiente paso.':canPay&&missing?'Elige '+missing+' de entrega para continuar con tu pedido.':'Importes en pesos mexicanos, calculados con el catálogo vigente. En esta página todavía no se realiza ningún cobro.';
     }
 
     async function quote(focus){
@@ -72,14 +82,14 @@
       controller?.abort();const current=controller=new AbortController();
       const timer=setTimeout(()=>current.abort(),12000);
       els.totals.setAttribute('aria-busy','true');
-      const zone=els.zone.value&&els.zone.value!==OTHER?els.zone.value:null;
+      const zone=els.zone.value&&els.zone.value!==OTHER?els.zone.value:null,date=chosenDay();
       try{
-        const response=await fetch(api+'/api/carrito',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,...(zone?{zone}:{})}),signal:current.signal});
+        const response=await fetch(api+'/api/carrito',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,...(zone?{zone}:{}),...(date?{date}:{})}),signal:current.signal});
         if(current!==controller)return;
         if(response.status===429)throw Object.assign(Error(),{friendly:'Hiciste muchos cambios seguidos. Espera un minuto y vuelve a intentar.'});
         if(!response.ok)throw Error();
         const result=await response.json();
-        if(!Array.isArray(result.lines)||!Array.isArray(result.removed)||!Number.isInteger(result.totalCents))throw Error();
+        if(!Array.isArray(result.lines)||!Array.isArray(result.removed)||!Number.isInteger(result.totalCents)&&result.season?.priced!==false)throw Error();
         if(result.removed.length){
           change(cart.items().filter(item=>!result.removed.some(gone=>gone.id===item.id)));
           notice('Actualizamos tu carrito: '+result.removed.map(gone=>'«'+(gone.name||catalog.get(gone.id)?.name||'un arreglo')+'» '+cart.reason(gone.reason)).join('; ')+'.');
@@ -106,6 +116,10 @@
       change(cart.setQuantity(cart.items(),id,action==='remove'?0:item.quantity+(action==='inc'?1:-1)));
       if(online)quote({id,action});else offline();
     });
+    els.date.addEventListener('change',()=>{
+      try{if(chosenDay())sessionStorage.setItem(DATE_KEY,chosenDay());else sessionStorage.removeItem(DATE_KEY);}catch{}
+      quote();
+    });
     els.zone.addEventListener('change',()=>{
       try{sessionStorage.setItem(ZONE_KEY,els.zone.value);}catch{}
       els.zoneHelp.hidden=els.zone.value!==OTHER;
@@ -116,11 +130,15 @@
     // Sin servidor o con catálogo de respaldo: el carrito se puede revisar y enviar por WhatsApp, sin importes.
     function offline(){
       const items=cart.items();if(!items.length){showEmpty();return;}
-      els.loading.hidden=true;els.empty.hidden=true;content.hidden=false;els.zoneField.hidden=true;
+      els.loading.hidden=true;els.empty.hidden=true;content.hidden=false;els.zoneField.hidden=true;els.dateField.hidden=true;
       renderLines(items.map(item=>({id:item.id,name:catalog.get(item.id)?.name||'Arreglo ref. '+item.id,quantity:item.quantity})));renderTotals(null);
       notice('Por ahora no podemos calcular tu total en línea. Envíanos tu pedido por WhatsApp y te confirmamos precio y entrega.');
     }
 
+    // Días llenos, cerrados o de temporada sin precio. Si no se pueden consultar, decide el servidor.
+    async function loadDays(){
+      try{const response=await fetch(api+'/api/entregas',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});return response.ok?core.deliveryView(await response.json()):null;}catch{return null;}
+    }
     let zones=[];
     try{for(const product of await window.FloristProducts())catalog.set(product.id,product);zones=await window.FloristZones();canPay=await window.FloristCheckout();}catch{}
     online=Boolean(api)&&document.documentElement.dataset.catalogSource==='api';
@@ -129,6 +147,9 @@
     for(const zone of zones)els.zone.append(el('option',{value:zone.name,text:zone.name+' — '+(zone.feeCents===0?'sin costo':money(zone.feeCents))}));
     els.zone.append(el('option',{value:OTHER,text:'Mi zona no aparece'}));
     try{const saved=sessionStorage.getItem(ZONE_KEY);if(saved&&[...els.zone.options].some(option=>option.value===saved))els.zone.value=saved;}catch{}
+    if(canPay)days=await loadDays();
+    els.date.min=days?.today||core.localDate();els.date.max=days?.last||core.addDays(els.date.min,90);
+    try{els.date.value=sessionStorage.getItem(DATE_KEY)||'';if(!chosenDay())els.date.value='';}catch{}
     els.zoneHelp.hidden=els.zone.value!==OTHER;
     els.loading.hidden=true;els.empty.hidden=true;content.hidden=false;
     await quote();

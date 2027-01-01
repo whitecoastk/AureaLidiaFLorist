@@ -73,6 +73,14 @@ test('aviso de privacidad y condiciones describen la compra en línea y el papel
   assert.match(privacy,/prevenir fraudes/);assert.match(privacy,/dirección IP/);
   assert.match(terms,/Compras en línea/);assert.match(terms,/incluye IVA/);assert.doesNotMatch(terms,/Esta web no procesa pagos/);
 });
+test('las temporadas se escriben como se dicen',()=>{
+  assert.equal(core.seasonRange('2027-02-08','2027-02-16'),'del 8 al 16 de febrero');assert.equal(core.seasonRange('2027-03-21','2027-03-21'),'el 21 de marzo');
+  assert.equal(core.seasonRange('2026-12-30','2027-01-02'),'del 30 de diciembre al 2 de enero');
+  assert.equal(core.seasonText({name:'San Valentín',from:'2027-02-08',to:'2027-02-16',priced:true}),'Precio de San Valentín, del 8 al 16 de febrero.');
+  assert.equal(core.seasonText({name:'Día de las Madres',from:'2027-05-10',to:'2027-05-12',priced:true}),'Precio del Día de las Madres, del 10 al 12 de mayo.');
+  assert.match(core.deliveryText('temporada','2027-03-22'),/^Para esa fecha todavía no vendemos en línea\. Escríbenos por WhatsApp y te damos el precio\..*lunes 22 de marzo\.$/);
+  assert.match(core.deliveryText('temporada',null),/precio\.$/);
+});
 test('la página de pedido explica por qué un día no se puede elegir y propone el siguiente libre',()=>{
   const view={today:'2027-02-08',last:'2027-05-09',todayTimes:['17-20','flexible'],closed:{'2027-02-14':'lleno','2027-02-15':'cerrado','2027-05-09':'cerrado'}};
   const problem=(date,time='13-17')=>core.deliveryProblem(view,{date,time});
