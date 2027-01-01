@@ -3,21 +3,13 @@ import {HttpError} from './http.mjs';
 import {zoneKey} from './shipping.mjs';
 import {stamp} from './orders-store.mjs';
 import {TIME_SLOTS,HORIZON_DAYS} from './order-input.mjs';
+import {parseDay,addDays,blank} from './days.mjs';
+import {seasonOn} from './seasons.mjs';
+
+export {parseDay};
 
 const MAX_ORDERS=1000;
 const WEEKDAYS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
-const blank=value=>value===undefined||value===null||String(value).trim()==='';
-const addDays=(day,count)=>new Date(Date.parse(day+'T12:00:00Z')+count*86400000).toISOString().slice(0,10);
-
-// Fecha como se escribe en México (día/mes/año) o AAAA-MM-DD. Cualquier otra cosa es null: nunca se adivina.
-export function parseDay(value){
-  if(typeof value!=='string')return null;
-  const text=value.trim(),iso=text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),local=text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  const [year,month,day]=iso?iso.slice(1):local?[local[3],local[2],local[1]]:[];
-  if(!year)return null;
-  const result=year+'-'+month.padStart(2,'0')+'-'+day.padStart(2,'0'),parsed=new Date(result+'T12:00:00Z');
-  return !Number.isNaN(parsed.getTime())&&parsed.toISOString().slice(0,10)===result?result:null;
-}
 
 // Minutos desde medianoche. undefined si no se entiende.
 function parseHour(value){
@@ -67,15 +59,16 @@ const SLOT_STARTS=TIME_SLOTS.filter(slot=>slot!=='flexible').map(slot=>Number(sl
 const slotStart=slot=>slot==='flexible'?Math.max(...SLOT_STARTS):Number(slot.slice(0,2))*60;
 // Un pedido sin pagar no aparta lugar. Cualquier otro estado, incluso uno que escriba el propietario, sí cuenta.
 const FREES=/^(?:pendiente|vencid|cancelad|rechazad|reembols)/;
-const MESSAGES={cerrado:'Ese día no hacemos entregas.',lleno:'Ese día ya no recibe más pedidos.',hora:'Ya no recibimos pedidos para hoy.',horario:'Ese horario ya empezó.'};
+const MESSAGES={cerrado:'Ese día no hacemos entregas.',lleno:'Ese día ya no recibe más pedidos.',hora:'Ya no recibimos pedidos para hoy.',horario:'Ese horario ya empezó.',temporada:'Para esa fecha todavía no vendemos en línea.'};
 
 export function createDeliveries({catalog,store,now=Date.now,cacheMs=30000}){
   let cached=null,cachedAt=-Infinity,pending=null;
 
-  async function rules(){
-    const {deliveries}=await catalog.get();
-    if(!deliveries)throw new HttpError(503,'Las fechas de entrega no están disponibles.');
-    return deliveries;
+  // paying: el precio ya quedó en el pedido, así que no hace falta saber las temporadas.
+  async function rules({paying=false}={}){
+    const {deliveries,seasons}=await catalog.get();
+    if(!deliveries||!seasons&&!paying)throw new HttpError(503,'Las fechas de entrega no están disponibles.');
+    return {...deliveries,seasons};
   }
   async function count({limited}){
     const taken=new Map();
@@ -90,20 +83,22 @@ export function createDeliveries({catalog,store,now=Date.now,cacheMs=30000}){
     const text=stamp(now()),today=text.slice(0,10),minutes=Number(text.slice(11,13))*60+Number(text.slice(14,16));
     return {today,last:addDays(today,HORIZON_DAYS),todayTimes:TIME_SLOTS.filter(slot=>slotStart(slot)>minutes),minutes};
   }
-  function reasonFor(day,{rule},taken,{today,todayTimes,minutes}){
+  function reasonFor(day,{rule,seasons},taken,{today,todayTimes,minutes}){
     const {max,cutoff}=rule(day);
     if(max===0)return 'cerrado';
     if(day===today&&(!todayTimes.length||cutoff!==null&&minutes>=cutoff))return 'hora';
-    return max!==null&&(taken.get(day)||0)>=max?'lleno':null;
+    if(max!==null&&(taken.get(day)||0)>=max)return 'lleno';
+    // Temporada sin multiplicador: todavía no tiene precio.
+    return seasons&&seasonOn(seasons,day)?.multiplier===null?'temporada':null;
   }
 
-  // null si se puede entregar; si no, el motivo y el siguiente día libre. paying: el pedido ya se hizo a tiempo,
+  // null si se puede entregar; si no, el motivo y el siguiente día libre. paying: el pedido ya se hizo a tiempo y con su precio,
   // así que solo importa que el día siga abierto y con lugar.
   async function refusal({date,time,paying=false}){
     if(!date)return null;
-    const current=await rules(),taken=await count(current),moment=clock();
+    const current=await rules({paying}),taken=await count(current),moment=clock();
     const reason=reasonFor(date,current,taken,moment);
-    if(reason&&!(paying&&reason==='hora')){
+    if(reason&&!(paying&&['hora','temporada'].includes(reason))){
       let next=addDays(date>moment.today?date:moment.today,1);
       while(next<=moment.last&&reasonFor(next,current,taken,moment))next=addDays(next,1);
       return {field:'date',message:MESSAGES[reason],delivery:{reason,next:next<=moment.last?next:null}};

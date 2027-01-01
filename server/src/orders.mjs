@@ -155,11 +155,12 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
   async function create(input){
     let data;
     try{data=await catalog.get();}catch{throw new HttpError(503,'Catálogo no disponible.');}
-    const priced=quote({items:input.items,zone:input.zone},{products:data.products,zones:data.zones,ivaRate,core});
-    if(!priced.payable||data.stale)throw Object.assign(new HttpError(409,'Tu carrito cambió.','cart_changed'),{body:{quote:{...priced,payable:false,stale:data.stale}}});
-    if(priced.totalCents!==input.expectedTotalCents)throw Object.assign(new HttpError(409,'El total cambió.','total_changed'),{body:{quote:{...priced,stale:false}}});
+    // La fecha va primero: una temporada sin precio no tiene total que comparar.
     const refusal=await deliveries.refusal({date:input.date,time:input.time});
     if(refusal)throw Object.assign(new HttpError(400,refusal.message,refusal.field),{body:{delivery:refusal.delivery}});
+    const priced=quote({items:input.items,zone:input.zone,date:input.date},{products:data.products,zones:data.zones,seasons:data.seasons,today:stamp(now()).slice(0,10),ivaRate,core});
+    if(!priced.payable||data.stale)throw Object.assign(new HttpError(409,'Tu carrito cambió.','cart_changed'),{body:{quote:{...priced,payable:false,stale:data.stale}}});
+    if(priced.totalCents!==input.expectedTotalCents)throw Object.assign(new HttpError(409,'El total cambió.','total_changed'),{body:{quote:{...priced,stale:false}}});
     const created=now();
     const order={createdAt:created,updatedAt:created,status:'pendiente',products:priced.lines.map(line=>line.quantity+' × '+line.name).join('; '),
       subtotalCents:priced.subtotalCents,ivaCents:priced.ivaCents,shippingCents:priced.shippingCents,totalCents:priced.totalCents,
@@ -172,7 +173,7 @@ export function createOrders({store,catalog,deliveries,clip,mailer,core,ivaRate,
       catch(error){if(attempt>=3||!/ya existe/.test(error.message))throw error;}
     }
     if(now()-lastSweep>SWEEP_EVERY_MS)sweep().catch(log);
-    return {order:order.id,key:orderKey(order.id,appSecret),totalCents:order.totalCents,subtotalCents:order.subtotalCents,ivaCents:order.ivaCents,shippingCents:order.shippingCents,zone:order.zone,lines:priced.lines};
+    return {order:order.id,key:orderKey(order.id,appSecret),totalCents:order.totalCents,subtotalCents:order.subtotalCents,ivaCents:order.ivaCents,shippingCents:order.shippingCents,zone:order.zone,lines:priced.lines,season:priced.season};
   }
 
   async function pay({order:id,key,token,prevention,ip}){

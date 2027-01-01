@@ -13,6 +13,15 @@ export const ENTREGAS_ROWS=[
   ['14/02/2027','','','San Valentín'],
   ['10/05/2027','','','Día de las Madres'],
 ];
+// Sin multiplicador: esas fechas no se venden en línea hasta que el propietario lo escriba.
+// San Valentín y Día de las Madres terminan después de la fecha porque el desabasto de flor sigue unos días.
+export const TEMPORADAS_ROWS=[
+  ['Temporada','Desde','Hasta','Multiplicador'],
+  ['San Valentín','08/02/2027','16/02/2027',''],
+  ['Primavera','21/03/2027','21/03/2027',''],
+  ['Día de las Madres','10/05/2027','12/05/2027',''],
+  ['Flores amarillas','21/09/2027','21/09/2027',''],
+];
 // WhatsApp de la florería para los correos a clientes. Es el mismo de site.config.json; una prueba lo comprueba.
 export const WHATSAPP='525618689260';
 export const PEDIDOS_HEADERS=['Pedido','Fecha','Estado','Productos','Subtotal','IVA','Envío','Total MXN','Nombre','Teléfono','Correo','Destinatario','Zona','Dirección','Fecha de entrega','Horario','Dedicatoria','Notas','Pago Clip','Recibo','Actualizado'];

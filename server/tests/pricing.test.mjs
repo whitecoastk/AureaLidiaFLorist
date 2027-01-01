@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {quote,parseCart} from '../src/pricing.mjs';
 import {parseShipping} from '../src/shipping.mjs';
+import {parseSeasons} from '../src/seasons.mjs';
 import {DEFAULT_ZONES} from '../src/defaults.mjs';
 import {HttpError} from '../src/http.mjs';
 
@@ -49,8 +50,8 @@ test('el precio usado es siempre el del catálogo actual',()=>{
   assert.equal(cheaper.lines[0].unitCents,75400);assert.equal(cheaper.totalCents,75400);
 });
 test('parseCart acepta un carrito correcto y normaliza la zona',()=>{
-  assert.deepEqual(parseCart({items:[{id:'1',quantity:2}],zone:' Coyoacán '}),{items:[{id:'1',quantity:2}],zone:'Coyoacán'});
-  assert.deepEqual(parseCart({items:[{id:'a-B_9',quantity:10}]}),{items:[{id:'a-B_9',quantity:10}],zone:null});
+  assert.deepEqual(parseCart({items:[{id:'1',quantity:2}],zone:' Coyoacán '}),{items:[{id:'1',quantity:2}],zone:'Coyoacán',date:null});
+  assert.deepEqual(parseCart({items:[{id:'a-B_9',quantity:10}]}),{items:[{id:'a-B_9',quantity:10}],zone:null,date:null});
   assert.equal(parseCart({items:[{id:'1',quantity:1}],zone:''}).zone,null);
   assert.equal(parseCart({items:[{id:'1',quantity:1}],zone:null}).zone,null);
 });
@@ -66,4 +67,34 @@ test('parseCart rechaza cualquier carrito manipulado',()=>{
 test('con el IVA incluido se cobra el precio de la hoja, sin sumarle nada',()=>{
   const result=quote({items:[{id:'1',quantity:2}],zone:'Cuauhtémoc'},{products:[product('1','Ramo Mediano',695)],zones,ivaRate:0,core});
   assert.equal(result.lines[0].unitCents,69500);assert.equal(result.subtotalCents,139000);assert.equal(result.ivaCents,0);assert.equal(result.totalCents,139000);assert.equal(result.payable,true);
+});
+
+const seasons=parseSeasons([['Temporada','Desde','Hasta','Multiplicador'],['San Valentín','08/02/2027','16/02/2027',1.9],['Primavera','21/03/2027','21/03/2027','']]);
+const dated=(date,extra={})=>quote({items:[{id:'1',quantity:2}],zone:'Miguel Hidalgo',date},{products,zones,ivaRate:0,core,seasons,today:'2026-12-31',...extra});
+test('el precio depende del día de entrega: cambia el arreglo, no el envío',()=>{
+  for(const day of ['2027-02-07','2027-02-17']){const result=dated(day);assert.equal(result.totalCents,129800,day);assert.equal(result.season,null);assert.equal(result.date,day);}
+  for(const day of ['2027-02-08','2027-02-14','2027-02-16']){
+    const result=dated(day);
+    assert.equal(result.lines[0].unitCents,113800,day);assert.equal(result.shippingCents,10000);assert.equal(result.totalCents,237600);assert.equal(result.payable,true);
+    assert.deepEqual(result.season,{name:'San Valentín',from:'2027-02-08',to:'2027-02-16',priced:true});
+  }
+});
+test('una fecha de temporada sin precio no se cobra ni muestra importes',()=>{
+  const result=dated('2027-03-21');
+  assert.equal(result.payable,false);assert.equal(result.season.priced,false);
+  for(const amount of [result.totalCents,result.subtotalCents,result.ivaCents,result.lines[0].unitCents,result.lines[0].lineCents])assert.equal(amount,null);
+  assert.equal(result.lines[0].name,'Ramo Mediano');assert.equal(result.shippingCents,10000);
+});
+test('sin fecha se cotiza para entregar hoy; si hoy no tiene precio de temporada, queda el de siempre',()=>{
+  assert.equal(dated(null).totalCents,129800);assert.equal(dated(null).date,null);
+  assert.equal(dated(null,{today:'2027-02-10'}).totalCents,237600);
+  const spring=dated(null,{today:'2027-03-21'});assert.equal(spring.totalCents,129800);assert.equal(spring.season,null);assert.equal(spring.payable,true);
+});
+test('si no se sabe qué fechas son de temporada, no se cobra',()=>{
+  const result=dated('2027-02-14',{seasons:null});assert.equal(result.payable,false);assert.equal(result.totalCents,129800);
+});
+test('parseCart acepta una fecha real y rechaza cualquier otra cosa',()=>{
+  const items=[{id:'1',quantity:1}];
+  assert.equal(parseCart({items,date:'2027-02-14'}).date,'2027-02-14');assert.equal(parseCart({items}).date,null);assert.equal(parseCart({items,date:null}).date,null);
+  for(const date of ['14/02/2027','2027-02-30','2027-2-14','',20270214,{}])assert.throws(()=>parseCart({items,date}),HttpError,String(date));
 });

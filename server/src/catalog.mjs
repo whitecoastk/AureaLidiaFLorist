@@ -1,12 +1,17 @@
-// Catálogo y zonas en memoria. La hoja es la única fuente; aquí solo vive una copia de corta duración.
+// Catálogo, zonas y temporadas en memoria. La hoja es la única fuente; aquí solo vive una copia de corta duración.
 import {parseShipping} from './shipping.mjs';
 import {parseDeliveries} from './deliveries.mjs';
+import {parseSeasons} from './seasons.mjs';
+import {stamp} from './orders-store.mjs';
 
-export function createCatalog({sheets,tabs,previous,convert,ttlMs=60000,retryMs=15000,now=Date.now,log=()=>{}}){
+const RENAMED='No encuentro la pestaña Temporadas: quizá cambió de nombre o se borró. Mientras tanto la tienda usa los últimos precios de temporada que leyó.';
+
+// warn(líneas): errores de la pestaña Temporadas que solo el propietario puede corregir.
+export function createCatalog({sheets,tabs,previous,convert,ttlMs=60000,retryMs=15000,now=Date.now,log=()=>{},warn=async()=>{}}){
   let good=null,checkedAt=-Infinity,failed=false,lastError=null,pending=null;
 
   async function refresh(){
-    const [table,shippingRows,deliveryRows]=await Promise.allSettled([sheets.readTable(tabs.catalogo),sheets.readRows(tabs.envio),tabs.entregas?sheets.readRows(tabs.entregas):[]]);
+    const [table,shippingRows,deliveryRows,seasonRows]=await Promise.allSettled([sheets.readTable(tabs.catalogo),sheets.readRows(tabs.envio),tabs.entregas?sheets.readRows(tabs.entregas):[],tabs.temporadas?sheets.readRows(tabs.temporadas):[]]);
     if(table.status==='rejected')throw table.reason;
     // convert valida la hoja completa: un error de captura descarta esta lectura, no la copia anterior.
     const products=convert(table.value,previous);
@@ -21,7 +26,18 @@ export function createCatalog({sheets,tabs,previous,convert,ttlMs=60000,retryMs=
       if(deliveryRows.status==='rejected'&&deliveryRows.reason?.status!==400)throw deliveryRows.reason;
       deliveries=parseDeliveries(deliveryRows.value);
     }catch(error){log(error);}
-    good={products,zones,deliveries};
+    // null: no se sabe qué fechas cambian de precio, así que tampoco se cobra en línea.
+    let seasons=good?.seasons??null,trouble=[];
+    const missing=seasonRows.status==='rejected'&&seasonRows.reason?.status===400;
+    if(seasonRows.status==='rejected'&&!missing)log(seasonRows.reason);
+    else if(missing&&seasons?.entries.length)trouble=[RENAMED];
+    else try{
+      seasons=parseSeasons(seasonRows.value);
+      const today=stamp(now()).slice(0,10);
+      trouble=seasons.problems.filter(({to})=>to>=today).map(({text})=>text);
+    }catch(error){trouble=[error.message];}
+    good={products,zones,deliveries,seasons};
+    if(trouble.length)await warn(trouble);
   }
 
   async function get(){

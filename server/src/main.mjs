@@ -23,6 +23,7 @@ import {createDrive,createRefreshAuth} from './drive.mjs';
 import {createQuotes} from './quotes.mjs';
 import {compressImage} from './image.mjs';
 import {createAccounts} from './accounts.mjs';
+import {createDailyAlert} from './alerts.mjs';
 import {createFirestore,createMemoryDocuments} from './documents.mjs';
 import {createGoogleSignin} from './google-signin.mjs';
 import {cuentaRoutes} from './routes/cuenta.mjs';
@@ -38,11 +39,14 @@ export async function buildRoutes(env){
   const previous=JSON.parse(fs.readFileSync(path.join(root,'data/products.json'),'utf8'));
   let sheets;
   if(env.fixture){
-    const {createFixtureSheets,demoDeliveries}=await import('../dev/fixture-sheets.mjs');
-    sheets=createFixtureSheets({root,tabs:env.tabs,entregas:demoDeliveries(),prices:new Map(previous.map(product=>[product.id,product.price]))});
+    const {createFixtureSheets,demoDeliveries,demoSeasons}=await import('../dev/fixture-sheets.mjs');
+    sheets=createFixtureSheets({root,tabs:env.tabs,entregas:demoDeliveries(),temporadas:demoSeasons(),prices:new Map(previous.map(product=>[product.id,product.price]))});
   }
   else sheets=createSheets({auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/spreadsheets']}),spreadsheetId:env.sheetId});
-  const catalog=createCatalog({sheets,tabs:env.tabs,previous,convert,log});
+  // El catálogo se crea antes que el correo y la base de datos que usa el aviso.
+  let alert=async()=>{};
+  const warn=lines=>alert('temporadas','Revisa la pestaña Temporadas de tu hoja',['Hay algo por corregir en los precios de temporada:','',...lines,'','En cuanto lo corrijas, la tienda lo toma sola en un minuto.'].join('\n'));
+  const catalog=createCatalog({sheets,tabs:env.tabs,previous,convert,log,warn});
   const minute=limit=>createLimiter({limit,windowMs:60000});
   const routes=[
     healthRoute,
@@ -61,6 +65,8 @@ export async function buildRoutes(env){
     mailer=(await import('../dev/demo-mailer.mjs')).createDemoMailer();
     routes.push(...mailer.routes);
   }else mailer=createMailer(env.mail||{});
+
+  if(env.fixture||env.mail)alert=createDailyAlert({mailer,log});
 
   // Cotizaciones con foto.
   const files=[];
@@ -91,6 +97,7 @@ export async function buildRoutes(env){
   if(env.accounts){
     const {googleClientId,projectId}=env.accounts;
     const docs=env.fixture?createMemoryDocuments():createFirestore({projectId,auth:createGoogleAuth({credentials:env.credentials,scopes:['https://www.googleapis.com/auth/datastore']})});
+    alert=createDailyAlert({mailer,docs,log}); // Con base de datos, el aviso no se repite aunque el servidor se reinicie.
     let google=null;
     if(googleClientId)google=env.fixture&&googleClientId==='demo'?(await import('../dev/fake-google.mjs')).createFakeGoogle():createGoogleSignin({clientId:googleClientId});
     routes.push(...cuentaRoutes({accounts:createAccounts({docs,mailer,google,orders,catalog,core,appSecret:env.appSecret,log}),google:Boolean(google)}));

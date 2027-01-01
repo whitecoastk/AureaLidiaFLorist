@@ -24,7 +24,7 @@ test('sin credenciales ni fixture falla nombrando variables, sin valores',()=>{
 test('valores por defecto',()=>{
   const env=loadEnv({CATALOG_SOURCE:'fixture'});
   assert.equal(env.port,8787);assert.equal(env.ivaRate,0,'el precio de la hoja ya incluye IVA');
-  assert.deepEqual(env.tabs,{catalogo:'Catalogo',envio:'Envio',pedidos:'Pedidos',entregas:'Entregas',cotizaciones:'Cotizaciones'});
+  assert.deepEqual(env.tabs,{catalogo:'Catalogo',envio:'Envio',pedidos:'Pedidos',entregas:'Entregas',temporadas:'Temporadas',cotizaciones:'Cotizaciones'});
   assert.deepEqual(env.allowedOrigins,['http://127.0.0.1:4173','http://localhost:4173']);
 });
 test('valores configurados y validación',()=>{

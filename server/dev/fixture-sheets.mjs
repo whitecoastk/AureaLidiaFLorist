@@ -2,16 +2,23 @@
 // El catálogo sale del respaldo de las 20 filas originales con la columna Disponible; las demás pestañas viven en memoria.
 import fs from 'node:fs';
 import path from 'node:path';
-import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS,ENTREGAS_ROWS} from '../src/defaults.mjs';
+import {SHIPPING_HEADERS,DEFAULT_ZONES,PEDIDOS_HEADERS,COTIZACIONES_HEADERS,ENTREGAS_ROWS,TEMPORADAS_ROWS} from '../src/defaults.mjs';
 
+const from=now=>count=>new Date(now-6*3600000+count*86400000).toISOString().slice(0,10);
 // Reglas de entrega para probar la tienda: un día cerrado y otro con un solo lugar, contados desde hoy.
 export function demoDeliveries(now=Date.now()){
-  const day=count=>new Date(now-6*3600000+count*86400000).toISOString().slice(0,10);
+  const day=from(now);
   return [ENTREGAS_ROWS[0],['General',20,'',''],[day(10),0,'','Cerrado'],[day(12),1,'','Un solo lugar']];
 }
 
+// Una temporada con precio y otra sin él. El 31 de diciembre de 2026 caen en San Valentín y el 21 de marzo.
+export function demoSeasons(now=Date.now()){
+  const day=from(now);
+  return [TEMPORADAS_ROWS[0],['San Valentín',day(39),day(47),1.9],['Primavera',day(80),day(80),'']];
+}
+
 // prices: precios vigentes por id. Sin ellos quedan los de las filas originales, anteriores al IVA incluido.
-export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],prices=new Map()}){
+export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],temporadas=[TEMPORADAS_ROWS[0]],prices=new Map()}){
   const availability=index=>index<14?'Sí':index<17?'No':'Disponibilidad';
   function catalogTable(){
     const source=JSON.parse(fs.readFileSync(path.join(root,'catalog-source.json'),'utf8'));
@@ -21,6 +28,7 @@ export function createFixtureSheets({root,tabs,entregas=[ENTREGAS_ROWS[0]],price
   // Copias propias: escribir en una pestaña de ejemplo no debe alterar las constantes compartidas.
   const memory=new Map([[tabs.envio,[SHIPPING_HEADERS,...DEFAULT_ZONES].map(row=>[...row])]]);
   if(tabs.entregas)memory.set(tabs.entregas,entregas.map(row=>[...row]));
+  if(tabs.temporadas)memory.set(tabs.temporadas,temporadas.map(row=>[...row]));
   if(tabs.pedidos)memory.set(tabs.pedidos,[[...PEDIDOS_HEADERS]]);
   if(tabs.cotizaciones)memory.set(tabs.cotizaciones,[[...COTIZACIONES_HEADERS]]);
   const table=tab=>{if(!memory.has(tab))throw Error('Pestaña de ejemplo desconocida.');return memory.get(tab);};
