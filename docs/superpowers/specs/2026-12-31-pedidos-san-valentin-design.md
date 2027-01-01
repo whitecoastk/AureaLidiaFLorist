@@ -197,6 +197,7 @@ El taller se enciende con su propia variable (`TALLER_ENABLED`). Apagado, sus ru
 Cada una se publica y sirve por sí sola.
 
 1. **IVA incluido** y los avisos pendientes del pedido.
+   - **Precios de temporada por fecha de entrega**, antes del cupo. Diseño aparte: `2026-12-31-precios-temporada-design.md`.
 2. **Cupo por horario y anotar pedidos**, con anticipo y saldo. En uso a más tardar el 15 de enero, para que los apartados entren desde el principio.
 3. **Ramos y flor, armar, repartir y accesos.** En uso a más tardar el 31 de enero.
 4. **Ensayo** en la primera semana de febrero, con pedidos de ejemplo y los teléfonos de quienes ayudan.
