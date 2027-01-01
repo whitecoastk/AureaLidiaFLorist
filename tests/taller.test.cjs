@@ -212,3 +212,7 @@ test('al volver a la pestaña el día se actualiza solo, sin tocar lo que se est
   const p=await page(),before=p.sent('dia').length;await p.emit('document:visibilitychange');await p.settle();assert.equal(p.sent('dia').length,before+1);
   await fillNew(p);await p.emit('document:visibilitychange');await p.settle();assert.equal(p.view(),'anotar');assert.equal(p.ids.name.value,'Lucía Ramos');
 });
+test('en cada pago se ve quién lo cobró, si no fue el propietario',async()=>{
+  const paid=by=>({when:'2027-02-14 14:05:33',cents:50000,method:'efectivo',by}),p=await page({orders:[order({payments:[paid('Propietario'),paid('Beto')]})]});await p.openOrder();
+  assert.deepEqual(p.ids['pedido-payments'].children.map(node=>/cobró (.+)$/.exec(node.textContent)?.[1]),[undefined,'Beto']);
+});
