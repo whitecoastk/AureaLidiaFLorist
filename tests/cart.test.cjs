@@ -79,7 +79,7 @@ test('carrito.html está generado, sin indexar y con controles etiquetados',()=>
   assert.match(html,/id="cart-totals"[^>]*aria-live="polite"/);assert.match(html,/<script src="\/assets\/cart-page\.js" defer><\/script>/);
   assert.match(html,/<noscript>/);
   for(const file of ['carrito.html','assets/cart.js','assets/cart-page.js'])assert.ok(manifest.includes(file),file);
-  for(const file of manifest.filter(f=>f.endsWith('.html'))){
+  for(const file of manifest.filter(f=>f.endsWith('.html')&&f!=='taller.html')){
     const page=read(file);assert.match(page,/<script src="\/assets\/cart\.js" defer><\/script>/,file);assert.match(page,/<a class="cart-link" href="\/carrito\.html"/,file);
   }
   assert.ok(!read('sitemap.xml').includes('carrito.html'));

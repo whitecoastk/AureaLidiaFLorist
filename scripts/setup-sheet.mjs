@@ -23,8 +23,8 @@ const tabs={catalogo:'Catalogo',envio:env.tabs.envio,entregas:env.tabs.entregas,
 const currentCatalog=site.sheet?.name||'Hoja 1';
 try{
   const meta=await sheets.meta();
-  const existing=meta.find(sheet=>sheet.title===tabs.catalogo)||meta.find(sheet=>sheet.title===currentCatalog);
-  const catalogHeaders=existing?(await sheets.readRows(existing.title))[0]||[]:[];
+  const catalog=meta.find(sheet=>sheet.title===tabs.catalogo)||meta.find(sheet=>sheet.title===currentCatalog);
+  const catalogHeaders=catalog?(await sheets.readRows(catalog.title))[0]||[]:[];
   // Pestañas que ya están en uso: se mira hasta dónde llega lo escrito, para agregar columnas solo a la derecha.
   const existing={};
   for(const key of ['entregas','pedidos'])if(meta.some(sheet=>sheet.title===tabs[key])){

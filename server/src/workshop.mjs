@@ -134,7 +134,7 @@ export function createWorkshop({store,catalog,deliveries,core,docs,withLock,ivaR
   });
 
   const mark=(who,{order:id,status,force=false})=>withLock(id,async()=>{
-    if(status!=='armar'&&!Object.hasOwn(WORDS,String(status)))refuse(400,'Elige un estado de la lista.','status');
+    if(typeof status!=='string'||status!=='armar'&&!Object.hasOwn(WORDS,status))refuse(400,'Elige un estado de la lista.','status');
     const order=await load(id);
     return apply(order,{status:WORDS[status]||(isPage(order)?'pagado':moneyStatus(order.totalCents,order.paidCents))},force);
   });

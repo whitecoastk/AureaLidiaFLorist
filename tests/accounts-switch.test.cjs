@@ -18,7 +18,7 @@ test('encendidas: aparecen la página, el enlace y el script, y solo donde hacen
   const built=site.build(on);assert.ok(built.ok,built.error);const now=site.snapshot();
   assert.deepEqual(Object.keys(now).filter(file=>!(file in before)).sort(),['assets/account.js','cuenta.html']);
   assert.match(now['cuenta.html'],/<meta name="robots" content="noindex, follow">/);assert.match(now['cuenta.html'],/<script src="\/assets\/account\.js" defer>/);assert.ok(!now['sitemap.xml'].includes('cuenta'));
-  for(const [file,html] of Object.entries(now).filter(([file])=>file.endsWith('.html')&&file!=='cuenta.html')){
+  for(const [file,html] of Object.entries(now).filter(([file])=>file.endsWith('.html')&&file!=='cuenta.html'&&file!=='taller.html')){
     assert.match(html,/href="\/cuenta\.html"/,file);assert.equal(html.includes('/assets/account.js'),file==='pedido.html',file);
   }
   assert.ok(now['assets/config.js'].includes(CLIENT));

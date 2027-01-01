@@ -8,7 +8,8 @@ const pages=()=>JSON.parse(read('deploy-manifest.json')).filter(f=>f.endsWith('.
 // hoja de estilos que todavía está cargando en la página nueva: debe ir en línea, antes de la hoja.
 test('Cada página declara el permiso de transición en línea, antes de la hoja de estilos',()=>{
   assert.ok(!/@view-transition\s*\{/.test(read('assets/styles.css')),'El permiso no debe vivir en assets/styles.css');
-  for(const f of pages()){
+  // El taller tiene su propia hoja de estilos y no participa en las transiciones del sitio.
+  for(const f of pages().filter(file=>file!=='taller.html')){
     const html=read(f),optIn=html.indexOf('<style>@view-transition{navigation:auto}</style>'),sheet=html.indexOf('<link rel="stylesheet" href="/assets/styles.css">');
     assert.ok(optIn>0&&optIn<sheet,f);
   }

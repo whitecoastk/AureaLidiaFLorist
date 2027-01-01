@@ -1,5 +1,13 @@
 # Cambios y verificación — versión comercial local
 
+## Cupo por horario y taller para anotar pedidos (1 de enero de 2027, sin publicar)
+
+- `Entregas` admite cuántos **ramos** caben en cada horario. La página marca «sin lugar» el horario lleno, lo vuelve a comprobar antes de cobrar y, si se llenó mientras el cliente pagaba, no cobra y lo explica. Sin números en la hoja, todo sigue como hoy.
+- Página nueva `taller.html`, solo para el propietario y con código por correo: ver el día, anotar pedidos de WhatsApp y mostrador con anticipo, registrar abonos, corregir, cambiar estado y cancelar. Los pedidos anotados y los de la página comparten el mismo cupo y el mismo candado: dos a la vez no toman el último lugar.
+- Apagado por defecto (`TALLER_ENABLED`). Orden para publicar: columnas de la hoja, servidor y página.
+- Revisión de seguridad propia, sin auditoría externa. Se corrigió un error interno con un estado mal formado, y `setup-sheet.mjs`, que no arrancaba. Prueba nueva con valores hostiles en cada campo de cada ruta. Riesgos que quedan: la sesión del taller se guarda en el navegador, en el mismo dominio que carga los programas de Clip en `pedido.html`; y quien tenga acceso al correo del negocio puede entrar.
+- El aviso de privacidad agrega un párrafo sobre los pedidos acordados por WhatsApp o en persona; el propietario debe leerlo.
+
 ## Precios de temporada según el día de entrega (31 de diciembre de 2026)
 
 - El precio depende del día de **entrega**, no del día de compra. Se controla en la pestaña nueva `Temporadas`: San Valentín del 8 al 16 de febrero, 21 de marzo, Día de las Madres del 10 al 12 de mayo y 21 de septiembre. Sin multiplicador, esas fechas no se venden en línea y la página ofrece WhatsApp.

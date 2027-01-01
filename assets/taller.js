@@ -94,7 +94,7 @@
     function signOut({forget=false}={}){
       session=null;device.write(SESSION,null);day=null;current=null;draft=null;dayTurn++;roomTurn++;totalTurn++;
       if(forget){state={...readState(),date:'',open:null,nuevo:null,corregir:null,pagos:{},acceso:null};tab.write(STATE,null);}
-      for(const id of ['dia-title','day-trouble','day-slots','day-sums','day-orders','pedido-title','pedido-number','pedido-missing','pedido-items','pedido-steps','pedido-money','pedido-payments','pedido-details','pedido-contact','items','total-hint'])$(id).replaceChildren();
+      for(const id of ['dia-title','day-trouble','day-slots','day-sums','day-orders','pedido-title','pedido-number','pedido-missing','pedido-items','pedido-steps','pedido-money','pedido-payments','pedido-details','pedido-contact','pay-all','items','total-hint','confirm-text'])$(id).replaceChildren();
       for(const id of [...TEXTS,'pay-amount','code'])$(id).value='';
       askCode();show('entrar');
     }
@@ -153,16 +153,18 @@
       return el('li',{},[act(el('button',{type:'button',class:'order'},[
         el('span',{class:'order-what',text:itemsText(order)+' '}),
         el('span',{class:'order-who',text:(order.name||'Sin nombre')+' · '+(order.date?place(order):'«'+order.dateText+'»')+' '}),
-        el('span',{class:'order-tags'},[el('span',{class:'tag '+order.stage,text:order.label}),...(order.missing.length&&order.stage!=='cancelado'?[el('span',{class:'tag missing',text:' Falta: '+list(order.missing)})]:[])]),
+        el('span',{class:'order-tags'},[el('span',{class:'tag '+order.stage,text:work(order)}),...(order.missing.length&&order.stage!=='cancelado'?[el('span',{class:'tag missing',text:' Falta: '+list(order.missing)})]:[])]),
         el('span',{class:'order-money'+(debt?' debt':''),text:' '+owes(order)}),
-      ]),()=>{quiet();current=order;state.open={id:order.order,date:order.date};persist();renderOrder();show('pedido',{push:{view:'pedido'}});})]);
+      ]),()=>{quiet();current=order;state.open={id:order.order,date:order.date};persist();$('pay-box').open=order.stage==='sin_anticipo';renderOrder();show('pedido',{push:{view:'pedido'}});})]);
     }
+    // El dinero ya se ve a la derecha: mientras no esté armado, aquí importa que falta armarlo. Lo que se escribió a mano en la hoja se respeta.
+    const work=order=>order.stage==='armar'&&['Apartado','Pagado'].includes(order.label)?'Por armar':order.label;
     const orderList=orders=>el('ul',{class:'orders'},orders.map(orderRow));
     function slotCard({time,label,used,limit}){
       const over=limit!==null&&used>limit,full=limit!==null&&limit>0&&used===limit;
       const text=limit===null?count(used,'ramo','ramos'):limit===0&&!used?'Cerrado':used+' de '+limit;
-      return el('li',{class:'slot'+(over?' over':full?' full':'')},[el('a',{href:'#horario-'+time},[el('span',{class:'slot-time',text:label+' '}),el('strong',{text:text+' '}),
-        ...(limit>0?[el('progress',{max:String(limit),value:String(Math.min(used,limit)),'aria-hidden':'true'})]:[]),el('span',{class:'slot-note',text:over?used-limit+' de más':full?'Lleno':limit===null?'Sin límite':''})])]);
+      return el('li',{class:'slot'+(time==='flexible'?' wide':over?' over':full?' full':'')},[el('a',{href:'#horario-'+time},[el('span',{class:'slot-time',text:label+' '}),el('strong',{text:text+' '}),
+        ...(limit>0?[el('progress',{max:String(limit),value:String(Math.min(used,limit)),'aria-hidden':'true'})]:[]),el('span',{class:'slot-note',text:over?used-limit+' de más':full?'Lleno':limit===null&&time!=='flexible'?'Sin límite':''})])]);
     }
     function renderDay(){
       const sum=key=>day.slots.reduce((total,slot)=>total+slot[key],0),shown=day.slots.filter(slot=>slot.time!=='flexible'||slot.used||slot.orders.length);
@@ -192,7 +194,7 @@
       $('pedido-step-note').hidden=!note;$('pedido-step-note').textContent=note;
       $('pedido-money').replaceChildren(...(order.page?[['Total',money(order.totalCents)],[locked?'Pago en verificación':'Pagado en la página','']]:[['Total',money(order.totalCents)],['Abonado',money(order.paidCents)],...(gone?[]:[['Saldo',money(order.balanceCents)]])]).map(([label,value])=>el('div',{class:label==='Saldo'&&order.balanceCents>0?'debt':null},[el('dt',{text:label}),el('dd',{text:value})])));
       $('pedido-payments').replaceChildren(...order.payments.map(paid=>el('li',{text:paid.text||money(paid.cents)+' · '+paid.method+' · '+core.dayName(paid.when.slice(0,10))+', '+paid.when.slice(11,16)})));
-      $('pay-form').hidden=order.page||gone||order.balanceCents<=0;$('pay-all').textContent='Poner todo el saldo: '+money(order.balanceCents);
+      $('pay-box').hidden=order.page||gone||order.balanceCents<=0;$('pay-all').textContent='Poner todo el saldo: '+money(order.balanceCents);
       const details=[['Fecha',order.date?capital(core.dayName(order.date)):'No se entiende: «'+order.dateText+'»'],['Horario',core.timeLabels[order.time]],['Entrega',place(order)],['Dirección',order.pickup?'':order.address],['Recibe',order.recipient],['Teléfono',order.phone],['Correo',order.email],['Envío',order.shippingCents?money(order.shippingCents):''],['Dedicatoria',order.dedication],['Notas',order.notes],['Tallos',order.stems]];
       $('pedido-details').replaceChildren(...details.filter(([,value])=>value).map(([label,value])=>el('div',{},[el('dt',{text:label}),el('dd',{text:value})])));
       const digits=order.phone.replace(/\D/g,'');
@@ -226,7 +228,7 @@
       const request=state.pagos[id]||=newId();persist();
       const answer=await send('abono',{request,order:id,cents,method},$('pay-submit'));
       if(!answer)return;
-      if(answer.status===200){delete state.pagos[id];$('pay-amount').value='';choose('pay-method',METHODS,'');changed(answer.data.order,answer.data.repeated?'Ese pago ya estaba guardado; no se repitió.':'Pago guardado.');}
+      if(answer.status===200){delete state.pagos[id];$('pay-amount').value='';$('pay-box').open=false;choose('pay-method',METHODS,'');changed(answer.data.order,answer.data.repeated?'Ese pago ya estaba guardado; no se repitió.':'Pago guardado.');}
       else if(answer.status===400&&answer.data.code==='cents')fieldError('pay-amount',answer.data.error);
       else failed(answer);
     });

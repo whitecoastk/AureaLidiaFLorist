@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {createWorkshop} from '../src/workshop.mjs';
 import {createDeliveries} from '../src/deliveries.mjs';
 import {createCatalog} from '../src/catalog.mjs';
-import {createOrders} from '../src/orders.mjs';
+import {createOrders,noticeProof} from '../src/orders.mjs';
 import {createOrdersStore} from '../src/orders-store.mjs';
 import {createMemoryDocuments} from '../src/documents.mjs';
 import {createLocks} from '../src/locks.mjs';
@@ -228,4 +228,11 @@ test('el taller relee la lista como mucho cada 10 segundos, y de inmediato despu
   // Una lectura que empezó antes de guardar no puede quedar como la reciente.
   state.now+=10000;const early=day();await save({time:'17-20'});await early;assert.equal((await day()).slots[2].orders.length,1);
   await save({});const before=count;assert.equal((await day()).slots[1].orders.length,1);assert.equal(count,before+1);
+});
+test('un pedido pagado en la página que el propietario cancela o entrega no vuelve a «pagado» si Clip avisa otra vez',async()=>{
+  for(const status of ['cancelado','entregado']){
+    const {orders,buy,mark,clip,store}=await setup(),bought=await buy();await mark({order:bought.order},status);
+    await orders.notify({order:bought.order,proof:noticeProof(bought.order,'secreto-de-prueba-con-mas-de-32-caracteres'),paymentId:clip.payments()[0].id});
+    assert.equal((await store.find(bought.order)).status,status);
+  }
 });

@@ -33,7 +33,7 @@ export function createWorkshopAccess({docs,mailer,owner,appSecret,now=Date.now,l
     const typed=typeof given==='string'?given.trim().toLowerCase():'';
     if(typed.length>254||!EMAIL.test(typed))throw new HttpError(400,'Escribe un correo electrónico válido.','email');
     const request=secret();
-    // Enviar un correo tarda: las dos respuestas esperan lo mismo. Una falla se registra, pero no se le cuenta a quien pregunta.
+    // Enviar un correo tarda: las dos respuestas esperan al menos settleMs, más de lo que suele tardar. Una falla se registra, pero no se le cuenta a quien pregunta.
     await Promise.all([typed===email?sendCode(request).catch(log):null,new Promise(resolve=>setTimeout(resolve,settleMs))]);
     return {request};
   }

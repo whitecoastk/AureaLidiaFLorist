@@ -1,7 +1,7 @@
 // Logo de la marca: ícono de la pestaña, logo en cabecera y pie, y archivos publicados sin contenido activo.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
-const manifest=JSON.parse(read('deploy-manifest.json')),pages=manifest.filter(file=>file.endsWith('.html'));
+const manifest=JSON.parse(read('deploy-manifest.json')),pages=manifest.filter(file=>file.endsWith('.html')&&file!=='taller.html'); // El taller es privado: no lleva la cabecera ni el pie del sitio.
 const files=['resources/favicon.png','resources/logo/favicon.svg','resources/logo/apple-touch-icon.png','resources/logo/aurea-lidia-horizontal-frambuesa.svg','resources/logo/aurea-lidia-vertical-marfil.svg'];
 
 test('Cada página pública lleva el ícono de la pestaña y el logo en la cabecera y el pie',()=>{

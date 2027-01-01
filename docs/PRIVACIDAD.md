@@ -6,6 +6,8 @@ El texto se mantiene en `scripts/privacy.cjs`; los datos del responsable y el co
 
 Con las cuentas de clientes encendidas (`accounts.enabled`), el aviso agrega la sección «Cuentas de clientes». Ese texto se preparó el 25 de diciembre de 2026 y **el propietario todavía no lo ha revisado**; debe hacerlo antes de encenderlas.
 
+Con el taller (`docs/TIENDA.md`), los pedidos acordados por WhatsApp o en mostrador también se guardan en la hoja `Pedidos`. El párrafo que lo dice, en «WhatsApp y proveedores», se preparó el 1 de enero de 2027 y **el propietario todavía no lo ha revisado**. Nombre, teléfono y dirección se ven en `taller.html`, que solo abre con un código al correo del negocio.
+
 ## Atender solicitudes
 
 - El contacto de privacidad será el WhatsApp oficial. El titular puede indicar su nombre, medio de respuesta, derecho solicitado y referencia AL, si existe. Coordinar acreditación de identidad o representación mediante un medio adecuado; no pedir documentos en un formulario público ni datos innecesarios.

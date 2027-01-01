@@ -33,7 +33,7 @@ function tallerPage({url,apiBaseUrl}){
 <ul id="pedido-items" class="what"></ul>
 <div id="pedido-steps" class="chips steps" role="group" aria-label="Estado del pedido"></div><p id="pedido-step-note" class="quiet" hidden></p>
 <section class="block" aria-labelledby="money-title"><h3 id="money-title">Dinero</h3><dl id="pedido-money" class="money"></dl><ul id="pedido-payments" class="payments"></ul>
-<form id="pay-form" novalidate hidden>${money('pay-amount','Registrar un pago')}<button id="pay-all" class="link" type="button"></button>${choices('pay-method','Cómo pagó',METHODS)}<button id="pay-submit" class="btn secondary" type="submit">Guardar pago</button></form></section>
+<details id="pay-box" hidden><summary>Registrar un pago</summary><form id="pay-form" novalidate>${money('pay-amount','¿Cuánto pagó?')}<button id="pay-all" class="link" type="button"></button>${choices('pay-method','Cómo pagó',METHODS)}<button id="pay-submit" class="btn secondary" type="submit">Guardar pago</button></form></details></section>
 <section class="block" aria-labelledby="delivery-title"><h3 id="delivery-title">Entrega y cliente</h3><dl id="pedido-details" class="details"></dl><div id="pedido-contact" class="row"></div></section>
 <div class="row"><button id="pedido-edit" class="btn secondary" type="button">Corregir</button><button id="pedido-cancel" class="btn danger" type="button">Cancelar pedido</button><button id="pedido-revive" class="btn secondary" type="button" hidden>Reactivar pedido</button></div></section>
 

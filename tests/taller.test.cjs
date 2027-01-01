@@ -88,7 +88,7 @@ test('el día muestra cupo, trabajo y saldos, y cada pedido con lo que debe y lo
   const [one,two,three]=p.ids['day-slots'].children.map(node=>node.textContent);assert.match(one,/9:00–13:00.*0 de 25/);assert.match(two,/13:00–17:00.*18 de 25/);assert.match(three,/17:00–20:00.*15 de 15.*Lleno/);assert.equal(p.ids['day-slots'].children.length,3,'sin flexibles no se muestra ese renglón');
   assert.match(p.text('day-sums'),/Por armar33 ramos/);assert.match(p.text('day-sums'),/Por entregar3 pedidos/);assert.match(p.text('day-sums'),/Saldos pendientes\$898/);
   const rows=p.ids['day-orders'].all().filter(node=>node.attributes.class==='order').map(node=>node.textContent);
-  assert.match(rows[0],/2 × Ramo Mediano.*Lucía Ramos · Coyoacán.*Apartado.*Debe \$898/);assert.match(rows[1],/Ana López.*Pagado/);assert.doesNotMatch(rows[1],/Debe/);assert.match(rows[2],/Sin anticipo.*Falta: dirección y teléfono.*Total \$799/);
+  assert.match(rows[0],/2 × Ramo Mediano.*Lucía Ramos · Coyoacán.*Por armar.*Debe \$898/);assert.match(rows[1],/Ana López.*Por armar.*Pagado/);assert.doesNotMatch(rows[1],/Debe/);assert.match(rows[2],/Sin anticipo.*Falta: dirección y teléfono.*Total \$799/);
 });
 test('cupos raros: pasado, cerrado, sin límite y flexibles',async()=>{
   const p=await page({day:{slots:[slot('09-13',27,25),slot('13-17',0,0),slot('17-20',3,null),slot('flexible',4,null,[order({time:'flexible'})])]}});
@@ -175,7 +175,7 @@ test('registrar un pago manda su propio identificador y lo repite si se perdió 
   await p.submit('pay-form');assert.ok(p.text('pay-amount-error'));await p.click('pay-all');assert.equal(p.ids['pay-amount'].value,'898');await p.submit('pay-form');assert.ok(p.text('pay-method-error'));
   await p.choose('pay-method','transferencia');await p.submit('pay-form');assert.match(p.bad(),/No hay señal/);assert.equal(p.ids['pay-amount'].value,'898');up=true;await p.submit('pay-form');
   const [one,two]=p.sent('abono');assert.deepEqual(one,two);assert.deepEqual([one.order,one.cents,one.method],['AL-270208-ABCD',89800,'transferencia']);
-  assert.equal(p.ids['pay-form'].hidden,true,'sin saldo ya no se pide nada');assert.match(p.good(),/Pago guardado/);
+  assert.equal(p.ids['pay-box'].hidden,true,'sin saldo ya no se pide nada');assert.match(p.good(),/Pago guardado/);
 });
 test('si el pago se guardó pero el día no se pudo actualizar, no parece que falló',async()=>{
   let up=true;const p=await page({answers:{dia:body=>up?ok(dayOf(body.date||DAY,[order()])):null,abono:()=>{up=false;return ok({order:order({paidCents:60000,balanceCents:79800})});}}});await p.openOrder();
@@ -203,7 +203,7 @@ test('al corregir, pasar a una zona de la lista o a recoger manda lo necesario p
 });
 test('un pedido de la página solo deja cambiar fecha, horario y estado; uno en verificación, nada',async()=>{
   const bought=order({page:true,origin:'Página',label:'Pagado',email:'ana@example.com',balanceCents:0,paidCents:139800,payments:[]}),p=await page({orders:[bought,order({order:'AL-270208-WAIT',page:true,stage:'verificando',label:'Verificando pago',balanceCents:0})],answers:{corregir:ok({order:bought})}});
-  await p.openOrder();assert.equal(p.ids['pay-form'].hidden,true);assert.match(p.text('pedido-money'),/Pagado en la página/);await p.click('pedido-edit');
+  await p.openOrder();assert.equal(p.ids['pay-box'].hidden,true);assert.match(p.text('pedido-money'),/Pagado en la página/);await p.click('pedido-edit');
   for(const id of ['items-box','name-box','money-group','more','pickup-box','zone-group','stems-box'])assert.equal(p.ids[id].hidden,true,id);assert.equal(p.ids['date-box'].hidden,false);
   await p.choose('time','17-20');await p.submit('order-form');assert.deepEqual(p.sent('corregir')[0].changes,{time:'17-20'});
   p.history.back();await p.settle();await p.openOrder(1);assert.equal(p.ids['pedido-edit'].hidden,true);assert.equal(p.ids['pedido-cancel'].hidden,true);assert.equal(p.text('pedido-steps'),'');assert.match(p.text('pedido-step-note'),/verificando/i);
